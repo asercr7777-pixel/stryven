@@ -1,0 +1,66 @@
+import { useEffect, useState, useRef } from 'react';
+
+export interface ToastItem {
+  id: string;
+  title: string;
+  message?: string;
+  type?: 'success' | 'error' | 'info' | 'reward';
+  icon?: string;
+}
+
+let listeners: ((t: ToastItem) => void)[] = [];
+export function toast(t: Omit<ToastItem, 'id'>) {
+  const item: ToastItem = { ...t, id: Math.random().toString(36).slice(2) };
+  listeners.forEach((l) => l(item));
+}
+
+export function ToastContainer() {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    const timeouts = timeoutsRef.current;
+    const listener = (t: ToastItem) => {
+      setItems((prev) => [...prev, t].slice(-4));
+      const timeoutId = setTimeout(() => {
+        setItems((prev) => prev.filter((i) => i.id !== t.id));
+        timeouts.delete(timeoutId);
+      }, 4000);
+      timeouts.add(timeoutId);
+    };
+    listeners.push(listener);
+    return () => {
+      listeners = listeners.filter((l) => l !== listener);
+      timeouts.forEach((id) => clearTimeout(id));
+      timeouts.clear();
+    };
+  }, []);
+
+  return (
+    <div
+      aria-live="polite"
+      className="fixed top-14 right-3 sm:top-16 sm:right-5 z-[100001] flex flex-col gap-2 w-[min(22rem,calc(100vw-1.5rem))] pointer-events-none"
+    >
+      {items.map((t) => (
+        <div
+          key={t.id}
+          className={`rounded-xl border backdrop-blur-xl bg-ink-950/95 p-3.5 shadow-2xl flex items-start gap-3 animate-slide-up pointer-events-auto min-w-0 max-h-32 overflow-hidden ${
+            t.type === 'reward'
+              ? 'border-gold-500/45'
+              : t.type === 'error'
+                ? 'border-danger-500/45'
+                : t.type === 'success'
+                  ? 'border-emerald-400/45'
+                  : 'border-ember-400/40'
+          }`}
+        >
+          {t.icon && <span className="text-xl shrink-0">{t.icon}</span>}
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <p className="font-semibold text-sm text-ink-100 truncate">{t.title}</p>
+            {t.message && <p className="text-xs text-ink-400 mt-0.5 leading-4 break-words line-clamp-3">{t.message}</p>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
