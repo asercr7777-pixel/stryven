@@ -226,3 +226,12 @@ test('Frontend auth, missions, settings, and store enforce server-parity and fai
   assert.match(storeSource, /rollbackLocalWorkoutEntry/);
   assert.match(storeSource, /function clearDungeon\([^)]*\):[^{]*\{\s*if\s*\(isSupabaseConfigured\(\)\)\s*return/);
 });
+
+test('Additive streak shield rollover migration preserves search_path, grants, and advances lastActiveDate on shielded 1-day gap', () => {
+  const m5 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261203000000_fix_streak_shield_rollover.sql'), 'utf8');
+  assert.match(m5, /CREATE OR REPLACE FUNCTION public\.stryven_perform_daily_rollover\(/i);
+  assert.match(m5, /SET search_path\s*=\s*''/i);
+  assert.match(m5, /REVOKE ALL ON FUNCTION public\.stryven_perform_daily_rollover\(jsonb, date\) FROM PUBLIC, anon, authenticated;/i);
+  assert.match(m5, /IF v_diff = 2 AND v_shield > 0 THEN[\s\S]+?v_last_active_str := to_char\(p_today - 1, 'YYYY-MM-DD'\);/i);
+  assert.match(m5, /jsonb_set\(p_state, '\{lastActiveDate\}', to_jsonb\(v_last_active_str\), true\)/i);
+});

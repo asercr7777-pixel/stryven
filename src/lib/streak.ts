@@ -169,26 +169,32 @@ export function applyDailyStreakActivity(
 export function reconcileDailyResetStreak(
   state: Pick<AppState, 'streak' | 'bestStreak' | 'lastActiveDate' | 'streakShield'>,
   todayKey: string,
-): { streak: number; bestStreak: number; streakShield: number } {
+): { streak: number; bestStreak: number; lastActiveDate: string | null; streakShield: number } {
   const currentStreak = Math.max(0, Math.floor(state.streak || 0));
   const currentBest = Math.max(currentStreak, Math.floor(state.bestStreak || 0));
   let shields = Math.max(0, Math.floor(state.streakShield || 0));
+  const existingLastActive = state.lastActiveDate ?? null;
 
-  if (!state.lastActiveDate || currentStreak === 0) {
-    return { streak: currentStreak, bestStreak: currentBest, streakShield: shields };
+  if (!existingLastActive || currentStreak === 0) {
+    return { streak: currentStreak, bestStreak: currentBest, lastActiveDate: existingLastActive, streakShield: shields };
   }
 
-  const diff = diffCalendarDays(state.lastActiveDate, todayKey);
+  const diff = diffCalendarDays(existingLastActive, todayKey);
   if (diff === null || diff <= 1) {
-    return { streak: currentStreak, bestStreak: currentBest, streakShield: shields };
+    return { streak: currentStreak, bestStreak: currentBest, lastActiveDate: existingLastActive, streakShield: shields };
   }
 
   if (diff === 2 && shields > 0) {
     shields -= 1;
-    return { streak: currentStreak, bestStreak: currentBest, streakShield: shields };
+    return {
+      streak: currentStreak,
+      bestStreak: currentBest,
+      lastActiveDate: shiftCalendarDate(todayKey, -1),
+      streakShield: shields,
+    };
   }
 
-  return { streak: 0, bestStreak: currentBest, streakShield: shields };
+  return { streak: 0, bestStreak: currentBest, lastActiveDate: existingLastActive, streakShield: shields };
 }
 
 export function buildStreakCalendar(

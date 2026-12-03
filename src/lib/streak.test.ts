@@ -74,7 +74,7 @@ test('reconcileDailyResetStreak preserves yesterday activity and resets missed d
       { streak: 5, bestStreak: 5, lastActiveDate: '2026-11-13', streakShield: 0 },
       '2026-11-14',
     ),
-    { streak: 5, bestStreak: 5, streakShield: 0 },
+    { streak: 5, bestStreak: 5, lastActiveDate: '2026-11-13', streakShield: 0 },
   );
 
   assert.deepEqual(
@@ -82,8 +82,119 @@ test('reconcileDailyResetStreak preserves yesterday activity and resets missed d
       { streak: 5, bestStreak: 7, lastActiveDate: '2026-11-10', streakShield: 0 },
       '2026-11-14',
     ),
-    { streak: 0, bestStreak: 7, streakShield: 0 },
+    { streak: 0, bestStreak: 7, lastActiveDate: '2026-11-10', streakShield: 0 },
   );
+
+  // Backward timezone/clock shift preserves streak, shields, and lastActiveDate
+  assert.deepEqual(
+    reconcileDailyResetStreak(
+      { streak: 5, bestStreak: 7, lastActiveDate: '2026-11-14', streakShield: 1 },
+      '2026-11-13',
+    ),
+    { streak: 5, bestStreak: 7, lastActiveDate: '2026-11-14', streakShield: 1 },
+  );
+
+  // Zero active streak does not waste a shield on missed days
+  assert.deepEqual(
+    reconcileDailyResetStreak(
+      { streak: 0, bestStreak: 7, lastActiveDate: '2026-11-10', streakShield: 1 },
+      '2026-11-13',
+    ),
+    { streak: 0, bestStreak: 7, lastActiveDate: '2026-11-10', streakShield: 1 },
+  );
+});
+
+test('Streak Shield rollover advances lastActiveDate to yesterday so later same-day activity preserves streak without extra shield use', () => {
+  // Exact reproduction: active Nov 11 (streak 4, 1 shield), missed Nov 12, opens app Nov 13
+  const afterRollover = reconcileDailyResetStreak(
+    { streak: 4, bestStreak: 6, lastActiveDate: '2026-11-11', streakShield: 1 },
+    '2026-11-13',
+  );
+  assert.deepEqual(afterRollover, {
+    streak: 4,
+    bestStreak: 6,
+    lastActiveDate: '2026-11-12',
+    streakShield: 0,
+  });
+
+  // First activity later on Nov 13 must advance streak to 5 and NOT reset to 1
+  const firstActivity = applyDailyStreakActivity(afterRollover, '2026-11-13');
+  assert.deepEqual(firstActivity, {
+    streak: 5,
+    bestStreak: 6,
+    lastActiveDate: '2026-11-13',
+    streakShield: 0,
+    incremented: true,
+  });
+
+  // Repeated activity on Nov 13 stays idempotent
+  const secondActivity = applyDailyStreakActivity(firstActivity, '2026-11-13');
+  assert.deepEqual(secondActivity, {
+    streak: 5,
+    bestStreak: 6,
+    lastActiveDate: '2026-11-13',
+    streakShield: 0,
+    incremented: false,
+  });
+
+  // Next morning rollover (Nov 14) sees yesterday activity and preserves streak
+  assert.deepEqual(reconcileDailyResetStreak(secondActivity, '2026-11-14'), {
+    streak: 5,
+    bestStreak: 6,
+    lastActiveDate: '2026-11-13',
+    streakShield: 0,
+  });
+});
+
+test('Streak Shield rollover consumes only 1 shield when holding multiple shields and handles DST/unprotected gaps', () => {
+  // Holding 2 shields across a 1-day gap consumes 1 at rollover and 0 on same-day completion
+  const twoShieldRollover = reconcileDailyResetStreak(
+    { streak: 8, bestStreak: 8, lastActiveDate: '2026-03-07', streakShield: 2 },
+    '2026-03-09', // crosses US DST spring-forward cleanly
+  );
+  assert.deepEqual(twoShieldRollover, {
+    streak: 8,
+    bestStreak: 8,
+    lastActiveDate: '2026-03-08',
+    streakShield: 1,
+  });
+
+  const dstActivity = applyDailyStreakActivity(twoShieldRollover, '2026-03-09');
+  assert.deepEqual(dstActivity, {
+    streak: 9,
+    bestStreak: 9,
+    lastActiveDate: '2026-03-09',
+    streakShield: 1,
+    incremented: true,
+  });
+
+  // Returning with 1 remaining shield and skipping today uses the 2nd shield tomorrow
+  const skippedTodayThenTomorrow = reconcileDailyResetStreak(twoShieldRollover, '2026-03-10');
+  assert.deepEqual(skippedTodayThenTomorrow, {
+    streak: 8,
+    bestStreak: 8,
+    lastActiveDate: '2026-03-09',
+    streakShield: 0,
+  });
+
+  // Missing 2 full days (diff === 3) exceeds single-day shield protection: resets streak without burning shield
+  const multiDayGap = reconcileDailyResetStreak(
+    { streak: 5, bestStreak: 9, lastActiveDate: '2026-11-10', streakShield: 1 },
+    '2026-11-13',
+  );
+  assert.deepEqual(multiDayGap, {
+    streak: 0,
+    bestStreak: 9,
+    lastActiveDate: '2026-11-10',
+    streakShield: 1,
+  });
+  assert.deepEqual(applyDailyStreakActivity(multiDayGap, '2026-11-13'), {
+    streak: 1,
+    bestStreak: 9,
+    lastActiveDate: '2026-11-13',
+    streakShield: 1,
+    incremented: true,
+  });
 });
 
 test('buildStreakCalendar and calculateWeeklyXp compute exact dates and weekly totals', () => {

@@ -1,7 +1,7 @@
 # STRYVEN — Commercial Readiness, Operations & Audit Disclosure
 
-**Version:** `2.1.0` (Service Worker `v2.1.1`)  
-**Target Branch:** `main` (`asercr7777-pixel/syrox`)  
+**Version:** `2.1.1` (Service Worker `v2.1.1`)  
+**Target Branch:** `main` (`asercr7777-pixel/stryven`)  
 **Runtime:** Static SPA + PWA (Vite / React 18 / TypeScript) backed by Supabase (Auth, Postgres RLS, Private Storage)
 
 ---
@@ -11,12 +11,17 @@
 ```text
 /
 ├── .github/workflows/quality.yml   # CI quality gate (audit high, typecheck, lint, build)
-├── docs/COMMERCIAL_READINESS.md    # Release runbook, licenses, asset provenance, disclosures
+├── docs/
+│   ├── COMMERCIAL_READINESS.md     # Release runbook, licenses, asset provenance, disclosures
+│   ├── MIGRATION_PROPOSALS.md      # Pre-redesign SQL proposals & rollback plans (unexecuted)
+│   ├── STRYVEN_COMPLETE_AUDIT.md   # Repository transfer, security, SQL, dependency & QA audit
+│   ├── STRYVEN_REDESIGN_READINESS.md # UI design system, technical debt & redesign architecture
+│   └── STRYVEN_HANDOFF.md          # Current state, pending DB/GitHub tasks & next steps
 ├── public/
 │   ├── _redirects                  # SPA fallback redirect rules
 │   ├── icon.svg                    # STRYVEN vector brand emblem
 │   ├── icons/                      # PWA PNG icon suite (72px..512px + maskable + apple-touch)
-│   ├── manifest.json               # Web App Manifest (v2.1.0 paths & shortcuts)
+│   ├── manifest.json               # Web App Manifest (query-route paths & shortcuts)
 │   ├── robots.txt                  # Search crawler rules
 │   ├── sitemap.xml                 # Public Landing Page sitemap
 │   └── sw.js                       # Service Worker (v2.1.1) static/image cache strategies
@@ -30,6 +35,7 @@
 │   │   ├── Navigation.tsx          # Responsive desktop sidebar + mobile bottom bar
 │   │   ├── SixDayWorkout.tsx       # 6-day training split, active session timer & history
 │   │   └── SystemStatusBar.tsx     # Top bar status, cloud sync indicator & sound toggle
+│   ├── data/                       # Ranks, tasks, challenges, milestones, skill tree, collections, landing
 │   ├── hooks/usePWA.ts             # Service worker & beforeinstallprompt lifecycle
 │   ├── lib/
 │   │   ├── auth.tsx                # Supabase Auth session & offline-mode fallback provider
@@ -42,7 +48,7 @@
 │   │   ├── streak.ts               # Local-calendar streak validation & milestone tracking
 │   │   ├── supabase.ts             # Sanitized Supabase client initializer
 │   │   └── *.test.ts               # Node built-in test suites for core pure modules
-│   ├── store/useStore.ts           # Central React context store, localStorage & cloud debounce sync
+│   ├── store/{defaults,types,useStore}.ts # Central store defaults, types, localStorage & cloud debounce sync
 │   └── views/                      # LandingPage, Auth, ResetPassword + 8 authenticated views
 └── supabase/migrations/            # Incremental SQL schema, RPC, RLS & storage policies
 ```
@@ -58,19 +64,20 @@
 
 **Critical Rules:**
 - **Never** add `SUPABASE_SERVICE_ROLE_KEY`, database passwords, or SMTP tokens to `.env` or any `VITE_*` variable.
-- If `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` are omitted, STRYVEN gracefully runs in offline browser-local persistence mode (`stryven-offline-user` + `stryven_state_v2`).
+- If `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY` are omitted, STRYVEN gracefully runs in offline browser-local persistence mode (`stryven-offline-user` + `discipline-system-v1`).
 
 ---
 
 ## 3. Supabase Database & Storage Setup
 
 ### Core Tables & Policies (`supabase/migrations/`)
-1. `public.profiles` — User profile identity (`id`, `username`, `updated_at`), RLS restricted to `auth.uid() = id`.
+1. `public.profiles` — User profile identity (`id`, `username`, `avatar`, `avatar_color`, `banner_color`, `name_color`, `theme`, `updated_at`), RLS restricted to `auth.uid() = id`.
 2. `public.user_state` — Authoritative JSONB progression payload (`state` + `updated_at`), direct client `INSERT`/`UPDATE`/`DELETE` revoked in `20261114020000`; `SELECT` restricted to `(select auth.uid()) = user_id`. All mutations execute exclusively through `public.save_user_preferences(jsonb, text)` (allowlisted cosmetic/config edits) and `public.dispatch_stryven_action(text, jsonb, text)` (`SECURITY DEFINER` progression ledger), plus defense-in-depth trigger `trg_enforce_user_state_progression`.
-3. `public.workout_sessions` — Structured session log (`duration_seconds` bounded `0..14400` in RPC / `0..86400` in constraint), direct `INSERT`/`UPDATE`/`DELETE` revoked from `authenticated` (`SELECT` only; session logging runs via `dispatch_stryven_action('save_workout_session', ...)`).
+3. `public.workout_sessions` — Structured session log (`duration_seconds` bounded `0..14400` in RPC / `0..86400` in constraint), direct `INSERT`/`UPDATE`/`DELETE` revoked from `authenticated` in `20261114020000` and `20261119010000` (`SELECT` only; session logging runs via `dispatch_stryven_action('save_workout_session', ...)`).
 4. `public.progression_events` — Immutable server-written idempotency & activity audit ledger (`UNIQUE (user_id, action_type, idempotency_key)`), `SELECT` restricted to owner.
 5. `public.leaderboard` — Authenticated read-only standings (`SELECT` and owner-only `DELETE` for `authenticated`; direct `INSERT`/`UPDATE` revoked in `20261114000000`). All row creations/updates execute strictly server-side through `public.sync_my_leaderboard_entry(text)` (`SECURITY DEFINER`), deriving XP, weekly XP, rank tier, level, streak, discipline score, and quests completed directly from `public.user_state`.
 6. `storage.objects` (`backgrounds` bucket) — Private bucket (`public = false` per `20260801094551`), `INSERT` / `SELECT` / `UPDATE` / `DELETE` scoped strictly to folder `(storage.foldername(name))[1] = auth.uid()::text`.
+7. **Unmigrated Legacy/Client-Referenced Training Tables**: `src/components/SixDayWorkout.tsx` also attempts best-effort recovery/sync against `public.workout_plans` and `public.syrox_user_exercises`, whose `CREATE TABLE` migrations are absent from `supabase/migrations/` in this snapshot (missing tables degrade gracefully to `localStorage` key `stryven-six-day-workout-v1`). See `docs/MIGRATION_PROPOSALS.md` (Proposal B) for the pre-flight schema inspection queries and safe non-destructive DDL + RLS proposal.
 
 ### Migration Order Warning
 The live Supabase database has historical applied migrations prior to `20261114000000`. Several early migration files in `supabase/migrations/` reflect incremental patches rather than a full clean bootstrap.
@@ -81,6 +88,7 @@ The live Supabase database has historical applied migrations prior to `202611140
   3. `20261114020000_server_authoritative_user_state_anticheat.sql`
   4. `20261119000000_handle_new_user_username_conflict_and_guards.sql`
   5. `20261119010000_security_blocker_remediation.sql`
+  6. `20261203000000_fix_streak_shield_rollover.sql`
 
 ---
 
@@ -153,9 +161,10 @@ All dependencies audited directly against `node_modules/*/package.json` (`npm au
 1. **Username Unique Constraint Trigger Hardening (`20261119000000`)**: Migration `20260801094541` enforces uniqueness on `public.profiles(username)`, while `20260804225441_create_profile_trigger.sql` defaults missing `raw_user_meta_data->>'username'` to `'Hunter'`. New additive migration `20261119000000_handle_new_user_username_conflict_and_guards.sql` resolves colliding usernames gracefully with a deterministic suffix from `NEW.id` once applied.
 2. **Leaked Password Protection Setting**: Supabase's leaked-password check (HaveIBeenPwned integration) is controlled in **Supabase Dashboard → Authentication → Password Security**, not in SQL migrations, and must remain explicitly enabled by the project administrator.
 3. **Password Length Consistency**: `src/views/Auth.tsx` accepts `minLength={6}` on sign-up for compatibility with Supabase default password minimums, whereas `src/views/ResetPassword.tsx` enforces `minLength={8}` (plus uppercase, lowercase, and numeric complexity). Consider aligning signup minimum length to 8+ characters alongside Supabase Auth policy settings in a future policy update.
-4. **Live Migrations Pending Application**: Runtime verification against the configured Supabase instance (`qpjnxqrkyrfhxvadvhmv`) confirmed that `20261114000000`, `20261114010000`, `20261114020000`, `20261119000000`, and `20261119010000` are pending application on the live database. Applying all five migrations in order provisions `weekly_xp` / `best_streak`, creates `progression_events`, revokes direct client writes on `leaderboard`, `user_state`, and `workout_sessions`, hardens signup codename collisions, pins `search_path = ''`, and enables `dispatch_stryven_action`, `save_user_preferences`, `sync_my_leaderboard_entry`, and `hide_my_leaderboard_entry`.
+4. **Live Migrations Pending Application**: Earlier project verification indicated that `20261114000000`, `20261114010000`, `20261114020000`, `20261119000000`, `20261119010000`, and `20261203000000` remain pending application on the target database. Applying all six migrations in order provisions `weekly_xp` / `best_streak`, creates `progression_events`, revokes direct client writes on `leaderboard`, `user_state`, and `workout_sessions`, hardens signup codename collisions, pins `search_path = ''`, enables `dispatch_stryven_action`, `save_user_preferences`, `sync_my_leaderboard_entry`, and `hide_my_leaderboard_entry`, and ensures Streak Shield daily rollover advances `lastActiveDate` cleanly. Live database state cannot be re-queried from this container without configured Supabase credentials.
 5. **Subscription Readiness Architecture (Future Phase)**: `src/lib/entitlements.ts` introduces future-ready tier, lifecycle (`free`, `trialing`, `active`, `grace_period`, `past_due`, `canceled`, `expired`), and entitlement evaluation helpers (`CURRENT_RELEASE_ALL_FEATURES_OPEN = true`). No paywalls, billing SDKs, or unbacked database tables are active in this release; when paid tiers launch, provider webhooks (Stripe/LemonSqueezy) should verify signatures server-side and persist entitlements via Edge Functions / Postgres RLS before flipping open access.
-6. **Container Verification Boundary**: Inside this container without `.git` repository history or Supabase service-role credentials, remote Git push to `main`, database schema migration application, and live PostgreSQL execution of the anti-cheat triggers/RPCs remain unexecuted and must be applied and smoke-tested by the repository administrator.
+6. **Container Verification Boundary**: Inside this container without a local `.git` repository, GitHub write credentials, or Supabase credentials, remote push to `asercr7777-pixel/stryven` (`main`), SQL migration application, and live PostgreSQL smoke tests of the anti-cheat triggers/RPCs remain unexecuted and must be run by the repository administrator.
+7. **Streak Shield Daily-Rollover Fix**: Fixed in client (`src/lib/streak.ts` `reconcileDailyResetStreak` and `src/store/useStore.ts` `doDailyReset`) and staged in additive SQL migration `20261203000000_fix_streak_shield_rollover.sql` so consuming a Streak Shield on a 1-day gap (`diff === 2`) advances `lastActiveDate` to yesterday (`today - 1`), preventing same-day activity resets or double shield consumption. Pending live SQL deployment.
 
 ---
 
