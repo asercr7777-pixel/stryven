@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
             react: ['react', 'react-dom'],
             icons: ['lucide-react'],
             supabase: ['@supabase/supabase-js'],
+            recharts: ['recharts'],
           },
         },
       },

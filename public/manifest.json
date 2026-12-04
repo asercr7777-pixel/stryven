@@ -42,7 +42,7 @@
       "name": "Training",
       "short_name": "Training",
       "description": "Start or resume a training session",
-      "url": "./?view=training",
+      "url": "./?view=workout",
       "icons": [{ "src": "icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {

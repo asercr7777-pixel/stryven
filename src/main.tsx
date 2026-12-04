@@ -3,6 +3,7 @@ import { StrictMode, useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { SplashScreen } from './components/pwa/SplashScreen.tsx';
+import { STORAGE_KEY } from './store/defaults.ts';
 import './index.css';
 import './theme.css';
 
@@ -21,6 +22,25 @@ function safeSessionSet(key: string, value: string) {
     /* storage may be blocked */
   }
 }
+
+function applyInitialStoredTheme() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { theme?: string; accessibility?: { reducedMotion?: boolean } };
+    if (parsed?.theme) {
+      document.documentElement.setAttribute('data-theme', parsed.theme);
+      document.body.setAttribute('data-theme', parsed.theme);
+    }
+    if (parsed?.accessibility?.reducedMotion) {
+      document.documentElement.setAttribute('data-reduced-motion', 'true');
+    }
+  } catch {
+    /* ignore malformed stored state */
+  }
+}
+
+applyInitialStoredTheme();
 
 function Root() {
   const [showSplash, setShowSplash] = useState(() => {

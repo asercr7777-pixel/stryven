@@ -33,6 +33,7 @@ import {
 import { getLocalDateKey, getWeekKey } from '../lib/streak';
 import { PageHeader } from '../components/ui/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
+import { SegmentedTabs } from '../components/ui/SegmentedTabs';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { toast } from '../components/ui/Toast';
@@ -43,12 +44,6 @@ interface LeaderboardProps {
 }
 
 const PAGE_SIZE = 10;
-
-const MODE_TABS: { id: LeaderboardMode; label: string; shortLabel: string; icon: typeof Trophy }[] = [
-  { id: 'global', label: 'Global All-Time', shortLabel: 'All-Time', icon: Trophy },
-  { id: 'weekly', label: 'Weekly Rankings', shortLabel: 'Weekly', icon: TrendingUp },
-  { id: 'streak', label: 'Streak Leaders', shortLabel: 'Streaks', icon: Flame },
-];
 
 export function Leaderboard({ onNavigate }: LeaderboardProps) {
   const { state, syncLeaderboard, updatePrivacy } = useStore();
@@ -102,16 +97,15 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
 
         if (!baseQuery.error) {
           setRows((baseQuery.data as RawLeaderboardRow[] | null) ?? []);
-          setSchemaNotice('Weekly XP and best-streak columns await database migration; showing all-time and streak records.');
+          setSchemaNotice(
+            'Weekly XP and best-streak columns await database migration; showing all-time and streak records.',
+          );
           return;
         }
 
         const baseMsg = `${baseQuery.error.code ?? ''} ${baseQuery.error.message ?? ''}`;
         if (baseMsg.includes('PGRST204') || baseMsg.includes('42703')) {
-          const minimalQuery = await supabase
-            .from('leaderboard')
-            .select('*')
-            .limit(200);
+          const minimalQuery = await supabase.from('leaderboard').select('*').limit(200);
           if (minimalQuery.error) throw minimalQuery.error;
           setRows((minimalQuery.data as RawLeaderboardRow[] | null) ?? []);
           setSchemaNotice('Extended leaderboard columns await database migration; showing core all-time and streak records.');
@@ -226,16 +220,8 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
     [normalizedEntries, mode],
   );
 
-  const paginated = useMemo(
-    () => paginateLeaderboard(sortedEntries, page, PAGE_SIZE),
-    [sortedEntries, page],
-  );
-
-  const currentUserEntry = useMemo(
-    () => findCurrentUserEntry(sortedEntries),
-    [sortedEntries],
-  );
-
+  const paginated = useMemo(() => paginateLeaderboard(sortedEntries, page, PAGE_SIZE), [sortedEntries, page]);
+  const currentUserEntry = useMemo(() => findCurrentUserEntry(sortedEntries), [sortedEntries]);
   const podiumEntries = page === 1 ? sortedEntries.slice(0, 3) : [];
 
   const metricLabel = mode === 'weekly' ? 'Weekly XP' : mode === 'streak' ? 'Current Streak' : 'Total XP';
@@ -253,7 +239,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         description="Compare Hunter progression across all-time XP, weekly momentum, and verified daily streaks."
         right={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="sv-surface px-3.5 py-2 flex items-center gap-2 text-xs font-mono tabular-nums text-ink-300">
+            <div className="sv-panel px-3.5 py-2 flex items-center gap-2 text-xs font-mono tabular-nums text-ink-300">
               <Medal size={15} className="text-gold-400 shrink-0" />
               <span>{weekKey}</span>
             </div>
@@ -283,32 +269,20 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         }
       />
 
-      {/* Ranking Category Switcher */}
-      <nav aria-label="Leaderboard categories" className="grid grid-cols-3 gap-2 sv-surface p-1.5">
-        {MODE_TABS.map((item) => {
-          const Icon = item.icon;
-          const active = mode === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleModeChange(item.id)}
-              aria-pressed={active}
-              className={`flex items-center justify-center sm:justify-start gap-2 rounded-xl px-3 min-h-[44px] text-xs font-bold transition ${
-                active ? 'btn-primary !min-h-[44px]' : 'text-ink-400 hover:bg-white/5 hover:text-ink-100'
-              }`}
-            >
-              <Icon size={15} className="shrink-0" />
-              <span className="sm:hidden truncate">{item.shortLabel}</span>
-              <span className="hidden sm:inline truncate">{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <SegmentedTabs
+        ariaLabel="Leaderboard categories"
+        value={mode}
+        onChange={handleModeChange}
+        className="w-full"
+        items={[
+          { id: 'global', label: 'All-Time XP', icon: <Trophy size={15} /> },
+          { id: 'weekly', label: 'Weekly Momentum', icon: <TrendingUp size={15} /> },
+          { id: 'streak', label: 'Streak Leaders', icon: <Flame size={15} /> },
+        ]}
+      />
 
-      {/* Offline Mode / Schema Notices */}
       {!cloudConfigured && (
-        <div className="sv-surface p-4 border-gold-500/35 bg-gold-500/5 flex flex-wrap items-center justify-between gap-3">
+        <div className="sv-panel p-4 border-gold-500/35 bg-gold-500/[0.06] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold-500/30 bg-gold-500/15 text-gold-400">
               <WifiOff size={17} />
@@ -324,26 +298,22 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       )}
 
       {schemaNotice && (
-        <div className="glass-soft px-4 py-3 flex items-center gap-2.5 text-xs text-gold-400 border-gold-500/30">
+        <div className="sv-well px-4 py-3 flex items-center gap-2.5 text-xs text-gold-400 border-gold-500/30">
           <Info size={15} className="shrink-0" />
           <span>{schemaNotice}</span>
         </div>
       )}
 
       {/* Current User Standing Card */}
-      <section className="sv-surface p-4 sm:p-5">
+      <section className="sv-panel p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <UserAvatar
-              avatar={state.avatar}
-              rank={getRankByXp(state.xp)}
-              size="md"
-            />
+            <UserAvatar avatar={state.avatar} rank={getRankByXp(state.xp)} size="md" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="eyebrow-label text-frost-400">Your Standing</span>
+                <span className="eyebrow-label text-accent-sec-400">Your Standing</span>
                 <span
-                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                  className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md border ${
                     showOnLeaderboard
                       ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400'
                       : 'border-white/15 bg-white/5 text-ink-400'
@@ -393,14 +363,13 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         </div>
       </section>
 
-      {/* Loading / Error / Podium + Table */}
       {loading && rows.length === 0 ? (
-        <section className="sv-surface p-10 flex flex-col items-center justify-center gap-3 text-ink-400" role="status">
-          <Loader2 size={28} className="animate-spin text-ember-400" />
+        <section className="sv-panel p-10 flex flex-col items-center justify-center gap-3 text-ink-400" role="status">
+          <Loader2 size={28} className="animate-spin text-accent-400" />
           <p className="text-xs font-mono uppercase tracking-wider">Loading Hunter rankings…</p>
         </section>
       ) : error ? (
-        <section className="sv-surface p-6">
+        <section className="sv-panel p-6">
           <EmptyState
             icon={<Shield size={20} />}
             title="Could not load rankings"
@@ -414,7 +383,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
           />
         </section>
       ) : sortedEntries.length === 0 ? (
-        <section className="sv-surface p-6">
+        <section className="sv-panel p-6">
           <EmptyState
             icon={<Trophy size={20} />}
             title={showOnLeaderboard ? 'No synced Hunters yet' : 'Leaderboard hidden by privacy settings'}
@@ -445,25 +414,24 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         </section>
       ) : (
         <>
-          {/* Top 3 Podium (Page 1) */}
+          {/* Architectural Top 3 Podium */}
           {podiumEntries.length > 0 && (
             <section aria-label="Top ranked Hunters" className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {podiumEntries.map((entry) => {
                 const rank = getRankByXp(entry.xp);
                 const place = entry.rankPosition;
-                const medalColor =
-                  place === 1 ? '#facc15' : place === 2 ? '#cbd5e1' : '#f59e0b';
+                const medalColor = place === 1 ? '#facc15' : place === 2 ? '#cbd5e1' : '#f59e0b';
                 return (
                   <article
                     key={entry.id}
-                    className={`sv-surface p-4 sm:p-5 flex items-center gap-3.5 relative ${
-                      entry.isCurrentUser ? 'border-ember-500/50 bg-ember-500/10' : ''
+                    className={`sv-panel p-4 sm:p-5 flex items-center gap-3.5 relative ${
+                      entry.isCurrentUser ? 'border-accent-500/50 bg-accent-500/10' : ''
                     }`}
                   >
                     <div className="relative shrink-0">
                       <UserAvatar avatar={entry.avatar} rank={rank} size="md" frameColor={medalColor} />
                       <span
-                        className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full border border-ink-950 font-mono text-[11px] font-bold text-ink-950 shadow"
+                        className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full border border-ink-950 font-mono text-xs font-bold text-ink-950 shadow"
                         style={{ backgroundColor: medalColor }}
                       >
                         {place}
@@ -491,11 +459,11 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
             </section>
           )}
 
-          {/* Full Rankings Table + Mobile Cards */}
-          <section className="sv-surface p-4 sm:p-6 space-y-4">
+          {/* Full Rankings Table & Mobile Cards */}
+          <section className="sv-panel p-4 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="eyebrow-label text-ember-400">{metricLabel}</p>
+                <p className="eyebrow-label text-accent-400">{metricLabel}</p>
                 <h2 className="mt-1 font-display text-lg font-bold text-ink-100">
                   Hunter Standings ({paginated.totalCount})
                 </h2>
@@ -507,11 +475,10 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
               )}
             </div>
 
-            {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-wider text-ink-400">
+                  <tr className="border-b border-white/[0.1] font-mono text-xs uppercase tracking-wider text-ink-400">
                     <th className="py-2.5 pr-3">Rank</th>
                     <th className="py-2.5 px-3">Hunter</th>
                     <th className="py-2.5 px-3">Tier</th>
@@ -527,7 +494,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                     return (
                       <tr
                         key={entry.id}
-                        className={entry.isCurrentUser ? 'bg-ember-500/10' : 'hover:bg-white/[0.02]'}
+                        className={entry.isCurrentUser ? 'bg-accent-500/10' : 'hover:bg-white/[0.02]'}
                       >
                         <td className="py-3 pr-3 font-mono font-bold tabular-nums text-ink-200">
                           #{entry.rankPosition}
@@ -544,12 +511,8 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                         <td className="py-3 px-3 font-mono text-xs" style={{ color: rank.color }}>
                           {rank.emoji} {rank.name}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-200">
-                          {entry.level}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-200">
-                          {entry.streak}d
-                        </td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-200">{entry.level}</td>
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-200">{entry.streak}d</td>
                         <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-400">
                           {entry.bestStreak}d
                         </td>
@@ -563,15 +526,14 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
               </table>
             </div>
 
-            {/* Mobile Cards */}
-            <div className="md:hidden space-y-2.5">
+            <div className="lg:hidden space-y-2.5">
               {paginated.items.map((entry) => {
                 const rank = getRankByXp(entry.xp);
                 return (
                   <article
                     key={entry.id}
-                    className={`glass-soft p-3.5 flex items-center gap-3 ${
-                      entry.isCurrentUser ? 'border-ember-500/50 bg-ember-500/10' : ''
+                    className={`sv-well p-3.5 flex items-center gap-3 ${
+                      entry.isCurrentUser ? 'border-accent-500/50 bg-accent-500/10' : ''
                     }`}
                   >
                     <span className="font-mono text-xs font-bold tabular-nums text-ink-300 w-7 shrink-0">
@@ -583,7 +545,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                         {entry.username}
                         {entry.isCurrentUser ? ' (You)' : ''}
                       </p>
-                      <p className="text-[11px] font-mono text-ink-400 truncate">
+                      <p className="text-xs font-mono text-ink-400 truncate">
                         <span style={{ color: rank.color }}>{rank.name}</span> · LVL {entry.level} · {entry.streak}d streak
                       </p>
                     </div>
@@ -595,9 +557,8 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
               })}
             </div>
 
-            {/* Pagination */}
             {paginated.totalPages > 1 && (
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+              <div className="flex items-center justify-between gap-3 pt-2 sv-divider">
                 <button
                   type="button"
                   disabled={paginated.page <= 1}
@@ -625,9 +586,8 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         </>
       )}
 
-      {/* Integrity & Privacy Disclosure */}
-      <footer className="glass-soft px-4 py-3 flex items-start gap-2.5 text-xs text-ink-400">
-        <Info size={15} className="text-frost-400 shrink-0 mt-0.5" />
+      <footer className="sv-well px-4 py-3 flex items-start gap-2.5 text-xs text-ink-400">
+        <Info size={15} className="text-accent-sec-400 shrink-0 mt-0.5" />
         <p>
           Rankings sync your self-reported Hunter progression when Public Leaderboard Sync is enabled. Toggling visibility off removes your public row cleanly without affecting local progress.
         </p>

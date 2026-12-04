@@ -1,30 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Check, ChevronDown, ChevronUp, Pencil, Plus, RotateCcw, Trash2, X, Play, Pause, Square, Clock, History, Dumbbell } from 'lucide-react';
+import { Dumbbell, Pencil, Plus, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ALL_CHAPTERS } from '../data/story';
 import { playSound } from '../lib/sound';
-import { clampSetsCount, computeElapsedSeconds, formatTimerClock, MAX_WORKOUT_SESSION_SECONDS, sanitizeDayIndex, sanitizeMediaUrl } from '../lib/progression';
+import {
+  clampSetsCount,
+  computeElapsedSeconds,
+  MAX_WORKOUT_SESSION_SECONDS,
+  sanitizeDayIndex,
+  sanitizeMediaUrl,
+} from '../lib/progression';
 import { toast } from './ui/Toast';
 import { PageHeader } from './ui/PageHeader';
-import { EmptyState } from './ui/EmptyState';
+import { ProgressBar } from './ui/ProgressBar';
+import { SessionTimerDeck } from './training/SessionTimerDeck';
+import { RestTimerBar } from './training/RestTimerBar';
+import { ExerciseRow } from './training/ExerciseRow';
+import { ExerciseModal } from './training/ExerciseModal';
+import { WorkoutHistory } from './training/WorkoutHistory';
+import {
+  SECTION_LABELS,
+  type Day,
+  type Exercise,
+  type ExerciseDraft,
+  type Section,
+  type WorkoutHistoryEntry,
+} from './training/types';
 
-type Section = 'stretching' | 'main' | 'plyometric';
-type Exercise = { id: string; name: string; sets: number; reps: string; section: Section; done: boolean; image?: string; completedSets?: number; actualReps?: string };
-type Day = { id: string; name: string; exercises: Exercise[] };
-export type WorkoutHistoryEntry = {
-  id: string;
-  dayId: string;
-  dayName: string;
-  startedAt: number;
-  completedAt: number;
-  durationSeconds: number;
-  completedExercises?: number;
-  totalExercises?: number;
-  exerciseResults?: { id: string; name: string; sets: number; reps: string; completedSets: number; actualReps: string; done: boolean }[];
-};
+export type { WorkoutHistoryEntry };
 
 const KEY = 'stryven-six-day-workout-v1';
 const PLAN_OWNER_KEY = 'stryven-six-day-workout-owner-v1';
@@ -48,7 +53,9 @@ function load(): Day[] {
         const placeholders = new Set(['Dynamic Stretching', 'Main Strength Exercise', 'Plyometric Drill']);
         return value.map((day) => ({
           ...day,
-          exercises: Array.isArray(day.exercises) ? day.exercises.filter((exercise: Exercise) => !placeholders.has(exercise.name)) : [],
+          exercises: Array.isArray(day.exercises)
+            ? day.exercises.filter((exercise: Exercise) => !placeholders.has(exercise.name))
+            : [],
         }));
       }
     }
@@ -103,7 +110,9 @@ function loadStoryWorkoutEvents(): Record<string, number> {
   }
 }
 
-const labels: Record<Section, string> = { stretching: 'Stretching', main: 'Main Training', plyometric: 'Plyometric' };
+function formatDuration(seconds: number) {
+  return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
+}
 
 export function SixDayWorkout() {
   const { state, saveWorkoutSession, completeStoryMission } = useStore();
@@ -118,9 +127,10 @@ export function SixDayWorkout() {
   const [active, setActive] = useState(savedSession.active);
   const [editingDay, setEditingDay] = useState(false);
   const [dayName, setDayName] = useState('');
-  const [exerciseDraft, setExerciseDraft] = useState<{ id?: string; name: string; sets: string; reps: string; section: Section; image?: string } | null>(null);
+  const [exerciseDraft, setExerciseDraft] = useState<ExerciseDraft | null>(null);
   const [history, setHistory] = useState<WorkoutHistoryEntry[]>(loadHistory);
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(savedSession.elapsed);
   const [startedAt, setStartedAt] = useState<number | null>(savedSession.startedAt);
@@ -192,7 +202,8 @@ export function SixDayWorkout() {
             const name = (typeof entry.name === 'string' ? entry.name : libraryExercise?.name ?? '').trim();
             if (!name) return [];
             const sectionValue = String(entry.section ?? libraryExercise?.category ?? 'main').toLowerCase();
-            const section: Section = sectionValue === 'stretching' ? 'stretching' : sectionValue === 'plyometric' ? 'plyometric' : 'main';
+            const section: Section =
+              sectionValue === 'stretching' ? 'stretching' : sectionValue === 'plyometric' ? 'plyometric' : 'main';
             const sets = Number(entry.sets);
             return [
               {
@@ -278,10 +289,14 @@ export function SixDayWorkout() {
       const restored: WorkoutHistoryEntry[] = data.flatMap((row) => {
         const metadata = row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : {};
         if (typeof metadata.dayName !== 'string' || typeof metadata.dayId !== 'string') return [];
-        const startedAtValue = typeof row.started_at === 'string' ? new Date(row.started_at).getTime() : Number(metadata.startedAt);
-        const completedAtValue = typeof row.ended_at === 'string' ? new Date(row.ended_at).getTime() : new Date(row.completed_at).getTime();
+        const startedAtValue =
+          typeof row.started_at === 'string' ? new Date(row.started_at).getTime() : Number(metadata.startedAt);
+        const completedAtValue =
+          typeof row.ended_at === 'string' ? new Date(row.ended_at).getTime() : new Date(row.completed_at).getTime();
         const durationSeconds = Number(row.duration_seconds) || 0;
-        const exerciseResults = Array.isArray(metadata.exerciseResults) ? (metadata.exerciseResults as WorkoutHistoryEntry['exerciseResults']) : [];
+        const exerciseResults = Array.isArray(metadata.exerciseResults)
+          ? (metadata.exerciseResults as WorkoutHistoryEntry['exerciseResults'])
+          : [];
         return [
           {
             id: typeof metadata.localId === 'string' ? metadata.localId : row.id,
@@ -315,6 +330,7 @@ export function SixDayWorkout() {
     return total ? Math.round((current.exercises.filter((e) => e.done).length / total) * 100) : 0;
   }, [current]);
   const todayHistory = useMemo(() => history.filter((h) => dayKey(h.completedAt) === todayKey()), [history]);
+
   const persist = (next: Day[]) => {
     setDays(next);
     localStorage.setItem(KEY, JSON.stringify(next));
@@ -328,24 +344,41 @@ export function SixDayWorkout() {
     localStorage.setItem(STORY_WORKOUT_KEY, JSON.stringify(events));
     const chapter = ALL_CHAPTERS.find((item) => item.number === Math.min(state.storyChapter + 1, 30));
     if (!chapter) return;
-    const workoutCountToday = state.workoutSessions.filter((session) => dayKey(session.completedAt) === today).length + 1;
+    const workoutCountToday =
+      state.workoutSessions.filter((session) => dayKey(session.completedAt) === today).length + 1;
     chapter.missions
-      .filter((mission) => mission.type === 'workout' && !state.storyCompletedMissions[mission.id] && workoutCountToday >= mission.target)
+      .filter(
+        (mission) =>
+          mission.type === 'workout' && !state.storyCompletedMissions[mission.id] && workoutCountToday >= mission.target,
+      )
       .forEach((mission) => completeStoryMission(mission.id, { xp: mission.xpReward, coins: 0 }));
     window.dispatchEvent(
-      new CustomEvent('stryven-story-event', { detail: { type: 'workout_completed', dayId: current.id, dayName: current.name, durationSeconds, date: today, workoutCountToday } }),
+      new CustomEvent('stryven-story-event', {
+        detail: {
+          type: 'workout_completed',
+          dayId: current.id,
+          dayName: current.name,
+          durationSeconds,
+          date: today,
+          workoutCountToday,
+        },
+      }),
     );
   };
 
   const updateCurrent = (fn: (d: Day) => Day) => persist(days.map((d, i) => (i === active ? fn(d) : d)));
+
   const toggle = (id: string) => {
     const nextDays = days.map((d, i) =>
       i === active ? { ...d, exercises: d.exercises.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) } : d,
     );
     persist(nextDays);
     const nextCurrent = nextDays[active];
-    if (nextCurrent.exercises.length > 0 && nextCurrent.exercises.every((e) => e.done)) playSound('workoutComplete');
+    if (nextCurrent.exercises.length > 0 && nextCurrent.exercises.every((e) => e.done)) {
+      playSound('workoutComplete');
+    }
   };
+
   const logSet = (id: string) =>
     updateCurrent((d) => ({
       ...d,
@@ -355,17 +388,22 @@ export function SixDayWorkout() {
         return { ...e, completedSets, done: completedSets >= e.sets };
       }),
     }));
+
   const updateActualReps = (id: string, value: string) =>
     updateCurrent((d) => ({
       ...d,
-      exercises: d.exercises.map((e) => (e.id === id ? { ...e, actualReps: value.replace(/[^0-9]/g, '').slice(0, 4) } : e)),
+      exercises: d.exercises.map((e) =>
+        e.id === id ? { ...e, actualReps: value.replace(/[^0-9]/g, '').slice(0, 4) } : e,
+      ),
     }));
+
   const startRest = () => {
     setRestRemaining(restDuration);
     setRestUntil(Date.now() + restDuration * 1000);
     setRestRunning(true);
     playSound('click');
   };
+
   const stopRest = () => {
     setRestRunning(false);
     setRestUntil(null);
@@ -394,13 +432,22 @@ export function SixDayWorkout() {
           )
         : [
             ...d.exercises,
-            { id: `${Date.now()}-${Math.random()}`, name, sets, reps, section: exerciseDraft.section, done: false, image: safeImage },
+            {
+              id: `${Date.now()}-${Math.random()}`,
+              name,
+              sets,
+              reps,
+              section: exerciseDraft.section,
+              done: false,
+              image: safeImage,
+            },
           ],
     }));
     setExerciseDraft(null);
   };
 
-  const remove = (id: string) => updateCurrent((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== id) }));
+  const remove = (id: string) =>
+    updateCurrent((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== id) }));
 
   const compressExerciseImage = (file: File) =>
     new Promise<string>((resolve, reject) => {
@@ -432,7 +479,11 @@ export function SixDayWorkout() {
   const handleExerciseImage = async (file?: File) => {
     if (!file || !exerciseDraft) return;
     if (!ALLOWED_EXERCISE_IMAGE_TYPES.includes(file.type)) {
-      toast({ title: 'Invalid image type', message: 'Please choose a JPG, PNG, WebP, or GIF image.', type: 'error' });
+      toast({
+        title: 'Invalid image type',
+        message: 'Please choose a JPG, PNG, WebP, or GIF image.',
+        type: 'error',
+      });
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -446,7 +497,11 @@ export function SixDayWorkout() {
       setExerciseDraft({ ...exerciseDraft, image: safeImage });
     } catch (error) {
       console.error('[exercise image] failed to process image:', error);
-      toast({ title: 'Image processing failed', message: 'Could not load this image. Please choose a JPG, PNG, or WebP image.', type: 'error' });
+      toast({
+        title: 'Image processing failed',
+        message: 'Could not load this image. Please choose a JPG, PNG, or WebP image.',
+        type: 'error',
+      });
     }
   };
 
@@ -522,15 +577,6 @@ export function SixDayWorkout() {
     };
   }, [restRunning, restUntil]);
 
-  useEffect(() => {
-    if (!exerciseDraft) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExerciseDraft(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exerciseDraft]);
-
   const startTimer = () => {
     if (running) return;
     const now = Date.now();
@@ -538,16 +584,19 @@ export function SixDayWorkout() {
     setRunning(true);
     playSound('click');
   };
+
   const pauseTimer = () => {
     setElapsed((prev) => computeElapsedSeconds(startedAt, prev, running));
     setRunning(false);
     playSound('click');
   };
+
   const resetTimer = () => {
     setRunning(false);
     setElapsed(0);
     setStartedAt(null);
   };
+
   const finishTimer = () => {
     if (startedAt === null || finishingRef.current) return;
     finishingRef.current = true;
@@ -588,120 +637,19 @@ export function SixDayWorkout() {
       });
       syncStoryAfterWorkout(durationSeconds);
       playSound('workoutComplete');
-      toast({ title: 'Training session saved', message: `${current.name} (${formatDuration(durationSeconds)}) recorded.`, type: 'success' });
+      toast({
+        title: 'Training session saved',
+        message: `${current.name} (${formatDuration(durationSeconds)}) recorded.`,
+        type: 'success',
+      });
       window.dispatchEvent(new Event('stryven-workout-history-updated'));
       resetTimer();
       stopRest();
+      setFocusMode(false);
     } finally {
       finishingRef.current = false;
     }
   };
-
-  const formatDate = (timestamp: number) =>
-    new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }).format(timestamp);
-  const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
-
-  const exerciseModal =
-    exerciseDraft && typeof document !== 'undefined'
-      ? createPortal(
-          <div
-            className="fixed inset-0 z-[99999] flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain bg-black/75 backdrop-blur-sm p-3 sm:p-5"
-            role="presentation"
-            onClick={() => setExerciseDraft(null)}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={exerciseDraft.id ? 'Edit exercise' : 'Add exercise'}
-              className="sv-surface !w-[min(92vw,540px)] !max-w-[540px] !max-h-[calc(100dvh-1.5rem)] !overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 my-0 sm:my-auto shrink-0"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center gap-3">
-                <h2 className="font-display text-lg sm:text-xl font-bold text-ink-100 truncate">
-                  {exerciseDraft.id ? 'Edit Exercise' : 'Add Exercise'}
-                </h2>
-                <button
-                  type="button"
-                  aria-label="Close"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-300 hover:bg-white/10"
-                  onClick={() => setExerciseDraft(null)}
-                >
-                  <X size={19} />
-                </button>
-              </div>
-              <input
-                autoFocus
-                className="input"
-                placeholder="Exercise name"
-                value={exerciseDraft.name}
-                onChange={(e) => setExerciseDraft({ ...exerciseDraft, name: e.target.value })}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  className="input tabular-nums"
-                  type="number"
-                  min="1"
-                  max="50"
-                  aria-label="Sets"
-                  value={exerciseDraft.sets}
-                  onChange={(e) => setExerciseDraft({ ...exerciseDraft, sets: e.target.value.replace(/[^0-9]/g, '').slice(0, 2) })}
-                />
-                <input
-                  className="input"
-                  placeholder="Reps / time"
-                  aria-label="Reps or time"
-                  value={exerciseDraft.reps}
-                  onChange={(e) => setExerciseDraft({ ...exerciseDraft, reps: e.target.value })}
-                />
-              </div>
-              <select
-                className="input"
-                aria-label="Training section"
-                value={exerciseDraft.section}
-                onChange={(e) => setExerciseDraft({ ...exerciseDraft, section: e.target.value as Section })}
-              >
-                <option value="stretching">Stretching</option>
-                <option value="main">Main Training</option>
-                <option value="plyometric">Plyometric</option>
-              </select>
-              <div className="space-y-2">
-                <label className="eyebrow-label text-ink-300 block">Exercise reference image</label>
-                <input
-                  className="input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={(e) => {
-                    void handleExerciseImage(e.target.files?.[0]);
-                    e.currentTarget.value = '';
-                  }}
-                />
-                {sanitizeMediaUrl(exerciseDraft.image, 'image') && (
-                  <div className="relative overflow-hidden rounded-xl border border-white/10 bg-ink-950/60">
-                    <img src={sanitizeMediaUrl(exerciseDraft.image, 'image')!} alt="Exercise preview" className="w-full max-h-48 object-contain" />
-                    <button
-                      type="button"
-                      className="btn-ghost absolute right-2 top-2 !min-h-[38px] p-2"
-                      onClick={() => setExerciseDraft({ ...exerciseDraft, image: undefined })}
-                      aria-label="Remove exercise image"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                className="btn-primary sticky bottom-0 z-10 w-full"
-                onClick={saveExercise}
-                disabled={!exerciseDraft.name.trim() || !exerciseDraft.reps.trim()}
-              >
-                Save Exercise
-              </button>
-            </div>
-          </div>,
-          document.body,
-        )
-      : null;
 
   return (
     <div className="space-y-6">
@@ -710,8 +658,8 @@ export function SixDayWorkout() {
         title="Training Command"
         description="Build your own 6-day training split, log sets and reps in real time, and track every session."
         right={
-          <div className="sv-surface px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
-            <Dumbbell size={16} className="text-frost-400" />
+          <div className="sv-panel px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
+            <Dumbbell size={16} className="text-accent-sec-400" />
             <span className="font-bold text-ink-100">
               {todayHistory.length} session{todayHistory.length === 1 ? '' : 's'} today
             </span>
@@ -719,34 +667,36 @@ export function SixDayWorkout() {
         }
       />
 
-      {/* 6-Day Selector Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        {days.map((d, i) => {
-          const isSelected = active === i;
-          return (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => {
-                if (!running && startedAt === null) setActive(i);
-              }}
-              disabled={running || startedAt !== null}
-              className={`sv-surface p-3.5 text-left transition min-h-[76px] ${
-                isSelected ? '!border-ember-400 bg-ember-500/15' : 'hover:border-white/25'
-              } ${running || startedAt !== null ? 'cursor-default opacity-80' : ''}`}
-            >
-              <span className="eyebrow-label block">Day {i + 1}</span>
-              <p className="font-display font-bold text-sm text-ink-100 truncate mt-1">{d.name}</p>
-              <p className="text-xs font-mono tabular-nums text-ink-400 mt-1">
-                {d.exercises.filter((e) => e.done).length}/{d.exercises.length} done
-              </p>
-            </button>
-          );
-        })}
-      </div>
+      {/* 6-Day Selector Grid (Collapsed in Focus Mode) */}
+      {!focusMode && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {days.map((d, i) => {
+            const isSelected = active === i;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => {
+                  if (!running && startedAt === null) setActive(i);
+                }}
+                disabled={running || startedAt !== null}
+                className={`sv-panel p-3.5 text-left transition min-h-[76px] ${
+                  isSelected ? '!border-accent-400 bg-accent-500/15' : 'hover:border-white/25'
+                } ${running || startedAt !== null ? 'cursor-default opacity-80' : ''}`}
+              >
+                <span className="eyebrow-label block">Day {i + 1}</span>
+                <p className="font-display font-bold text-sm text-ink-100 truncate mt-1">{d.name}</p>
+                <p className="text-xs font-mono tabular-nums text-ink-400 mt-1">
+                  {d.exercises.filter((e) => e.done).length}/{d.exercises.length} done
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Selected Day Header & Progress */}
-      <section className="sv-surface p-5 sm:p-6 space-y-4">
+      <section className="sv-panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             {editingDay ? (
@@ -762,7 +712,12 @@ export function SixDayWorkout() {
                 <button type="button" onClick={saveDayName} className="btn-primary">
                   Save
                 </button>
-                <button type="button" onClick={() => setEditingDay(false)} className="btn-ghost" aria-label="Cancel renaming day">
+                <button
+                  type="button"
+                  onClick={() => setEditingDay(false)}
+                  className="btn-ghost"
+                  aria-label="Cancel renaming day"
+                >
                   <X size={16} />
                 </button>
               </div>
@@ -772,7 +727,7 @@ export function SixDayWorkout() {
                   <h2 className="font-display text-2xl font-bold text-ink-100">{current.name}</h2>
                   <button
                     type="button"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-400 hover:bg-white/5 hover:text-ink-100 transition"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-400 hover:bg-white/[0.05] hover:text-ink-100 transition"
                     aria-label="Edit day name"
                     onClick={() => {
                       setDayName(current.name);
@@ -800,172 +755,81 @@ export function SixDayWorkout() {
           </button>
         </div>
 
-        <div className="h-2 bg-ink-950 rounded-full overflow-hidden border border-white/5">
-          <div className="h-full bg-ember-500 transition-all duration-300" style={{ width: `${progress}%` }} />
-        </div>
+        <ProgressBar value={progress} compact tone="accent" />
       </section>
 
       {/* Workout & Rest Timers */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 sv-surface p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Clock size={18} className="text-ember-400" />
-              <h2 className="font-display text-lg font-bold text-ink-100">Workout Timer</h2>
-            </div>
-            <span className="text-xs font-mono text-ink-400">Target: {current.name}</span>
-          </div>
-          <div className="text-center py-2">
-            <div className="font-mono text-4xl sm:text-5xl font-bold tracking-wider tabular-nums text-ink-100">
-              {formatTimerClock(elapsed)}
-            </div>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2.5">
-            {!running ? (
-              <button type="button" className="btn-primary" onClick={startTimer}>
-                <Play size={16} />
-                <span>{elapsed > 0 ? 'Resume' : 'Start Session'}</span>
-              </button>
-            ) : (
-              <button type="button" className="btn-ghost" onClick={pauseTimer}>
-                <Pause size={16} />
-                <span>Pause</span>
-              </button>
-            )}
-            <button type="button" className="btn-ghost" onClick={resetTimer} disabled={elapsed === 0 && startedAt === null}>
-              <RotateCcw size={16} />
-              <span>Reset</span>
-            </button>
-            <button
-              type="button"
-              className={startedAt === null ? 'btn-ghost' : 'btn-primary'}
-              onClick={finishTimer}
-              disabled={startedAt === null}
-            >
-              <Square size={15} />
-              <span>Finish &amp; Save</span>
-            </button>
-          </div>
-        </section>
-
-        <section className="lg:col-span-5 sv-surface p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Clock size={18} className="text-frost-400" />
-              <h2 className="font-display text-lg font-bold text-ink-100">Rest Timer</h2>
-            </div>
-            <strong className="font-mono text-2xl tabular-nums text-frost-400">{formatTimerClock(restRemaining)}</strong>
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {[30, 60, 90, 120].map((seconds) => (
-              <button
-                key={seconds}
-                type="button"
-                className={`btn-ghost !px-2 text-xs font-mono tabular-nums ${
-                  restDuration === seconds ? '!border-frost-400 !bg-frost-500/15 text-frost-400' : ''
-                }`}
-                onClick={() => setRestDuration(seconds)}
-                disabled={restRunning}
-              >
-                {seconds}s
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn-primary w-full" onClick={restRunning ? stopRest : startRest}>
-            {restRunning ? 'Stop Rest' : `Start ${restDuration}s Rest`}
-          </button>
-        </section>
+        <div className="lg:col-span-7">
+          <SessionTimerDeck
+            dayName={current.name}
+            elapsed={elapsed}
+            running={running}
+            startedAt={startedAt}
+            focusMode={focusMode}
+            onToggleFocusMode={() => setFocusMode((v) => !v)}
+            onStart={startTimer}
+            onPause={pauseTimer}
+            onReset={resetTimer}
+            onFinish={finishTimer}
+          />
+        </div>
+        <div className="lg:col-span-5">
+          <RestTimerBar
+            restDuration={restDuration}
+            restRemaining={restRemaining}
+            restRunning={restRunning}
+            onSelectDuration={setRestDuration}
+            onStart={startRest}
+            onStop={stopRest}
+          />
+        </div>
       </div>
 
       {/* Exercise Sections */}
       {(['stretching', 'main', 'plyometric'] as Section[]).map((section) => {
         const items = current.exercises.filter((e) => e.section === section);
         return (
-          <section key={section} className="sv-surface p-4 sm:p-6 space-y-3">
+          <section key={section} className="sv-panel p-4 sm:p-6 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-bold uppercase tracking-wider text-ember-400">{labels[section]}</h3>
+              <h3 className="font-display text-base font-bold uppercase tracking-wider text-accent-400">
+                {SECTION_LABELS[section]}
+              </h3>
               <span className="font-mono text-xs tabular-nums text-ink-400">
                 {items.filter((e) => e.done).length}/{items.length}
               </span>
             </div>
 
             {items.length === 0 ? (
-              <p className="text-sm text-ink-400 py-2">No exercises in {labels[section].toLowerCase()} yet.</p>
+              <p className="text-sm text-ink-400 py-2">
+                No exercises in {SECTION_LABELS[section].toLowerCase()} yet.
+              </p>
             ) : (
               <div className="space-y-2.5">
                 {items.map((ex) => (
-                  <div
+                  <ExerciseRow
                     key={ex.id}
-                    className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition ${
-                      ex.done ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-white/10 bg-ink-950/60'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggle(ex.id)}
-                      className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition ${
-                        ex.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-white/20 text-ink-300 hover:border-ember-400'
-                      }`}
-                      aria-label={ex.done ? `Mark ${ex.name} incomplete` : `Mark ${ex.name} complete`}
-                    >
-                      {ex.done && <Check size={17} />}
-                    </button>
-
-                    <div className="flex-1 min-w-[150px] flex items-center gap-3">
-                      {sanitizeMediaUrl(ex.image, 'image') && <img src={sanitizeMediaUrl(ex.image, 'image')!} alt="" className="w-12 h-12 rounded-lg object-cover border border-white/10 shrink-0" />}
-                      <div className="min-w-0 flex-1">
-                        <p className={`font-semibold text-sm truncate ${ex.done ? 'line-through text-ink-400' : 'text-ink-100'}`}>{ex.name}</p>
-                        <p className="text-xs font-mono tabular-nums text-ink-400">
-                          {ex.sets} sets × {ex.reps} · {ex.completedSets ?? 0}/{ex.sets} sets logged
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 ml-auto">
-                      <input
-                        type="number"
-                        min="0"
-                        max="9999"
-                        inputMode="numeric"
-                        aria-label={`Actual reps for ${ex.name}`}
-                        className="input !w-[88px] !px-2.5 text-xs tabular-nums"
-                        placeholder="Reps"
-                        value={ex.actualReps ?? ''}
-                        onChange={(e) => updateActualReps(ex.id, e.target.value)}
-                        disabled={startedAt === null}
-                      />
-                      <button
-                        type="button"
-                        className="btn-ghost !px-3 text-xs"
-                        onClick={() => {
-                          logSet(ex.id);
-                          if ((ex.completedSets ?? 0) + 1 >= ex.sets) startRest();
-                        }}
-                        disabled={startedAt === null || (ex.completedSets ?? 0) >= ex.sets}
-                        title="Log one completed set"
-                      >
-                        + Set
-                      </button>
-                      <button
-                        type="button"
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-400 hover:bg-white/5 hover:text-ink-100 transition"
-                        aria-label={`Edit ${ex.name}`}
-                        onClick={() => setExerciseDraft({ id: ex.id, name: ex.name, sets: String(ex.sets), reps: ex.reps, section: ex.section, image: ex.image })}
-                        disabled={running}
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-400 hover:bg-danger-500/15 hover:text-danger-400 transition"
-                        aria-label={`Delete ${ex.name}`}
-                        onClick={() => remove(ex.id)}
-                        disabled={running}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </div>
+                    exercise={ex}
+                    running={running}
+                    sessionStarted={startedAt !== null}
+                    onToggle={toggle}
+                    onLogSet={(id, completedAllSets) => {
+                      logSet(id);
+                      if (completedAllSets) startRest();
+                    }}
+                    onUpdateActualReps={updateActualReps}
+                    onEdit={(exercise) =>
+                      setExerciseDraft({
+                        id: exercise.id,
+                        name: exercise.name,
+                        sets: String(exercise.sets),
+                        reps: exercise.reps,
+                        section: exercise.section,
+                        image: exercise.image,
+                      })
+                    }
+                    onDelete={remove}
+                  />
                 ))}
               </div>
             )}
@@ -973,84 +837,22 @@ export function SixDayWorkout() {
         );
       })}
 
-      {/* Workout History */}
-      <section className="sv-surface p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <History size={18} className="text-ember-400" />
-          <div>
-            <h2 className="font-display text-lg font-bold text-ink-100">Workout History</h2>
-            <p className="text-xs text-ink-400">Duration, time, and completed sets are preserved for every saved session.</p>
-          </div>
-        </div>
+      {/* Workout History (Collapsed in Focus Mode) */}
+      {!focusMode && (
+        <WorkoutHistory
+          history={history}
+          expandedHistoryId={expandedHistoryId}
+          onToggleExpand={(id) => setExpandedHistoryId(expandedHistoryId === id ? null : id)}
+        />
+      )}
 
-        {history.length === 0 ? (
-          <EmptyState
-            icon={<History size={20} />}
-            title="No completed sessions yet"
-            description="Start the workout timer above and finish a session to record your first log."
-          />
-        ) : (
-          <div className="space-y-2.5">
-            {history.slice(0, 8).map((entry) => {
-              const hasDetails = Array.isArray(entry.exerciseResults) && entry.exerciseResults.length > 0;
-              const expanded = expandedHistoryId === entry.id;
-              return (
-                <div key={entry.id} className="glass-soft p-3.5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ember-500/10 text-ember-400">
-                      <Clock size={16} />
-                    </div>
-                    <div className="flex-1 min-w-[140px]">
-                      <p className="font-semibold text-sm text-ink-100">{entry.dayName}</p>
-                      <p className="text-xs text-ink-400">{formatDate(entry.completedAt)}</p>
-                      {typeof entry.completedExercises === 'number' && (
-                        <p className="text-xs font-mono tabular-nums text-ink-400 mt-0.5">
-                          {entry.completedExercises}/{entry.totalExercises ?? entry.completedExercises} exercises ·{' '}
-                          {entry.exerciseResults?.reduce((sum, exercise) => sum + exercise.completedSets, 0) ?? 0} sets logged
-                        </p>
-                      )}
-                    </div>
-                    <div className="text-sm font-mono font-bold tabular-nums text-ink-100">{formatDuration(entry.durationSeconds)}</div>
-                    {hasDetails && (
-                      <button
-                        type="button"
-                        className="btn-ghost !min-h-[40px] px-3 text-xs"
-                        aria-expanded={expanded}
-                        aria-label={expanded ? `Hide details for ${entry.dayName}` : `Show details for ${entry.dayName}`}
-                        onClick={() => setExpandedHistoryId(expanded ? null : entry.id)}
-                      >
-                        {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                        <span>Details</span>
-                      </button>
-                    )}
-                  </div>
-                  {expanded && hasDetails && (
-                    <div className="mt-3 pt-3 border-t border-white/10 space-y-1.5">
-                      {entry.exerciseResults!.map((ex) => (
-                        <div
-                          key={ex.id}
-                          className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-300 px-2.5 py-1.5 rounded-lg bg-ink-950/60"
-                        >
-                          <span className="font-medium text-ink-100">
-                            {ex.done ? '✓ ' : ''}
-                            {ex.name}
-                          </span>
-                          <span className="font-mono tabular-nums text-ink-400">
-                            {ex.completedSets}/{ex.sets} sets · target {ex.reps}
-                            {ex.actualReps ? ` · actual ${ex.actualReps}` : ''}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {exerciseModal}
+      <ExerciseModal
+        draft={exerciseDraft}
+        onClose={() => setExerciseDraft(null)}
+        onChange={setExerciseDraft}
+        onSave={saveExercise}
+        onUploadImage={(file) => void handleExerciseImage(file)}
+      />
     </div>
   );
 }

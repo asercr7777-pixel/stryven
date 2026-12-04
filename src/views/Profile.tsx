@@ -1,22 +1,26 @@
-import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   Award,
   CalendarDays,
+  Check,
   CheckCircle2,
   Clock3,
   Crown,
   Dumbbell,
+  Pencil,
   Shield,
   Sparkles,
+  Swords,
   Target,
   Trophy,
   Upload,
+  X,
   Zap,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { RANKS, getRankByXp, getNextRank } from '../data/ranks';
-import { AURAS, BADGES, FRAMES, TITLES } from '../data/collections';
+import { AURAS, BADGES, FRAMES, SHIELDS, TITLES, WEAPONS } from '../data/collections';
 import {
   calculateAverageDiscipline,
   countFullClearDays,
@@ -24,30 +28,29 @@ import {
   formatStreakDays,
   sanitizeCssHexColor,
 } from '../lib/progression';
+import { formatDuration } from '../lib/format';
 import { getLocalDateKey } from '../lib/streak';
 import { XpBar } from '../components/ui/XpBar';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { PageHeader } from '../components/ui/PageHeader';
+import { StatTile } from '../components/ui/StatTile';
 import { EmptyState } from '../components/ui/EmptyState';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/ui/Toast';
 
+const EMBLEMS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲'];
+const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
 const BANNER_PRESETS = ['#1e1b4b', '#0c4a6e', '#14532d', '#4c1d95', '#0f172a', '#7f1d1d', '#78350f', '#831843'];
-
-function formatDuration(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
-}
 
 export function Profile() {
   const { state, updateProfile, equipItem, unequipItem, claimRankReward } = useStore();
   const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [editingIdentity, setEditingIdentity] = useState(false);
+  const [codenameDraft, setCodenameDraft] = useState(state.username);
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
@@ -61,6 +64,8 @@ export function Profile() {
   const equippedTitle = TITLES.find((item) => item.id === state.equipped.title);
   const equippedAura = AURAS.find((item) => item.id === state.equipped.aura);
   const equippedFrame = FRAMES.find((item) => item.id === state.equipped.frame);
+  const equippedWeapon = WEAPONS.find((item) => item.id === state.equipped.weapon);
+  const equippedShield = SHIELDS.find((item) => item.id === state.equipped.shield);
 
   const unlockedTitles = useMemo(
     () =>
@@ -86,13 +91,43 @@ export function Profile() {
         .filter((x): x is NonNullable<typeof x> => Boolean(x)),
     [state.inventory],
   );
+  const unlockedWeapons = useMemo(
+    () =>
+      state.inventory
+        .filter((i) => i.type === 'weapon')
+        .map((i) => WEAPONS.find((w) => w.id === i.id))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x)),
+    [state.inventory],
+  );
+  const unlockedShields = useMemo(
+    () =>
+      state.inventory
+        .filter((i) => i.type === 'shield')
+        .map((i) => SHIELDS.find((s) => s.id === i.id))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x)),
+    [state.inventory],
+  );
 
   const claimableRanks = useMemo(
     () => RANKS.filter((r) => state.xp >= r.xpRequired && !state.rankRewardsClaimed.includes(r.id)),
     [state.xp, state.rankRewardsClaimed],
   );
 
-  const recentRecord = useMemo(() => [...state.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6), [state.history]);
+  const recentRecord = useMemo(
+    () => [...state.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6),
+    [state.history],
+  );
+
+  const handleSaveCodename = () => {
+    const clean = codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20);
+    if (clean.length < 3) {
+      toast({ title: 'Codename too short', message: 'Use at least 3 characters.', type: 'error' });
+      return;
+    }
+    updateProfile({ username: clean });
+    setEditingIdentity(false);
+    toast({ title: 'Codename updated', message: `Active Hunter codename: ${clean}`, type: 'success' });
+  };
 
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -119,7 +154,11 @@ export function Profile() {
       }
       toast({ title: 'Portrait updated', type: 'success' });
     } catch (error) {
-      toast({ title: 'Upload failed', message: error instanceof Error ? error.message : 'Please try again.', type: 'error' });
+      toast({
+        title: 'Upload failed',
+        message: error instanceof Error ? error.message : 'Please try again.',
+        type: 'error',
+      });
     } finally {
       setUploading(false);
       event.target.value = '';
@@ -129,21 +168,21 @@ export function Profile() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Hunter Identity"
+        eyebrow="Hunter Dossier"
         title="Hunter Profile"
-        description="Your identity card, progression stats, and earned customization rewards unlocked through real activity."
+        description="Your identity card, progression stats, inline customization, and earned loadout unlocked through real activity."
         right={
-          <div className="sv-surface px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono">
+          <div className="sv-panel px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono">
             <span style={{ color: rank.color }}>{rank.emoji}</span>
             <strong style={{ color: rank.color }}>{rank.name}</strong>
           </div>
         }
       />
 
-      {/* Identity Hero Card */}
-      <section className="sv-surface overflow-hidden">
+      {/* Identity Hero Card + Inline Identity Editor */}
+      <section className="sv-panel overflow-hidden">
         <div
-          className="h-20 sm:h-24 w-full border-b border-white/10"
+          className="h-20 sm:h-24 w-full border-b border-white/[0.1]"
           style={{
             background: `linear-gradient(125deg, ${safeBannerColor}cc, rgb(var(--ink-950)))`,
           }}
@@ -159,7 +198,7 @@ export function Profile() {
                   disabled={uploading}
                   aria-label="Upload profile image"
                   title="Upload custom portrait"
-                  className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-ink-900 text-ink-100 shadow-lg hover:border-ember-400 transition"
+                  className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-ink-900 text-ink-100 shadow-lg hover:border-accent-400 transition"
                 >
                   <Upload size={15} />
                 </button>
@@ -173,12 +212,38 @@ export function Profile() {
               </div>
 
               <div className="pb-1 min-w-0">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold truncate" style={{ color: safeNameColor }}>
-                  {state.username || 'Hunter'}
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold truncate" style={{ color: safeNameColor }}>
+                    {state.username || 'Hunter'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCodenameDraft(state.username);
+                      setEditingIdentity((v) => !v);
+                    }}
+                    aria-label="Edit Hunter identity"
+                    className="btn-ghost !min-h-[38px] px-2.5 text-xs"
+                  >
+                    <Pencil size={13} />
+                    <span>{editingIdentity ? 'Done' : 'Edit Identity'}</span>
+                  </button>
+                </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-300">
                   <Crown size={14} className="text-gold-400" />
                   <span>{equippedTitle?.name || 'No title equipped'}</span>
+                  {equippedWeapon && (
+                    <>
+                      <span className="text-ink-600">·</span>
+                      <span className="text-accent-400">{equippedWeapon.name}</span>
+                    </>
+                  )}
+                  {equippedShield && (
+                    <>
+                      <span className="text-ink-600">·</span>
+                      <span className="text-accent-sec-400">{equippedShield.name}</span>
+                    </>
+                  )}
                   <span className="text-ink-600">·</span>
                   <span className="text-ink-400">{user?.email || 'Local profile'}</span>
                 </div>
@@ -194,12 +259,81 @@ export function Profile() {
             </div>
           </div>
 
+          {editingIdentity && (
+            <div className="sv-well p-4 space-y-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label htmlFor="inline-profile-codename" className="sr-only">
+                  Codename
+                </label>
+                <input
+                  id="inline-profile-codename"
+                  value={codenameDraft}
+                  onChange={(e) => setCodenameDraft(e.target.value)}
+                  maxLength={20}
+                  placeholder="Hunter codename (3-20 chars)"
+                  className="input flex-1 min-w-[200px] max-w-xs"
+                />
+                <button type="button" onClick={handleSaveCodename} className="btn-primary text-xs">
+                  <Check size={14} />
+                  <span>Save Codename</span>
+                </button>
+                <button type="button" onClick={() => setEditingIdentity(false)} className="btn-ghost text-xs">
+                  <X size={14} />
+                  <span>Close</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <span className="eyebrow-label block text-ink-300">Hunter Emblem</span>
+                  <div className="grid grid-cols-8 gap-1.5">
+                    {EMBLEMS.map((emblem) => (
+                      <button
+                        key={emblem}
+                        type="button"
+                        aria-label={`Select emblem ${emblem}`}
+                        onClick={() => updateProfile({ avatar: emblem })}
+                        className={`flex h-10 items-center justify-center rounded-lg text-lg border transition ${
+                          state.avatar === emblem
+                            ? 'border-accent-400 bg-accent-500/20'
+                            : 'border-white/[0.1] bg-ink-950/60 hover:border-white/30'
+                        }`}
+                      >
+                        {emblem}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="eyebrow-label block text-ink-300">Name Highlight Color</span>
+                  <div className="flex flex-wrap gap-2">
+                    {NAME_COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        aria-label={`Set name color ${color}`}
+                        onClick={() => updateProfile({ nameColor: color })}
+                        style={{ background: color }}
+                        className={`h-8 w-8 rounded-lg border-2 transition ${
+                          state.nameColor === color ? 'border-white scale-110' : 'border-transparent hover:scale-105'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             <XpBar xp={state.xp} />
             <div className="flex flex-wrap justify-between gap-2 text-xs text-ink-400 font-mono tabular-nums">
               <span>{state.xp.toLocaleString()} total XP</span>
               <span>
-                {nextRank ? `${Math.max(0, nextRank.xpRequired - state.xp).toLocaleString()} XP to ${nextRank.name}` : 'Maximum rank reached'}
+                {nextRank
+                  ? `${Math.max(0, nextRank.xpRequired - state.xp).toLocaleString()} XP to ${nextRank.name}`
+                  : 'Maximum rank reached'}
               </span>
             </div>
           </div>
@@ -208,25 +342,32 @@ export function Profile() {
 
       {/* Tracked KPIs */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard icon={<Zap size={17} />} label="Total XP" value={state.xp.toLocaleString()} detail={`Level ${state.level}`} />
-        <StatCard icon={<Target size={17} />} label="Quests Completed" value={String(completedQuests)} detail={`${fullClearDays} full-clear days`} />
-        <StatCard
+        <StatTile accent icon={<Zap size={17} />} label="Total XP" value={state.xp.toLocaleString()} detail={`Level ${state.level}`} />
+        <StatTile
+          icon={<Target size={17} />}
+          label="Quests Completed"
+          value={String(completedQuests)}
+          detail={`${fullClearDays} full-clear days`}
+        />
+        <StatTile
           icon={<Dumbbell size={17} />}
           label="Training Sessions"
           value={String(state.workoutSessions.length)}
           detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
         />
-        <StatCard
+        <StatTile
           icon={<Shield size={17} />}
           label="Current Streak"
           value={formatStreakDays(state.streak)}
-          detail={`Best: ${formatStreakDays(state.bestStreak)} · ${state.lastActiveDate === todayKey ? 'Active today' : 'Pending today'}`}
+          detail={`Best: ${formatStreakDays(state.bestStreak)} · ${
+            state.lastActiveDate === todayKey ? 'Active today' : 'Pending today'
+          }`}
         />
       </section>
 
       {/* Claimable Rank Rewards */}
       {claimableRanks.length > 0 && (
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="eyebrow-label text-gold-400">Rank Milestones Unlocked</p>
@@ -236,7 +377,7 @@ export function Profile() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {claimableRanks.map((r) => (
-              <div key={r.id} className="glass-soft p-4 flex items-center justify-between gap-3 border-gold-500/35">
+              <div key={r.id} className="sv-well p-4 flex items-center justify-between gap-3 border-gold-500/35">
                 <div className="min-w-0">
                   <p className="font-display text-sm font-bold" style={{ color: r.color }}>
                     {r.emoji} {r.name}
@@ -252,7 +393,11 @@ export function Profile() {
                   type="button"
                   onClick={() => {
                     if (claimRankReward(r.id)) {
-                      toast({ title: `${r.name} rewards claimed`, message: 'Added to your profile customization.', type: 'reward' });
+                      toast({
+                        title: `${r.name} rewards claimed`,
+                        message: 'Added to your profile customization.',
+                        type: 'reward',
+                      });
                     }
                   }}
                   className="btn-primary !min-h-[40px] px-3 text-xs shrink-0"
@@ -265,19 +410,19 @@ export function Profile() {
         </section>
       )}
 
-      {/* Progression-Unlocked Customization (No Currency / No Shop) */}
-      <section className="sv-surface p-5 sm:p-6 space-y-5">
+      {/* Equipment Locker & Loadout */}
+      <section className="sv-panel p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="eyebrow-label text-ember-400">Earned Loadout</p>
-            <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Profile Customization</h2>
+            <p className="eyebrow-label text-accent-400">Earned Equipment Locker</p>
+            <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Profile Loadout</h2>
             <p className="text-xs text-ink-400 mt-0.5">
-              Titles, Frames, and Auras are earned exclusively by reaching Ranks, Milestones, and Boss Challenges.
+              Titles, Frames, Auras, Weapons, and Shields are unlocked by reaching Ranks, Milestones, and Boss Challenges.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="eyebrow-label">Banner:</span>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {BANNER_PRESETS.map((color) => (
                 <button
                   key={color}
@@ -294,150 +439,190 @@ export function Profile() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Titles */}
-          <div className="glass-soft p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="eyebrow-label text-gold-400">Titles ({unlockedTitles.length})</span>
-              {state.equipped.title && (
-                <button type="button" onClick={() => unequipItem('title')} className="text-xs text-ink-400 hover:text-ink-100">
-                  Clear
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <LoadoutSlot
+            title={`Titles (${unlockedTitles.length})`}
+            toneClass="text-gold-400"
+            hasEquipped={Boolean(state.equipped.title)}
+            onClear={() => unequipItem('title')}
+            emptyCopy="Earn rank milestones or clear Boss Challenges to unlock titles."
+          >
+            {unlockedTitles.map((t) => {
+              const active = state.equipped.title === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => (active ? unequipItem('title') : equipItem('title', t.id))}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold transition ${
+                    active
+                      ? 'border-gold-400 bg-gold-500/20 text-gold-400'
+                      : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
+                  }`}
+                >
+                  {t.name}
                 </button>
-              )}
-            </div>
-            {unlockedTitles.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {unlockedTitles.map((t) => {
-                  const active = state.equipped.title === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => (active ? unequipItem('title') : equipItem('title', t.id))}
-                      className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold transition ${
-                        active ? 'border-gold-400 bg-gold-500/20 text-gold-400' : 'border-white/10 bg-ink-950/60 text-ink-200 hover:border-white/25'
-                      }`}
-                    >
-                      {t.name}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-ink-400">Earn rank milestones or clear Boss Challenges to unlock titles.</p>
-            )}
-          </div>
+              );
+            })}
+          </LoadoutSlot>
 
-          {/* Frames */}
-          <div className="glass-soft p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="eyebrow-label text-frost-400">Avatar Frames ({unlockedFrames.length})</span>
-              {state.equipped.frame && (
-                <button type="button" onClick={() => unequipItem('frame')} className="text-xs text-ink-400 hover:text-ink-100">
-                  Clear
+          <LoadoutSlot
+            title={`Avatar Frames (${unlockedFrames.length})`}
+            toneClass="text-accent-sec-400"
+            hasEquipped={Boolean(state.equipped.frame)}
+            onClear={() => unequipItem('frame')}
+            emptyCopy="Complete Boss Challenges to unlock avatar frames."
+          >
+            {unlockedFrames.map((f) => {
+              const active = state.equipped.frame === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => (active ? unequipItem('frame') : equipItem('frame', f.id))}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
+                    active
+                      ? 'border-accent-sec-400 bg-accent-sec-500/15 text-ink-100'
+                      : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
+                  }`}
+                >
+                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: f.color }} />
+                  <span>{f.name}</span>
                 </button>
-              )}
-            </div>
-            {unlockedFrames.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {unlockedFrames.map((f) => {
-                  const active = state.equipped.frame === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => (active ? unequipItem('frame') : equipItem('frame', f.id))}
-                      className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
-                        active ? 'border-frost-400 bg-frost-500/15 text-ink-100' : 'border-white/10 bg-ink-950/60 text-ink-200 hover:border-white/25'
-                      }`}
-                    >
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: f.color }} />
-                      <span>{f.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-ink-400">Complete Boss Challenges in Challenges to unlock avatar frames.</p>
-            )}
-          </div>
+              );
+            })}
+          </LoadoutSlot>
 
-          {/* Auras */}
-          <div className="glass-soft p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="eyebrow-label text-ember-400">Rank Auras ({unlockedAuras.length})</span>
-              {state.equipped.aura && (
-                <button type="button" onClick={() => unequipItem('aura')} className="text-xs text-ink-400 hover:text-ink-100">
-                  Clear
+          <LoadoutSlot
+            title={`Rank Auras (${unlockedAuras.length})`}
+            toneClass="text-accent-400"
+            hasEquipped={Boolean(state.equipped.aura)}
+            onClear={() => unequipItem('aura')}
+            emptyCopy="Claim Rank Rewards above as your XP increases."
+          >
+            {unlockedAuras.map((a) => {
+              const active = state.equipped.aura === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => (active ? unequipItem('aura') : equipItem('aura', a.id))}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
+                    active
+                      ? 'border-accent-400 bg-accent-500/20 text-ink-100'
+                      : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
+                  }`}
+                >
+                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: a.color }} />
+                  <span>{a.name}</span>
                 </button>
-              )}
-            </div>
-            {unlockedAuras.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {unlockedAuras.map((a) => {
-                  const active = state.equipped.aura === a.id;
-                  return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => (active ? unequipItem('aura') : equipItem('aura', a.id))}
-                      className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
-                        active ? 'border-ember-400 bg-ember-500/20 text-ink-100' : 'border-white/10 bg-ink-950/60 text-ink-200 hover:border-white/25'
-                      }`}
-                    >
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: a.color }} />
-                      <span>{a.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-ink-400">Claim Rank Rewards above as your XP increases.</p>
-            )}
-          </div>
+              );
+            })}
+          </LoadoutSlot>
+
+          <LoadoutSlot
+            title={`Weapons (${unlockedWeapons.length})`}
+            toneClass="text-danger-400"
+            hasEquipped={Boolean(state.equipped.weapon)}
+            onClear={() => unequipItem('weapon')}
+            emptyCopy="Advance Ranks or clear Trials to unlock weapons."
+          >
+            {unlockedWeapons.map((w) => {
+              const active = state.equipped.weapon === w.id;
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => (active ? unequipItem('weapon') : equipItem('weapon', w.id))}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                    active
+                      ? 'border-danger-400 bg-danger-500/20 text-ink-100'
+                      : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
+                  }`}
+                >
+                  <Swords size={13} />
+                  <span>{w.name}</span>
+                </button>
+              );
+            })}
+          </LoadoutSlot>
+
+          <LoadoutSlot
+            title={`Shields (${unlockedShields.length})`}
+            toneClass="text-emerald-400"
+            hasEquipped={Boolean(state.equipped.shield)}
+            onClear={() => unequipItem('shield')}
+            emptyCopy="Reach streak and defense milestones to unlock shields."
+          >
+            {unlockedShields.map((s) => {
+              const active = state.equipped.shield === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => (active ? unequipItem('shield') : equipItem('shield', s.id))}
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                    active
+                      ? 'border-emerald-400 bg-emerald-500/20 text-ink-100'
+                      : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
+                  }`}
+                >
+                  <Shield size={13} />
+                  <span>{s.name}</span>
+                </button>
+              );
+            })}
+          </LoadoutSlot>
         </div>
       </section>
 
       {/* Attributes & Recent Records */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="eyebrow-label text-frost-400">Attribute Register</p>
+              <p className="eyebrow-label text-accent-sec-400">Attribute Register</p>
               <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Verified Metrics</h2>
             </div>
-            <Target size={18} className="text-frost-400" />
+            <Target size={18} className="text-accent-sec-400" />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <AttrTile label="Strength" value={`${state.workoutSessions.length} sessions`} />
             <AttrTile label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} />
-            <AttrTile label="Discipline" value={disciplineAverage === null ? 'Not tracked' : `${disciplineAverage}% avg`} />
+            <AttrTile
+              label="Discipline"
+              value={disciplineAverage === null ? 'Not tracked' : `${disciplineAverage}% avg`}
+            />
             <AttrTile label="Consistency" value={`${state.streak}-day streak`} />
             <AttrTile label="Mobility" value="Not tracked" />
             <AttrTile label="Focus" value="Not tracked" />
           </div>
         </section>
 
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="eyebrow-label text-ember-400">Progression Log</p>
+              <p className="eyebrow-label text-accent-400">Progression Log</p>
               <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Recent Daily Records</h2>
             </div>
-            <CalendarDays size={18} className="text-ember-400" />
+            <CalendarDays size={18} className="text-accent-400" />
           </div>
           {recentRecord.length > 0 ? (
             <div className="space-y-2">
               {recentRecord.map((day) => (
-                <div key={day.date} className="glass-soft px-3.5 py-2.5 flex items-center gap-3">
+                <div key={day.date} className="sv-well px-3.5 py-2.5 flex items-center gap-3">
                   <div className="text-emerald-400 shrink-0">
                     {day.allMainDone ? <CheckCircle2 size={17} /> : <Clock3 size={17} className="text-ink-400" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-mono font-bold text-ink-100">{day.date}</p>
-                    <p className="text-[11px] text-ink-400">{day.allMainDone ? 'All main quests complete' : 'Recorded activity'}</p>
+                    <p className="text-xs text-ink-400">
+                      {day.allMainDone ? 'All main quests complete' : 'Recorded activity'}
+                    </p>
                   </div>
-                  <strong className="font-mono text-xs font-bold tabular-nums text-ember-400">+{day.xpGained.toLocaleString()} XP</strong>
+                  <strong className="font-mono text-xs font-bold tabular-nums text-accent-400">
+                    +{day.xpGained.toLocaleString()} XP
+                  </strong>
                 </div>
               ))}
             </div>
@@ -451,8 +636,8 @@ export function Profile() {
         </section>
       </div>
 
-      {/* Achievement Honors */}
-      <section className="sv-surface p-5 sm:p-6 space-y-4">
+      {/* Earned Badges & Honors */}
+      <section className="sv-panel p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="eyebrow-label text-gold-400">Honors</p>
@@ -469,7 +654,7 @@ export function Profile() {
               .map((item) => {
                 const badge = BADGES.find((b) => b.id === item.id);
                 return (
-                  <div key={item.id} className="glass-soft p-3.5 flex items-center gap-3">
+                  <div key={item.id} className="sv-well p-3.5 flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400">
                       {badge ? <span className="text-lg">{badge.emoji}</span> : <Award size={18} />}
                     </div>
@@ -477,7 +662,9 @@ export function Profile() {
                       <p className="text-xs font-bold text-ink-100 truncate capitalize">
                         {badge?.name || item.id.replace(/[_-]/g, ' ')}
                       </p>
-                      <p className="text-[11px] font-mono text-ink-400">{new Date(item.unlockedAt).toLocaleDateString()}</p>
+                      <p className="text-xs font-mono text-ink-400">
+                        {new Date(item.unlockedAt).toLocaleDateString()}
+                      </p>
                     </div>
                   </div>
                 );
@@ -491,16 +678,18 @@ export function Profile() {
           />
         )}
 
-        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/10 text-xs">
-          <div className="glass-soft p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 sv-divider text-xs">
+          <div className="sv-well p-3">
             <span className="eyebrow-label block">Member Since</span>
-            <strong className="mt-1 block font-mono text-ink-100">{new Date(state.createdAt).toLocaleDateString()}</strong>
+            <strong className="mt-1 block font-mono text-ink-100">
+              {new Date(state.createdAt).toLocaleDateString()}
+            </strong>
           </div>
-          <div className="glass-soft p-3">
+          <div className="sv-well p-3">
             <span className="eyebrow-label block">Full-Clear Days</span>
             <strong className="mt-1 block font-mono tabular-nums text-ink-100">{fullClearDays}</strong>
           </div>
-          <div className="glass-soft p-3">
+          <div className="sv-well p-3">
             <span className="eyebrow-label block">Current Rank</span>
             <strong className="mt-1 block font-display" style={{ color: rank.color }}>
               {rank.name}
@@ -512,27 +701,48 @@ export function Profile() {
   );
 }
 
-function StatCard({ icon, label, value, detail }: { icon: ReactNode; label: string; value: string; detail: string }) {
+function LoadoutSlot({
+  title,
+  toneClass,
+  hasEquipped,
+  onClear,
+  emptyCopy,
+  children,
+}: {
+  title: string;
+  toneClass: string;
+  hasEquipped: boolean;
+  onClear: () => void;
+  emptyCopy: string;
+  children: React.ReactNode[];
+}) {
   return (
-    <article className="sv-surface p-4 sm:p-5 flex items-start gap-3.5">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-ember-500/30 bg-ember-500/12 text-ember-400">
-        {icon}
+    <div className="sv-well p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className={`eyebrow-label ${toneClass}`}>{title}</span>
+        {hasEquipped && (
+          <button type="button" onClick={onClear} className="text-xs text-ink-400 hover:text-ink-100">
+            Clear
+          </button>
+        )}
       </div>
-      <div className="min-w-0">
-        <span className="eyebrow-label block">{label}</span>
-        <strong className="mt-1 block font-display text-2xl font-bold tabular-nums text-ink-100 truncate">{value}</strong>
-        <p className="mt-0.5 text-xs text-ink-400 truncate">{detail}</p>
-      </div>
-    </article>
+      {children.length > 0 ? (
+        <div className="flex flex-wrap gap-2">{children}</div>
+      ) : (
+        <p className="text-xs text-ink-400">{emptyCopy}</p>
+      )}
+    </div>
   );
 }
 
 function AttrTile({ label, value }: { label: string; value: string }) {
   const untracked = value === 'Not tracked';
   return (
-    <div className="glass-soft p-3">
+    <div className="sv-well p-3">
       <span className="eyebrow-label block">{label}</span>
-      <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-500' : 'text-ink-100'}`}>{value}</strong>
+      <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-500' : 'text-ink-100'}`}>
+        {value}
+      </strong>
     </div>
   );
 }

@@ -7,8 +7,11 @@ import { MILESTONES } from '../data/milestones';
 import { getBadgeById, getFrameById, getTitleById } from '../data/collections';
 import { capTaskXp, countTotalCompletedQuests, evaluateRequirement, snapshotFromState } from '../lib/progression';
 import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { ProgressBar } from '../components/ui/ProgressBar';
+import { SegmentedTabs } from '../components/ui/SegmentedTabs';
 import { toast } from '../components/ui/Toast';
-import type { ViewId } from '../components/Navigation';
+import type { ViewId } from '../lib/navigation';
 
 type ChallengeFilter = 'all' | 'daily' | 'weekly' | 'boss' | 'milestones';
 
@@ -72,141 +75,152 @@ export function Challenges({ onNavigate }: ChallengesProps) {
         }
       />
 
-      {/* Section Filter */}
-      <nav aria-label="Challenge categories" className="flex flex-wrap gap-2 sv-surface p-1.5">
-        {(
-          [
-            { id: 'all', label: 'All Challenges' },
-            { id: 'daily', label: 'Daily' },
-            { id: 'weekly', label: 'Weekly' },
-            { id: 'boss', label: 'Boss Trials' },
-            { id: 'milestones', label: 'Milestones' },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setSection(item.id)}
-            className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition ${
-              section === item.id ? 'btn-primary !min-h-[44px]' : 'text-ink-400 hover:bg-white/5 hover:text-ink-100'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
+      <SegmentedTabs
+        ariaLabel="Challenge categories"
+        value={section}
+        onChange={setSection}
+        className="w-full"
+        items={[
+          { id: 'all', label: 'All Challenges' },
+          { id: 'daily', label: 'Daily', badge: activeDaily.length },
+          { id: 'weekly', label: 'Weekly', badge: activeWeekly.length },
+          { id: 'boss', label: 'Boss Trials', badge: BOSS_CHALLENGES.length },
+          { id: 'milestones', label: 'Milestones', badge: MILESTONES.length },
+        ]}
+      />
 
       {/* Daily Challenges */}
       {showDaily && (
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="eyebrow-label text-frost-400">24-Hour Objectives</p>
+              <p className="eyebrow-label text-accent-sec-400">24-Hour Objectives</p>
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Daily Challenges</h2>
             </div>
-            <Zap size={18} className="text-frost-400" />
+            <Zap size={18} className="text-accent-sec-400" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {activeDaily.map((ch) => {
-              const claimed = Boolean(state.dailyChallengeCompleted[ch.id]);
-              const ready = !claimed && ch.check(state);
-              const xpReward = capTaskXp(ch.xp);
-              return (
-                <article
-                  key={ch.id}
-                  className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${
-                    claimed
-                      ? 'border-emerald-500/35 bg-emerald-500/10'
-                      : ready
-                        ? 'border-gold-500/45 bg-gold-500/10'
-                        : 'border-white/10 bg-ink-950/60'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-ember-400">+{xpReward} XP</span>
-                      <span className="font-mono text-[11px] text-ink-400">
-                        {claimed ? 'Claimed' : ready ? 'Completed' : 'In Progress'}
-                      </span>
-                    </div>
-                    <h3 className="mt-1.5 font-display text-base font-bold text-ink-100">{ch.label}</h3>
-                    <p className="mt-1 text-xs text-ink-400 leading-relaxed">{ch.description}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!ready}
-                    onClick={() => {
-                      if (claimChallenge(ch.id)) {
-                        toast({ title: 'Daily challenge claimed', message: `+${xpReward} XP awarded.`, type: 'reward' });
-                      }
-                    }}
-                    className={ready ? 'btn-primary w-full text-xs' : 'btn-ghost w-full text-xs'}
+
+          {activeDaily.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {activeDaily.map((ch) => {
+                const claimed = Boolean(state.dailyChallengeCompleted[ch.id]);
+                const ready = !claimed && ch.check(state);
+                const xpReward = capTaskXp(ch.xp);
+                return (
+                  <article
+                    key={ch.id}
+                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${
+                      claimed
+                        ? 'border-emerald-500/35 bg-emerald-500/10'
+                        : ready
+                          ? 'border-gold-500/45 bg-gold-500/10'
+                          : 'border-white/[0.1] bg-ink-950/60'
+                    }`}
                   >
-                    {claimed ? 'Claimed Today' : ready ? 'Claim Reward' : 'Not Yet Met'}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-accent-400">+{xpReward} XP</span>
+                        <span className="font-mono text-xs text-ink-400">
+                          {claimed ? 'Claimed' : ready ? 'Completed' : 'In Progress'}
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 font-display text-base font-bold text-ink-100">{ch.label}</h3>
+                      <p className="mt-1 text-xs text-ink-400 leading-relaxed">{ch.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!ready}
+                      onClick={() => {
+                        if (claimChallenge(ch.id)) {
+                          toast({ title: 'Daily challenge claimed', message: `+${xpReward} XP awarded.`, type: 'reward' });
+                        }
+                      }}
+                      className={ready ? 'btn-primary w-full text-xs' : 'btn-ghost w-full text-xs'}
+                    >
+                      {claimed ? 'Claimed Today' : ready ? 'Claim Reward' : 'Not Yet Met'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Zap size={18} />}
+              title="No active daily challenges yet"
+              description="Daily 24-hour objectives assign automatically once your daily rollover initializes."
+            />
+          )}
         </section>
       )}
 
       {/* Weekly Objectives */}
       {showWeekly && (
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="eyebrow-label text-ember-400">7-Day Commitments</p>
+              <p className="eyebrow-label text-accent-400">7-Day Commitments</p>
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Weekly Challenges</h2>
             </div>
-            <Target size={18} className="text-ember-400" />
+            <Target size={18} className="text-accent-400" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {activeWeekly.map((m) => {
-              const current = m.progress(state);
-              const pct = Math.min(100, Math.round((current / Math.max(1, m.target)) * 100));
-              const claimed = Boolean(state.weeklyMissionCompleted[m.id]);
-              const ready = !claimed && current >= m.target;
-              return (
-                <article key={m.id} className="glass-soft p-4 flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-base font-bold text-ink-100">{m.label}</h3>
-                      <span className="font-mono text-xs font-bold text-ember-400">+{m.xp} XP</span>
+
+          {activeWeekly.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {activeWeekly.map((m) => {
+                const current = m.progress(state);
+                const pct = Math.min(100, Math.round((current / Math.max(1, m.target)) * 100));
+                const claimed = Boolean(state.weeklyMissionCompleted[m.id]);
+                const ready = !claimed && current >= m.target;
+                return (
+                  <article key={m.id} className="sv-well p-4 flex flex-col justify-between gap-3">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-base font-bold text-ink-100">{m.label}</h3>
+                        <span className="font-mono text-xs font-bold text-accent-400">+{m.xp} XP</span>
+                      </div>
+                      <p className="text-xs text-ink-400">{m.description}</p>
+                      <ProgressBar
+                        value={current}
+                        max={m.target}
+                        compact
+                        label="Progress"
+                        valueText={`${Math.min(current, m.target).toLocaleString()} / ${m.target.toLocaleString()} (${pct}%)`}
+                        tone={claimed ? 'emerald' : 'accent'}
+                      />
                     </div>
-                    <p className="text-xs text-ink-400">{m.description}</p>
-                    <div className="flex justify-between text-xs font-mono tabular-nums text-ink-300">
-                      <span>Progress</span>
-                      <span>
-                        {Math.min(current, m.target).toLocaleString()} / {m.target.toLocaleString()} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="h-2 rounded-full bg-ink-950 overflow-hidden border border-white/5">
-                      <div className="h-full bg-ember-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!ready}
-                    onClick={() => {
-                      if (claimWeeklyMission(m.id)) {
-                        toast({ title: `${m.label} Claimed`, message: `+${m.xp} XP awarded.`, type: 'reward' });
-                      }
-                    }}
-                    className={ready ? 'btn-primary w-full text-xs' : 'btn-ghost w-full text-xs'}
-                  >
-                    {claimed ? 'Claimed This Week' : ready ? 'Claim Weekly XP' : `${m.target - Math.min(current, m.target)} Remaining`}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
+                    <button
+                      type="button"
+                      disabled={!ready}
+                      onClick={() => {
+                        if (claimWeeklyMission(m.id)) {
+                          toast({ title: `${m.label} Claimed`, message: `+${m.xp} XP awarded.`, type: 'reward' });
+                        }
+                      }}
+                      className={ready ? 'btn-primary w-full text-xs' : 'btn-ghost w-full text-xs'}
+                    >
+                      {claimed
+                        ? 'Claimed This Week'
+                        : ready
+                          ? 'Claim Weekly XP'
+                          : `${m.target - Math.min(current, m.target)} Remaining`}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Target size={18} />}
+              title="No active weekly challenges yet"
+              description="7-day commitments populate automatically once your weekly cycle initializes."
+            />
+          )}
         </section>
       )}
 
       {/* Multi-Stage Real-World Boss Challenges */}
       {showBoss && (
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="eyebrow-label text-gold-400">Multi-Requirement Trials</p>
@@ -226,7 +240,11 @@ export function Challenges({ onNavigate }: ChallengesProps) {
               const unlockTitle = boss.unlockTitleId ? getTitleById(boss.unlockTitleId)?.name : null;
               const unlockFrame = boss.unlockFrameId ? getFrameById(boss.unlockFrameId)?.name : null;
               const unlockBadge = boss.unlockBadgeId ? getBadgeById(boss.unlockBadgeId)?.name : null;
-              const unlocks = [unlockTitle && `Title: ${unlockTitle}`, unlockFrame && `Frame: ${unlockFrame}`, unlockBadge && `Badge: ${unlockBadge}`].filter(Boolean);
+              const unlocks = [
+                unlockTitle && `Title: ${unlockTitle}`,
+                unlockFrame && `Frame: ${unlockFrame}`,
+                unlockBadge && `Badge: ${unlockBadge}`,
+              ].filter(Boolean);
 
               return (
                 <article
@@ -236,7 +254,7 @@ export function Challenges({ onNavigate }: ChallengesProps) {
                       ? 'border-emerald-500/35 bg-emerald-500/10'
                       : ready
                         ? 'border-gold-500/50 bg-gold-500/10'
-                        : 'border-white/10 bg-ink-950/70'
+                        : 'border-white/[0.1] bg-ink-950/70'
                   }`}
                 >
                   <div className="space-y-3">
@@ -249,8 +267,10 @@ export function Challenges({ onNavigate }: ChallengesProps) {
                         <p className="text-xs text-ink-400">{boss.subtitle}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-mono text-sm font-bold text-ember-400">+{boss.xpReward.toLocaleString()} XP</span>
-                        <span className="block font-mono text-[11px] tabular-nums text-ink-300 mt-0.5">{ev.pct}%</span>
+                        <span className="font-mono text-sm font-bold text-accent-400">
+                          +{boss.xpReward.toLocaleString()} XP
+                        </span>
+                        <span className="block font-mono text-xs tabular-nums text-ink-300 mt-0.5">{ev.pct}%</span>
                       </div>
                     </div>
 
@@ -260,7 +280,11 @@ export function Challenges({ onNavigate }: ChallengesProps) {
                       {ev.checks.map((c) => (
                         <div key={c.label} className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span className={c.met ? 'text-emerald-400 font-medium flex items-center gap-1.5' : 'text-ink-300'}>
+                            <span
+                              className={
+                                c.met ? 'text-emerald-400 font-medium flex items-center gap-1.5' : 'text-ink-300'
+                              }
+                            >
                               {c.met && <CheckCircle2 size={13} />}
                               {c.label}
                             </span>
@@ -268,18 +292,18 @@ export function Challenges({ onNavigate }: ChallengesProps) {
                               {c.current.toLocaleString()} / {c.target.toLocaleString()}
                             </span>
                           </div>
-                          <div className="h-1.5 rounded-full bg-ink-950 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${c.met ? 'bg-emerald-400' : 'bg-ember-500'}`}
-                              style={{ width: `${Math.min(100, Math.round((c.current / Math.max(1, c.target)) * 100))}%` }}
-                            />
-                          </div>
+                          <ProgressBar
+                            value={c.current}
+                            max={c.target}
+                            compact
+                            tone={c.met ? 'emerald' : 'accent'}
+                          />
                         </div>
                       ))}
                     </div>
 
                     {unlocks.length > 0 && (
-                      <div className="rounded-xl border border-white/10 bg-ink-900/60 px-3 py-2 text-[11px] text-ink-300 flex items-start gap-2">
+                      <div className="rounded-xl border border-white/[0.1] bg-ink-900/60 px-3 py-2 text-xs text-ink-300 flex items-start gap-2">
                         <Sparkles size={14} className="text-gold-400 shrink-0 mt-0.5" />
                         <span>Unlocks: {unlocks.join(' · ')}</span>
                       </div>
@@ -303,7 +327,7 @@ export function Challenges({ onNavigate }: ChallengesProps) {
 
       {/* Milestones */}
       {showMilestones && (
-        <section className="sv-surface p-5 sm:p-6 space-y-4">
+        <section className="sv-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="eyebrow-label text-emerald-400">Lifetime Recognition</p>
@@ -319,32 +343,37 @@ export function Challenges({ onNavigate }: ChallengesProps) {
               const claimed = state.milestoneClaimed.includes(m.id);
               const ready = !claimed && current >= m.threshold;
               return (
-                <article key={m.id} className="glass-soft p-4 flex flex-col justify-between gap-3">
+                <article key={m.id} className="sv-well p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xl" aria-hidden="true">
                         {m.emoji}
                       </span>
-                      <span className="font-mono text-xs font-bold text-ember-400">+{m.reward.xp.toLocaleString()} XP</span>
+                      <span className="font-mono text-xs font-bold text-accent-400">
+                        +{m.reward.xp.toLocaleString()} XP
+                      </span>
                     </div>
                     <h3 className="font-display text-base font-bold text-ink-100">{m.name}</h3>
                     <p className="text-xs text-ink-400">{m.description}</p>
-                    <div className="flex justify-between text-[11px] font-mono tabular-nums text-ink-300">
-                      <span>Progress</span>
-                      <span>
-                        {Math.min(current, m.threshold).toLocaleString()} / {m.threshold.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-ink-950 overflow-hidden">
-                      <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${pct}%` }} />
-                    </div>
+                    <ProgressBar
+                      value={current}
+                      max={m.threshold}
+                      compact
+                      tone="emerald"
+                      label="Progress"
+                      valueText={`${Math.min(current, m.threshold).toLocaleString()} / ${m.threshold.toLocaleString()}`}
+                    />
                   </div>
                   <button
                     type="button"
                     disabled={!ready}
                     onClick={() => {
                       if (claimMilestone(m.id)) {
-                        toast({ title: `${m.name} Claimed`, message: `+${m.reward.xp.toLocaleString()} XP awarded.`, type: 'reward' });
+                        toast({
+                          title: `${m.name} Claimed`,
+                          message: `+${m.reward.xp.toLocaleString()} XP awarded.`,
+                          type: 'reward',
+                        });
                       }
                     }}
                     className={ready ? 'btn-primary w-full text-xs' : 'btn-ghost w-full text-xs'}

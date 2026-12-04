@@ -22,11 +22,7 @@ export function ResetPassword() {
     if (error) {
       const msg = error.message || 'We could not update your password. Request a new reset link and try again.';
       setErrorMessage(msg);
-      toast({
-        title: 'Reset failed',
-        message: msg,
-        type: 'error',
-      });
+      toast({ title: 'Reset failed', message: msg, type: 'error' });
       return;
     }
     setDone(true);
@@ -45,15 +41,17 @@ export function ResetPassword() {
   };
 
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden p-4 bg-ink-950 text-ink-100">
-      <div className="relative z-10 w-full max-w-md sv-surface p-6 sm:p-8">
+    <div className="relative z-10 flex min-h-[100dvh] items-center justify-center p-4 bg-canvas text-ink-100">
+      <div className="w-full max-w-md sv-panel p-6 sm:p-8">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-ember-500/40 bg-ember-500/15">
-            <ShieldCheck className="text-ember-400" size={28} />
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-accent-400/40 bg-accent-500/15">
+            <ShieldCheck className="text-accent-400" size={28} />
           </div>
-          <span className="eyebrow-label text-frost-400">Account Security</span>
+          <span className="eyebrow-label text-accent-sec-400">Account Security</span>
           <h1 className="mt-1 font-display text-2xl font-bold text-ink-100">Reset your password</h1>
-          <p className="mt-2 text-xs text-ink-400">Choose a new password (minimum 8 characters) for your STRYVEN account.</p>
+          <p className="mt-2 text-xs text-ink-300">
+            Choose a new password (minimum 8 characters) for your STRYVEN account.
+          </p>
         </div>
 
         {errorMessage && (
@@ -64,7 +62,7 @@ export function ResetPassword() {
 
         {done ? (
           <div className="space-y-4">
-            <div role="status" className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2.5 text-xs text-emerald-400">
+            <div role="status" className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2.5 text-xs text-emerald-300">
               Your new password is active. You can enter STRYVEN now.
             </div>
             <button type="button" onClick={enter} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">

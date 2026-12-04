@@ -39,7 +39,8 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="fixed top-14 right-3 sm:top-16 sm:right-5 z-[100001] flex flex-col gap-2 w-[min(22rem,calc(100vw-1.5rem))] pointer-events-none"
+      className="fixed right-3 sm:right-5 z-[100001] flex flex-col gap-2 w-[min(22rem,calc(100vw-1.5rem))] pointer-events-none"
+      style={{ top: 'max(3.5rem, calc(env(safe-area-inset-top) + 3.5rem))' }}
     >
       {items.map((t) => (
         <div
@@ -51,7 +52,7 @@ export function ToastContainer() {
                 ? 'border-danger-500/45'
                 : t.type === 'success'
                   ? 'border-emerald-400/45'
-                  : 'border-ember-400/40'
+                  : 'border-accent-400/40'
           }`}
         >
           {t.icon && <span className="text-xl shrink-0">{t.icon}</span>}

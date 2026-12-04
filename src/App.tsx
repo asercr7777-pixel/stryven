@@ -1,16 +1,18 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Navigation, type ViewId } from './components/Navigation';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { Navigation, type ViewId } from './components/shell/Navigation';
+import { TopBar } from './components/shell/TopBar';
 import { Background } from './components/Background';
 import { ToastContainer } from './components/ui/Toast';
 import { Confetti } from './components/ui/Confetti';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AuthProvider, useAuth } from './lib/auth';
+import { StoreProvider } from './store/StoreContext';
 import { useStore } from './store/useStore';
 import { syncSoundFlag } from './lib/sound';
 import { usePWA } from './hooks/usePWA';
 import { InstallButton } from './components/pwa/InstallButton';
-import { Loader2, RefreshCw } from 'lucide-react';
-import { SystemStatusBar } from './components/SystemStatusBar';
+import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { isSupabaseConfigured } from './lib/supabase';
 
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -60,11 +62,16 @@ function getInitialPublicScreen(): 'landing' | 'auth' {
   const params = new URLSearchParams(window.location.search);
   const requested = (params.get('view') ?? '').trim().toLowerCase();
   const modeParam = (params.get('mode') ?? '').trim().toLowerCase();
-  if (requested === 'auth' || requested === 'login' || requested === 'signup' || modeParam === 'login' || modeParam === 'signup') {
+  if (
+    requested === 'auth' ||
+    requested === 'login' ||
+    requested === 'signup' ||
+    modeParam === 'login' ||
+    modeParam === 'signup'
+  ) {
     return 'auth';
   }
   if (!PUBLIC_LANDING_VIEWS.has(requested) && (requested in VIEW_ALIASES || VALID_VIEWS.has(requested as ViewId))) {
-    // Deep link to a protected view while logged out: gate directly at Auth.
     return 'auth';
   }
   return 'landing';
@@ -81,8 +88,12 @@ function getInitialAuthMode(): 'login' | 'signup' {
 
 function PageLoader() {
   return (
-    <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-ink-400" role="status" aria-label="Loading page">
-      <Loader2 className="animate-spin text-ember-400" size={28} />
+    <div
+      className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-ink-400"
+      role="status"
+      aria-label="Loading page"
+    >
+      <Loader2 className="animate-spin text-accent-400" size={28} />
       <span className="text-xs font-mono uppercase tracking-wider">Loading module…</span>
     </div>
   );
@@ -90,15 +101,20 @@ function PageLoader() {
 
 function AppContent() {
   const { user, loading } = useAuth();
-  const { state, cloudError, retryCloudLoad, loadFromCloud, setUserId } = useStore();
+  const { state, cloudLoaded, cloudError, retryCloudLoad, loadFromCloud, setUserId } = useStore();
   const [view, setView] = useState<ViewId>(getViewFromUrl);
   const [publicScreen, setPublicScreen] = useState<'landing' | 'auth'>(getInitialPublicScreen);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(getInitialAuthMode);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [retryingCloud, setRetryingCloud] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const { isInstalled, isInstallable, promptInstall } = usePWA();
+
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const isReset = Boolean(searchParams && (searchParams.get('reset') === '1' || searchParams.get('view') === 'reset-password'));
+  const isReset = Boolean(
+    searchParams && (searchParams.get('reset') === '1' || searchParams.get('view') === 'reset-password'),
+  );
+  const autostart = searchParams?.get('autostart');
 
   useEffect(() => {
     syncSoundFlag(state.soundEnabled);
@@ -111,6 +127,7 @@ function AppContent() {
       : typeof user?.user_metadata?.name === 'string'
         ? user.user_metadata.name
         : undefined;
+
   useEffect(() => {
     if (!userId) {
       setUserId(null);
@@ -189,10 +206,26 @@ function AppContent() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const handleCompleteOnboarding = (targetView?: ViewId) => {
+    if (user?.id) {
+      try {
+        localStorage.setItem(`stryven-onboarding-done-${user.id}`, '1');
+      } catch {
+        /* ignore */
+      }
+    }
+    setOnboardingDismissed(true);
+    if (targetView) handleNavigate(targetView);
+  };
+
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-ink-950 text-ink-300" role="status" aria-label="Loading session">
-        <Loader2 className="animate-spin text-ember-400" size={34} />
+      <div
+        className="flex min-h-[100dvh] items-center justify-center bg-ink-950 text-ink-300"
+        role="status"
+        aria-label="Loading session"
+      >
+        <Loader2 className="animate-spin text-accent-400" size={34} />
       </div>
     );
   }
@@ -233,6 +266,24 @@ function AppContent() {
     );
   }
 
+  const onboardingDoneFlag = (() => {
+    try {
+      return Boolean(localStorage.getItem(`stryven-onboarding-done-${user.id}`));
+    } catch {
+      return false;
+    }
+  })();
+
+  const showOnboarding =
+    Boolean(user) &&
+    cloudLoaded &&
+    !onboardingDismissed &&
+    !onboardingDoneFlag &&
+    autostart !== '1' &&
+    state.xp === 0 &&
+    state.history.length === 0 &&
+    state.workoutSessions.length === 0;
+
   return (
     <div className="relative min-h-[100dvh] text-ink-100" data-theme={state.theme}>
       <Background />
@@ -250,7 +301,7 @@ function AppContent() {
           sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[248px]'
         }`}
       >
-        <SystemStatusBar current={view} onNavigate={handleNavigate} />
+        <TopBar current={view} onNavigate={handleNavigate} />
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-7">
           {isSupabaseConfigured() && cloudError && (
@@ -276,27 +327,32 @@ function AppContent() {
               </button>
             </div>
           )}
-          <Suspense fallback={<PageLoader />}>
-            {view === 'dashboard' && (
-              <section>
-                <Dashboard onNavigate={handleNavigate} />
-                {!isInstalled && (
-                  <div className="mt-6 flex justify-center sm:justify-end">
-                    <InstallButton isInstallable={isInstallable} isInstalled={isInstalled} onInstall={promptInstall}>
-                      Install STRYVEN
-                    </InstallButton>
-                  </div>
-                )}
-              </section>
-            )}
-            {view === 'quests' && <Missions />}
-            {view === 'workout' && <SixDayWorkout />}
-            {view === 'evolution' && <Evolution />}
-            {view === 'challenges' && <Challenges onNavigate={handleNavigate} />}
-            {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
-            {view === 'profile' && <Profile />}
-            {view === 'settings' && <Settings />}
-          </Suspense>
+
+          {showOnboarding ? (
+            <OnboardingWizard onComplete={handleCompleteOnboarding} />
+          ) : (
+            <Suspense fallback={<PageLoader />}>
+              {view === 'dashboard' && (
+                <section>
+                  <Dashboard onNavigate={handleNavigate} />
+                  {!isInstalled && (
+                    <div className="mt-6 flex justify-center sm:justify-end">
+                      <InstallButton isInstallable={isInstallable} isInstalled={isInstalled} onInstall={promptInstall}>
+                        Install STRYVEN
+                      </InstallButton>
+                    </div>
+                  )}
+                </section>
+              )}
+              {view === 'quests' && <Missions />}
+              {view === 'workout' && <SixDayWorkout />}
+              {view === 'evolution' && <Evolution />}
+              {view === 'challenges' && <Challenges onNavigate={handleNavigate} />}
+              {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
+              {view === 'profile' && <Profile />}
+              {view === 'settings' && <Settings />}
+            </Suspense>
+          )}
         </main>
       </div>
     </div>
@@ -307,7 +363,9 @@ function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <AppContent />
+        <StoreProvider>
+          <AppContent />
+        </StoreProvider>
       </AuthProvider>
     </ErrorBoundary>
   );

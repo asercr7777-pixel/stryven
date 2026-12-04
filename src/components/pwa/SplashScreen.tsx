@@ -32,43 +32,28 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
   return (
     <div
       onClick={onComplete}
-      className="stryven-splash fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#070a12] cursor-pointer select-none"
+      className="stryven-splash fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-canvas cursor-pointer select-none"
     >
       <div
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 42%, rgba(167,139,250,0.18), transparent 45%), radial-gradient(circle at 50% 60%, rgba(92,236,255,0.08), transparent 55%)',
-        }}
+        className="pointer-events-none absolute inset-0 opacity-75"
+        style={{ background: 'var(--theme-background-overlay)' }}
       />
       <div className="relative mb-6">
         <div
-          className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-[#a78bfa]/35"
-          style={{
-            background: 'linear-gradient(135deg, #141a2e, #070a12)',
-            boxShadow: '0 0 42px rgba(167,139,250,0.22)',
-          }}
+          className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-accent-400/35 bg-elevated1 shadow-2xl"
+          style={{ boxShadow: '0 0 40px rgb(var(--accent-500) / 0.24)' }}
         >
-          <Shield size={36} className="text-[#a78bfa]" />
+          <Shield size={36} className="text-accent-400" />
         </div>
       </div>
-      <h1 className="font-display mb-1.5 text-2xl font-black tracking-[0.22em] text-[#eef2ff]">STRYVEN</h1>
-      <p className="mb-8 font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-[#5cecff]">
-        HUNTER OPERATING SYSTEM
+      <h1 className="font-display mb-1.5 text-2xl font-bold tracking-[0.22em] text-ink-100">STRYVEN</h1>
+      <p className="mb-8 font-mono text-xs font-semibold uppercase tracking-[0.22em] text-accent-sec-400">
+        PERSONAL OPERATING SYSTEM
       </p>
-      <div className="h-1 w-48 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full rounded-full"
-          style={{
-            width: `${progress}%`,
-            background: 'linear-gradient(90deg, #a78bfa, #5cecff)',
-            boxShadow: '0 0 10px rgba(92,236,255,0.55)',
-          }}
-        />
+      <div className="h-1.5 w-48 overflow-hidden rounded-full bg-white/10">
+        <div className="h-full rounded-full xp-bar-fill" style={{ width: `${progress}%` }} />
       </div>
-      <p className="mt-3 font-mono text-[10px] tracking-widest text-[#64748b] uppercase">
-        Synchronizing system core…
-      </p>
+      <p className="mt-3 font-mono text-xs tracking-wider text-ink-400">Synchronizing system core…</p>
     </div>
   );
 }
