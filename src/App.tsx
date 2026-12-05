@@ -298,7 +298,7 @@ function AppContent() {
 
       <div
         className={`relative z-10 min-h-[100dvh] flex flex-col transition-[padding] duration-200 ${
-          sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[248px]'
+          sidebarCollapsed ? 'lg:pl-[74px]' : 'lg:pl-[244px]'
         }`}
       >
         <TopBar current={view} onNavigate={handleNavigate} />

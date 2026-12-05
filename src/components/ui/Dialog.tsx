@@ -86,7 +86,7 @@ export function Dialog({ open, onClose, title, description, children, size = 'md
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`relative w-full ${sizeClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[88dvh] overflow-y-auto overflow-x-hidden sv-panel p-4 sm:p-6 animate-slide-up focus:outline-none`}
+        className={`relative w-full ${sizeClass} max-h-[calc(100dvh-1.5rem)] sm:max-h-[88dvh] overflow-y-auto overflow-x-hidden sv-monolith p-4 sm:p-6 animate-slide-up focus:outline-none`}
       >
         {title ? (
           <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-white/[0.08]">
@@ -98,7 +98,7 @@ export function Dialog({ open, onClose, title, description, children, size = 'md
               type="button"
               aria-label="Close dialog"
               onClick={onClose}
-              className="h-11 w-11 rounded-xl flex items-center justify-center text-ink-300 hover:bg-white/10 hover:text-ink-100 transition shrink-0"
+              className="h-11 w-11 rounded-md flex items-center justify-center text-ink-300 hover:bg-white/10 hover:text-ink-100 transition shrink-0"
             >
               <X size={18} />
             </button>
@@ -108,7 +108,7 @@ export function Dialog({ open, onClose, title, description, children, size = 'md
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="absolute top-2.5 right-2.5 h-11 w-11 rounded-xl flex items-center justify-center text-ink-300 hover:bg-white/10 hover:text-ink-100 transition z-10"
+            className="absolute top-2.5 right-2.5 h-11 w-11 rounded-md flex items-center justify-center text-ink-300 hover:bg-white/10 hover:text-ink-100 transition z-10"
           >
             <X size={18} />
           </button>

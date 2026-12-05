@@ -1,73 +1,80 @@
-import { LogOut, Shield } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { ToggleRow } from './SharedControls';
 
 interface PrivacyPanelProps {
-  cloudConfigured: boolean;
-  userEmail: string | null;
   showOnLeaderboard: boolean;
-  sendingReset: boolean;
-  signingOut: boolean;
   onToggleLeaderboard: () => void;
-  onSendPasswordReset: () => void;
-  onRequestSignOut: () => void;
 }
 
-export function PrivacyPanel({
-  cloudConfigured,
-  userEmail,
-  showOnLeaderboard,
-  sendingReset,
-  signingOut,
-  onToggleLeaderboard,
-  onSendPasswordReset,
-  onRequestSignOut,
-}: PrivacyPanelProps) {
+const EXPOSURE_FIELDS = [
+  { field: 'Hunter Codename & Emblem', publicWhenVisible: 'Visible', privateWhenHidden: 'Hidden' },
+  { field: 'Current Rank Tier & Level', publicWhenVisible: 'Visible', privateWhenHidden: 'Hidden' },
+  { field: 'Total XP & Best Streak', publicWhenVisible: 'Visible', privateWhenHidden: 'Hidden' },
+  { field: 'Account Email & Session Keys', publicWhenVisible: 'Never Exposed', privateWhenHidden: 'Never Exposed' },
+  { field: 'Quest History & Daily Notes', publicWhenVisible: 'Private Only', privateWhenHidden: 'Private Only' },
+];
+
+export function PrivacyPanel({ showOnLeaderboard, onToggleLeaderboard }: PrivacyPanelProps) {
   return (
-    <section className="sv-panel p-5 sm:p-6 space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent-500/30 bg-accent-500/10 text-accent-400">
-          <Shield size={20} />
-        </div>
-        <div>
-          <h2 className="font-display text-lg font-bold text-ink-100">Privacy &amp; Security</h2>
-          <p className="text-xs text-ink-400">Manage leaderboard visibility, password recovery, and active session controls.</p>
-        </div>
-      </div>
-
-      <ToggleRow
-        label="Public Leaderboard Sync"
-        description="Allow your codename, rank, and XP summary to sync to the Supabase leaderboard table."
-        enabled={showOnLeaderboard}
-        onToggle={onToggleLeaderboard}
-      />
-
-      <div className="sv-well p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <strong className="block text-xs font-bold text-ink-100">Password Recovery</strong>
-          <span className="text-xs text-ink-400">
-            {cloudConfigured ? 'Send a password reset link to your registered email.' : 'Requires Supabase cloud configuration.'}
+    <div className="divide-y divide-white/[0.08]">
+      <section className="p-6 sm:p-7 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="eyebrow-label text-accent-400">Privacy</span>
+            <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Standing &amp; Visibility</h2>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-xs font-semibold ${
+              showOnLeaderboard
+                ? 'border-accent-sec-500/35 bg-accent-sec-500/10 text-accent-sec-400'
+                : 'border-white/[0.12] bg-ink-950/75 text-ink-300'
+            }`}
+          >
+            {showOnLeaderboard ? <Eye size={14} /> : <EyeOff size={14} />}
+            <span>{showOnLeaderboard ? 'Public Standing Active' : 'Stealth Mode Active'}</span>
           </span>
         </div>
-        <button
-          type="button"
-          disabled={sendingReset || !userEmail || !cloudConfigured}
-          onClick={onSendPasswordReset}
-          className="btn-ghost text-xs"
-        >
-          {sendingReset ? 'Sending…' : 'Request Password Reset'}
-        </button>
-      </div>
+        <p className="text-xs text-ink-400 leading-relaxed max-w-2xl">
+          Control whether your progression snapshot syncs to the public STRYVEN leaderboard directory.
+        </p>
 
-      <div className="rounded-xl border border-danger-500/30 bg-danger-500/10 p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <strong className="block text-xs font-bold text-danger-400">Sign Out</strong>
-          <span className="text-xs text-ink-300">End your current session on this device. Saved data remains intact.</span>
+        <div className="pt-2">
+          <ToggleRow
+            label="Public Leaderboard Sync"
+            description="Publish your codename, rank badge, XP, and active streak to the global standings directory."
+            enabled={showOnLeaderboard}
+            onToggle={onToggleLeaderboard}
+          />
         </div>
-        <button type="button" disabled={signingOut} onClick={onRequestSignOut} className="btn-danger text-xs">
-          <LogOut size={14} />
-          <span>{signingOut ? 'Signing out…' : 'Sign Out'}</span>
-        </button>
-      </div>
-    </section>
+      </section>
+
+      <section className="p-6 sm:p-7 space-y-3">
+        <div>
+          <h3 className="font-display text-base font-bold text-ink-100">Data Visibility Ledger</h3>
+          <p className="text-xs text-ink-400 mt-0.5">
+            Exact field-level exposure based on your current visibility preference.
+          </p>
+        </div>
+
+        <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {EXPOSURE_FIELDS.map((row) => {
+            const stateText = showOnLeaderboard ? row.publicWhenVisible : row.privateWhenHidden;
+            const isPublic = stateText === 'Visible';
+            return (
+              <div key={row.field} className="py-3 flex items-center justify-between gap-4">
+                <span className="text-xs font-medium text-ink-200">{row.field}</span>
+                <span
+                  className={`font-mono text-xs font-semibold ${
+                    isPublic ? 'text-accent-sec-400' : 'text-ink-400'
+                  }`}
+                >
+                  {stateText}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
   );
 }

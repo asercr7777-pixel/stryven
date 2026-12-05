@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dumbbell, Pencil, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Dumbbell, Pencil, Plus, X } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -9,9 +9,15 @@ import {
   clampSetsCount,
   computeElapsedSeconds,
   MAX_WORKOUT_SESSION_SECONDS,
-  sanitizeDayIndex,
   sanitizeMediaUrl,
 } from '../lib/progression';
+import {
+  clampWorkoutDayIndex,
+  getAdjacentWorkoutDayIndex,
+  getWorkoutDayBoundary,
+  parseWorkoutSessionState,
+  serializeWorkoutSessionState,
+} from '../lib/trainingNavigation';
 import { toast } from './ui/Toast';
 import { PageHeader } from './ui/PageHeader';
 import { ProgressBar } from './ui/ProgressBar';
@@ -77,14 +83,7 @@ function loadHistory(): WorkoutHistoryEntry[] {
 
 function loadActiveSession(): { active: number; elapsed: number; startedAt: number | null } {
   try {
-    const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
-    if (!raw) return { active: 0, elapsed: 0, startedAt: null };
-    const value = JSON.parse(raw);
-    return {
-      active: sanitizeDayIndex(value.active, 6),
-      elapsed: Number.isFinite(value.elapsed) ? Math.max(0, Math.floor(value.elapsed)) : 0,
-      startedAt: Number.isFinite(value.startedAt) ? value.startedAt : null,
-    };
+    return parseWorkoutSessionState(localStorage.getItem(ACTIVE_SESSION_KEY), 6);
   } catch {
     return { active: 0, elapsed: 0, startedAt: null };
   }
@@ -166,6 +165,7 @@ export function SixDayWorkout() {
       localStorage.removeItem(DATE_KEY);
       setDays(initial());
       setHistory([]);
+      setActive(0);
       setRunning(false);
       setElapsed(0);
       setStartedAt(null);
@@ -324,12 +324,29 @@ export function SixDayWorkout() {
     };
   }, [userId]);
 
-  const current = days[active];
+  const dayBoundary = getWorkoutDayBoundary(active, days.length);
+  const safeActive = dayBoundary.active;
+  const current = days[safeActive] ?? days[0];
   const progress = useMemo(() => {
     const total = current.exercises.length;
     return total ? Math.round((current.exercises.filter((e) => e.done).length / total) * 100) : 0;
   }, [current]);
   const todayHistory = useMemo(() => history.filter((h) => dayKey(h.completedAt) === todayKey()), [history]);
+
+  const selectDay = (targetIndex: number) => {
+    const nextIndex = clampWorkoutDayIndex(targetIndex, days.length);
+    setActive(nextIndex);
+    setEditingDay(false);
+    setDayName('');
+  };
+
+  const goToPreviousDay = () => {
+    selectDay(getAdjacentWorkoutDayIndex(safeActive, -1, days.length));
+  };
+
+  const goToNextDay = () => {
+    selectDay(getAdjacentWorkoutDayIndex(safeActive, 1, days.length));
+  };
 
   const persist = (next: Day[]) => {
     setDays(next);
@@ -366,14 +383,14 @@ export function SixDayWorkout() {
     );
   };
 
-  const updateCurrent = (fn: (d: Day) => Day) => persist(days.map((d, i) => (i === active ? fn(d) : d)));
+  const updateCurrent = (fn: (d: Day) => Day) => persist(days.map((d, i) => (i === safeActive ? fn(d) : d)));
 
   const toggle = (id: string) => {
     const nextDays = days.map((d, i) =>
-      i === active ? { ...d, exercises: d.exercises.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) } : d,
+      i === safeActive ? { ...d, exercises: d.exercises.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) } : d,
     );
     persist(nextDays);
-    const nextCurrent = nextDays[active];
+    const nextCurrent = nextDays[safeActive] ?? nextDays[0];
     if (nextCurrent.exercises.length > 0 && nextCurrent.exercises.every((e) => e.done)) {
       playSound('workoutComplete');
     }
@@ -532,12 +549,13 @@ export function SixDayWorkout() {
 
   useEffect(() => {
     try {
-      if (startedAt === null && elapsed === 0) localStorage.removeItem(ACTIVE_SESSION_KEY);
-      else localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({ active, elapsed, startedAt }));
+      const serialized = serializeWorkoutSessionState({ active: safeActive, elapsed, startedAt }, days.length);
+      if (serialized === null) localStorage.removeItem(ACTIVE_SESSION_KEY);
+      else localStorage.setItem(ACTIVE_SESSION_KEY, serialized);
     } catch {
       /* Storage may be unavailable */
     }
-  }, [active, elapsed, startedAt]);
+  }, [safeActive, elapsed, startedAt, days.length]);
 
   useEffect(() => {
     if (!running || startedAt === null) return;
@@ -654,11 +672,11 @@ export function SixDayWorkout() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Training System"
-        title="Training Command"
-        description="Build your own 6-day training split, log sets and reps in real time, and track every session."
+        eyebrow="Training Chamber"
+        title="Training"
+        description="Build your custom 6-day training split, log sets and reps live, and track every completed session."
         right={
-          <div className="sv-panel px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
+          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
             <Dumbbell size={16} className="text-accent-sec-400" />
             <span className="font-bold text-ink-100">
               {todayHistory.length} session{todayHistory.length === 1 ? '' : 's'} today
@@ -667,175 +685,236 @@ export function SixDayWorkout() {
         }
       />
 
-      {/* 6-Day Selector Grid (Collapsed in Focus Mode) */}
-      {!focusMode && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {days.map((d, i) => {
-            const isSelected = active === i;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => {
-                  if (!running && startedAt === null) setActive(i);
-                }}
-                disabled={running || startedAt !== null}
-                className={`sv-panel p-3.5 text-left transition min-h-[76px] ${
-                  isSelected ? '!border-accent-400 bg-accent-500/15' : 'hover:border-white/25'
-                } ${running || startedAt !== null ? 'cursor-default opacity-80' : ''}`}
-              >
-                <span className="eyebrow-label block">Day {i + 1}</span>
-                <p className="font-display font-bold text-sm text-ink-100 truncate mt-1">{d.name}</p>
-                <p className="text-xs font-mono tabular-nums text-ink-400 mt-1">
-                  {d.exercises.filter((e) => e.done).length}/{d.exercises.length} done
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Selected Day Header & Progress */}
-      <section className="sv-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            {editingDay ? (
-              <div className="flex flex-wrap gap-2">
-                <input
-                  autoFocus
-                  value={dayName}
-                  onChange={(e) => setDayName(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && saveDayName()}
-                  className="input max-w-xs"
-                  placeholder="Day name"
-                />
-                <button type="button" onClick={saveDayName} className="btn-primary">
-                  Save
-                </button>
+      {/* Unified Command Deck: 6-Day Ribbon + Active Day Header + Live Clocks */}
+      <div className="sv-monolith overflow-hidden">
+        {!focusMode && (
+          <div
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-white/[0.08] border-b border-white/[0.08]"
+            role="tablist"
+            aria-label="Training split days"
+          >
+            {days.map((d, i) => {
+              const isSelected = safeActive === i;
+              return (
                 <button
+                  key={d.id}
                   type="button"
-                  onClick={() => setEditingDay(false)}
-                  className="btn-ghost"
-                  aria-label="Cancel renaming day"
+                  role="tab"
+                  aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => selectDay(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      goToNextDay();
+                    } else if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      goToPreviousDay();
+                    } else if (e.key === 'Home') {
+                      e.preventDefault();
+                      selectDay(0);
+                    } else if (e.key === 'End') {
+                      e.preventDefault();
+                      selectDay(days.length - 1);
+                    }
+                  }}
+                  className={`relative p-3.5 text-left transition-colors min-h-[76px] ${
+                    isSelected ? 'bg-accent-500/[0.12]' : 'hover:bg-white/[0.03]'
+                  }`}
                 >
-                  <X size={16} />
+                  {isSelected && (
+                    <span className="absolute inset-x-0 top-0 h-[2px] bg-accent-400" aria-hidden="true" />
+                  )}
+                  <span className={`eyebrow-label block ${isSelected ? 'text-accent-400' : ''}`}>Day {i + 1}</span>
+                  <p className="font-display font-bold text-sm text-ink-100 truncate mt-1">{d.name}</p>
+                  <p className="text-xs font-mono tabular-nums text-ink-400 mt-1">
+                    {d.exercises.filter((e) => e.done).length}/{d.exercises.length} done
+                  </p>
                 </button>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-2xl font-bold text-ink-100">{current.name}</h2>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Active Day Header & Boundary Stepper */}
+        <div className="p-5 sm:p-6 space-y-4 border-b border-white/[0.08]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              {editingDay ? (
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    autoFocus
+                    value={dayName}
+                    onChange={(e) => setDayName(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && saveDayName()}
+                    className="input max-w-xs"
+                    placeholder="Day name"
+                  />
+                  <button type="button" onClick={saveDayName} className="btn-primary">
+                    Save
+                  </button>
                   <button
                     type="button"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-400 hover:bg-white/[0.05] hover:text-ink-100 transition"
-                    aria-label="Edit day name"
-                    onClick={() => {
-                      setDayName(current.name);
-                      setEditingDay(true);
-                    }}
-                    disabled={running}
+                    onClick={() => setEditingDay(false)}
+                    className="btn-ghost"
+                    aria-label="Cancel renaming day"
                   >
-                    <Pencil size={15} />
+                    <X size={16} />
                   </button>
                 </div>
-                <p className="text-xs font-mono tabular-nums text-ink-400">
-                  Day {active + 1} · {progress}% exercises confirmed
-                </p>
+              ) : (
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-2xl font-bold text-ink-100">{current.name}</h2>
+                    <button
+                      type="button"
+                      className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
+                      aria-label="Edit day name"
+                      onClick={() => {
+                        setDayName(current.name);
+                        setEditingDay(true);
+                      }}
+                      disabled={running}
+                    >
+                      <Pencil size={15} />
+                    </button>
+                  </div>
+                  <p className="text-xs font-mono tabular-nums text-ink-400">
+                    Day {safeActive + 1} of {days.length} · {progress}% exercises confirmed
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div
+                className="border border-white/[0.12] rounded-md inline-flex items-stretch divide-x divide-white/[0.08] overflow-hidden bg-ink-950/60"
+                role="group"
+                aria-label="Workout day navigation"
+              >
+                <button
+                  type="button"
+                  onClick={goToPreviousDay}
+                  disabled={!dayBoundary.hasPrevious}
+                  aria-label="Previous workout day"
+                  className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-ink-200 transition hover:bg-white/[0.05] hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={15} />
+                  <span>Previous</span>
+                </button>
+                <span
+                  className="flex min-h-[44px] items-center px-3 font-mono text-xs font-semibold tabular-nums text-ink-300"
+                  aria-live="polite"
+                >
+                  {safeActive + 1}/{days.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={goToNextDay}
+                  disabled={!dayBoundary.hasNext}
+                  aria-label="Next workout day"
+                  className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-ink-200 transition hover:bg-white/[0.05] hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={15} />
+                </button>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={() => setExerciseDraft({ name: '', sets: '3', reps: '8-12', section: 'main' })}
+                className="btn-ghost"
+                disabled={running}
+              >
+                <Plus size={17} />
+                <span>Add Exercise</span>
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setExerciseDraft({ name: '', sets: '3', reps: '8-12', section: 'main' })}
-            className="btn-primary"
-            disabled={running}
-          >
-            <Plus size={17} />
-            <span>Add Exercise</span>
-          </button>
+
+          <ProgressBar value={progress} compact tone="accent" />
         </div>
 
-        <ProgressBar value={progress} compact tone="accent" />
-      </section>
-
-      {/* Workout & Rest Timers */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7">
-          <SessionTimerDeck
-            dayName={current.name}
-            elapsed={elapsed}
-            running={running}
-            startedAt={startedAt}
-            focusMode={focusMode}
-            onToggleFocusMode={() => setFocusMode((v) => !v)}
-            onStart={startTimer}
-            onPause={pauseTimer}
-            onReset={resetTimer}
-            onFinish={finishTimer}
-          />
-        </div>
-        <div className="lg:col-span-5">
-          <RestTimerBar
-            restDuration={restDuration}
-            restRemaining={restRemaining}
-            restRunning={restRunning}
-            onSelectDuration={setRestDuration}
-            onStart={startRest}
-            onStop={stopRest}
-          />
+        {/* Integrated Hardware Timers (7/5 Split Divided by Single Hairline) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+          <div className="lg:col-span-7">
+            <SessionTimerDeck
+              dayName={current.name}
+              elapsed={elapsed}
+              running={running}
+              startedAt={startedAt}
+              focusMode={focusMode}
+              onToggleFocusMode={() => setFocusMode((v) => !v)}
+              onStart={startTimer}
+              onPause={pauseTimer}
+              onReset={resetTimer}
+              onFinish={finishTimer}
+            />
+          </div>
+          <div className="lg:col-span-5">
+            <RestTimerBar
+              restDuration={restDuration}
+              restRemaining={restRemaining}
+              restRunning={restRunning}
+              onSelectDuration={setRestDuration}
+              onStart={startRest}
+              onStop={stopRest}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Exercise Sections */}
-      {(['stretching', 'main', 'plyometric'] as Section[]).map((section) => {
-        const items = current.exercises.filter((e) => e.section === section);
-        return (
-          <section key={section} className="sv-panel p-4 sm:p-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-bold uppercase tracking-wider text-accent-400">
-                {SECTION_LABELS[section]}
-              </h3>
-              <span className="font-mono text-xs tabular-nums text-ink-400">
-                {items.filter((e) => e.done).length}/{items.length}
-              </span>
-            </div>
-
-            {items.length === 0 ? (
-              <p className="text-sm text-ink-400 py-2">
-                No exercises in {SECTION_LABELS[section].toLowerCase()} yet.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {items.map((ex) => (
-                  <ExerciseRow
-                    key={ex.id}
-                    exercise={ex}
-                    running={running}
-                    sessionStarted={startedAt !== null}
-                    onToggle={toggle}
-                    onLogSet={(id, completedAllSets) => {
-                      logSet(id);
-                      if (completedAllSets) startRest();
-                    }}
-                    onUpdateActualReps={updateActualReps}
-                    onEdit={(exercise) =>
-                      setExerciseDraft({
-                        id: exercise.id,
-                        name: exercise.name,
-                        sets: String(exercise.sets),
-                        reps: exercise.reps,
-                        section: exercise.section,
-                        image: exercise.image,
-                      })
-                    }
-                    onDelete={remove}
-                  />
-                ))}
+      {/* Unified 3-Phase Workout Ledger */}
+      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 divide-y divide-white/[0.1] overflow-hidden">
+        {(['stretching', 'main', 'plyometric'] as Section[]).map((section) => {
+          const items = current.exercises.filter((e) => e.section === section);
+          return (
+            <section key={section}>
+              <div className="px-5 py-3.5 flex items-center justify-between bg-ink-950/50 border-b border-white/[0.07]">
+                <h3 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-accent-400">
+                  {SECTION_LABELS[section]}
+                </h3>
+                <span className="font-mono text-xs tabular-nums text-ink-400">
+                  {items.filter((e) => e.done).length}/{items.length}
+                </span>
               </div>
-            )}
-          </section>
-        );
-      })}
+
+              {items.length === 0 ? (
+                <p className="text-xs text-ink-400 px-5 py-4">
+                  No exercises in {SECTION_LABELS[section].toLowerCase()} yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-white/[0.08]">
+                  {items.map((ex) => (
+                    <ExerciseRow
+                      key={`${current.id}-${ex.id}`}
+                      exercise={ex}
+                      running={running}
+                      sessionStarted={startedAt !== null}
+                      onToggle={toggle}
+                      onLogSet={(id, completedAllSets) => {
+                        logSet(id);
+                        if (completedAllSets) startRest();
+                      }}
+                      onUpdateActualReps={updateActualReps}
+                      onEdit={(exercise) =>
+                        setExerciseDraft({
+                          id: exercise.id,
+                          name: exercise.name,
+                          sets: String(exercise.sets),
+                          reps: exercise.reps,
+                          section: exercise.section,
+                          image: exercise.image,
+                        })
+                      }
+                      onDelete={remove}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
 
       {/* Workout History (Collapsed in Focus Mode) */}
       {!focusMode && (

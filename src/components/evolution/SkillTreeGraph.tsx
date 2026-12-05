@@ -19,8 +19,8 @@ export function SkillTreeGraph({
   const activeEval = evaluateRequirement(selectedNode.requirement, snapshot);
 
   return (
-    <div className="space-y-5">
-      <section className="sv-panel p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6">
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="eyebrow-label text-accent-400">Progression Architecture</p>
           <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Skill Tree</h2>
@@ -28,18 +28,23 @@ export function SkillTreeGraph({
             Skills unlock automatically once verified training, quest, streak, and XP milestones are reached.
           </p>
         </div>
-        <div className="sv-well px-4 py-2.5 text-xs font-mono tabular-nums">
+        <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2 text-xs font-mono tabular-nums">
           <strong className="text-ink-100">{unlockedCount}</strong> / {SKILL_NODES.length} Unlocked
         </div>
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div className="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {SKILL_BRANCHES.map((branch) => {
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="xl:col-span-8 border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 divide-white/[0.08] overflow-hidden">
+          {SKILL_BRANCHES.map((branch, bIdx) => {
             const nodes = SKILL_NODES.filter((n) => n.branch === branch.id).sort((a, b) => a.tier - b.tier);
             return (
-              <div key={branch.id} className="sv-panel p-4 sm:p-5 space-y-3">
-                <div className="border-b border-white/[0.1] pb-3">
+              <div
+                key={branch.id}
+                className={`p-5 space-y-4 border-white/[0.08] ${
+                  bIdx % 2 === 0 ? 'md:border-r' : ''
+                } ${bIdx < 2 ? 'md:border-b' : ''}`}
+              >
+                <div className="border-b border-white/[0.08] pb-3">
                   <h3 className="font-display text-base font-bold text-ink-100" style={{ color: branch.accent }}>
                     {branch.name}
                   </h3>
@@ -81,12 +86,12 @@ export function SkillTreeGraph({
                         <button
                           type="button"
                           onClick={() => onSelectNode(node)}
-                          className={`w-full text-left rounded-xl border p-3 transition min-h-[60px] ${
+                          className={`w-full text-left rounded-md border p-3 transition min-h-[60px] ${
                             isSelected
                               ? 'border-accent-400 bg-accent-500/15'
                               : ev.unlocked
                                 ? 'border-emerald-500/35 bg-emerald-500/10 hover:border-emerald-400/60'
-                                : 'border-white/[0.1] bg-ink-950/60 hover:border-white/25'
+                                : 'border-white/[0.1] bg-ink-950/65 hover:border-white/25'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-2">
@@ -113,9 +118,9 @@ export function SkillTreeGraph({
           })}
         </div>
 
-        {/* Node Inspector */}
-        <aside className="xl:col-span-4 sv-panel p-5 space-y-4 xl:sticky xl:top-20">
-          <div className="flex items-center justify-between gap-2">
+        {/* Sticky Node Inspector */}
+        <aside className="xl:col-span-4 sv-monolith p-6 space-y-5 xl:sticky xl:top-20">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
             <span className="eyebrow-label text-accent-sec-400">Tier {selectedNode.tier} Node</span>
             <span
               className={`font-mono text-xs font-bold uppercase ${
@@ -129,11 +134,11 @@ export function SkillTreeGraph({
             <h3 className="font-display text-xl font-bold text-ink-100">{selectedNode.name}</h3>
             <p className="mt-1.5 text-sm text-ink-300 leading-relaxed">{selectedNode.description}</p>
           </div>
-          <div className="sv-well p-3.5 text-xs text-ink-200">
+          <div className="border-y border-white/[0.08] py-3.5 text-xs text-ink-200">
             <span className="eyebrow-label block text-accent-400 mb-1">Verified Status</span>
             {selectedNode.benefit}
           </div>
-          <div className="space-y-2.5 pt-2 sv-divider">
+          <div className="space-y-3">
             <span className="eyebrow-label block">Unlock Thresholds</span>
             {activeEval.checks.map((c) => (
               <ProgressBar

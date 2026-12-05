@@ -14,9 +14,9 @@ export function SliderBox({
   onChange: (n: number) => void;
 }) {
   return (
-    <div className="sv-well p-3.5 space-y-2">
-      <div className="flex justify-between text-xs text-ink-300">
-        <span>{label}</span>
+    <div className="space-y-2.5 py-2">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-ink-200">{label}</span>
         <strong className="font-mono tabular-nums text-ink-100">{value}</strong>
       </div>
       <input
@@ -26,7 +26,7 @@ export function SliderBox({
         max={max}
         value={current}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full"
+        className="w-full h-2 cursor-pointer"
       />
     </div>
   );
@@ -44,19 +44,32 @@ export function ToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="sv-well p-4 flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0 flex-1">
-        <strong className="block text-xs font-bold text-ink-100">{label}</strong>
-        <span className="text-xs text-ink-400">{description}</span>
+    <div className="py-4 flex items-center justify-between gap-4">
+      <div className="min-w-0 flex-1 pr-2">
+        <strong className="block text-sm font-semibold text-ink-100">{label}</strong>
+        <p className="mt-0.5 text-xs text-ink-400 leading-relaxed">{description}</p>
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={enabled}
+        aria-label={label}
         onClick={onToggle}
-        className={enabled ? 'btn-primary !min-h-[40px] px-4 text-xs' : 'btn-ghost !min-h-[40px] px-4 text-xs'}
+        className="group relative inline-flex h-11 w-14 shrink-0 items-center justify-center focus-visible:outline-none"
       >
-        {enabled ? 'ON' : 'OFF'}
+        <span
+          className={`relative inline-flex h-6 w-11 items-center rounded-full border transition-colors ${
+            enabled
+              ? 'border-accent-400/70 bg-accent-500'
+              : 'border-white/[0.18] bg-ink-950/90 group-hover:border-white/30'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
+              enabled ? 'translate-x-5' : 'translate-x-1'
+            }`}
+          />
+        </span>
       </button>
     </div>
   );

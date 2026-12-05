@@ -4,6 +4,7 @@ import { playSound } from '../../lib/sound';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
 import { getRankByXp } from '../../data/ranks';
+import { levelProgress } from '../../store/defaults';
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { Drawer } from '../ui/Drawer';
 
@@ -24,6 +25,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
   const [moreOpen, setMoreOpen] = useState(false);
 
   const rank = getRankByXp(state.xp);
+  const lvlProg = levelProgress(state.xp);
   const currentItem = NAV_ITEMS.find((i) => i.id === current) ?? NAV_ITEMS[0];
 
   const handleNav = (v: ViewId) => {
@@ -38,34 +40,66 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
     await signOut();
   };
 
-  return (
-    <>
-      {/* Desktop Collapsible Left Sidebar (>= 1024px) */}
-      <aside
-        aria-label="STRYVEN primary sidebar"
-        className={`hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-white/[0.1] bg-ink-950/94 backdrop-blur-xl transition-all duration-200 ${
-          collapsed ? 'w-[76px]' : 'w-[248px]'
+  const primaryNav = NAV_ITEMS.slice(0, 4);
+  const secondaryNav = NAV_ITEMS.slice(4);
+
+  const renderNavButton = (item: (typeof NAV_ITEMS)[number]) => {
+    const Icon = item.icon;
+    const active = current === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleNav(item.id)}
+        aria-current={active ? 'page' : undefined}
+        title={collapsed ? item.label : undefined}
+        aria-label={item.label}
+        className={`group relative flex w-full items-center gap-3 rounded-md px-3 min-h-[44px] text-sm font-medium transition-colors ${
+          collapsed ? 'justify-center px-0' : ''
+        } ${
+          active
+            ? 'bg-accent-500/[0.11] text-ink-100 font-semibold'
+            : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100'
         }`}
       >
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-white/[0.1] px-3.5">
+        {active && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-accent-400"
+          />
+        )}
+        <Icon
+          size={17}
+          className={`shrink-0 ${active ? 'text-accent-400' : 'text-ink-400 group-hover:text-ink-200'}`}
+        />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {/* Desktop Collapsible Obsidian Rail (>= 1024px) */}
+      <aside
+        aria-label="STRYVEN primary sidebar"
+        className={`hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-white/[0.1] bg-ink-950/95 backdrop-blur-xl transition-[width] duration-200 ${
+          collapsed ? 'w-[74px]' : 'w-[244px]'
+        }`}
+      >
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-white/[0.1] px-3">
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
             className="flex items-center gap-2.5 min-w-0 min-h-[44px] text-left focus-visible:outline-none"
             aria-label="STRYVEN Dashboard"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent-500/40 bg-accent-500/15 text-accent-400">
-              <Shield size={18} />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-accent-400/35 bg-accent-500/12 text-accent-400">
+              <Shield size={16} />
             </div>
             {!collapsed && (
-              <div className="min-w-0">
-                <span className="block font-display text-lg font-bold tracking-[0.14em] text-ink-100 leading-none">
-                  STRYVEN
-                </span>
-                <span className="mt-1 block font-mono text-xs uppercase tracking-[0.14em] text-ink-400 leading-none">
-                  Obsidian OS
-                </span>
-              </div>
+              <span className="font-display text-base font-bold tracking-[0.2em] text-ink-100 whitespace-nowrap">
+                STRYVEN
+              </span>
             )}
           </button>
 
@@ -74,64 +108,52 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.05] hover:text-ink-100 transition"
           >
-            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-1" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = current === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNav(item.id)}
-                aria-current={active ? 'page' : undefined}
-                title={collapsed ? item.label : undefined}
-                aria-label={item.label}
-                className={`group relative flex w-full items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors ${
-                  collapsed ? 'justify-center px-0' : ''
-                } ${
-                  active
-                    ? 'bg-accent-500/15 text-ink-100 font-semibold border border-accent-500/35'
-                    : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100 border border-transparent'
-                }`}
-              >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-accent-400"
-                  />
-                )}
-                <Icon
-                  size={18}
-                  className={`shrink-0 ${active ? 'text-accent-400' : 'text-ink-400 group-hover:text-ink-200'}`}
-                />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </button>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5" aria-label="Main navigation">
+          <div className="space-y-0.5">
+            {!collapsed && (
+              <p className="px-3 pb-1.5 font-mono text-xs uppercase tracking-[0.16em] text-ink-500">Command</p>
+            )}
+            {primaryNav.map(renderNavButton)}
+          </div>
+
+          <div className="pt-4 border-t border-white/[0.08] space-y-0.5">
+            {!collapsed && (
+              <p className="px-3 pb-1.5 font-mono text-xs uppercase tracking-[0.16em] text-ink-500">Arena &amp; System</p>
+            )}
+            {secondaryNav.map(renderNavButton)}
+          </div>
         </nav>
 
-        <div className="border-t border-white/[0.1] p-3 space-y-2.5">
+        <div className="border-t border-white/[0.1] p-3 space-y-2 bg-elevated1/40">
           {!collapsed && (
             <button
               type="button"
               onClick={() => handleNav('profile')}
-              className="w-full text-left sv-well px-3 py-2.5 flex items-center justify-between gap-2 hover:border-accent-400/35 transition min-h-[44px]"
+              className="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/[0.04] transition min-h-[44px] space-y-2"
             >
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-ink-100 truncate">{state.username || 'Hunter'}</p>
-                <p className="text-xs font-mono tabular-nums text-ink-400 truncate">
-                  LVL {state.level} · <span style={{ color: rank.color }}>{rank.name}</span>
-                </p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-ink-100 truncate">{state.username || 'Hunter'}</p>
+                  <p className="text-xs font-mono tabular-nums text-ink-400 truncate">
+                    LVL {state.level} · <span style={{ color: rank.color }}>{rank.name}</span>
+                  </p>
+                </div>
+                <span className="text-base shrink-0" aria-hidden="true" style={{ color: rank.color }}>
+                  {rank.emoji}
+                </span>
               </div>
-              <span className="text-base shrink-0" aria-hidden="true" style={{ color: rank.color }}>
-                {rank.emoji}
-              </span>
+              <div className="h-1 w-full bg-white/[0.08] rounded-full overflow-hidden">
+                <div
+                  className="h-full xp-bar-fill transition-all duration-300"
+                  style={{ width: `${Math.max(4, Math.round(lvlProg.pct))}%` }}
+                />
+              </div>
             </button>
           )}
 
@@ -140,7 +162,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             onClick={() => void handleSignOut()}
             title="Sign out"
             aria-label="Sign Out"
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3 min-h-[44px] text-xs font-semibold text-ink-400 hover:bg-danger-500/12 hover:text-danger-400 border border-transparent hover:border-danger-500/25 transition ${
+            className={`flex w-full items-center gap-2.5 rounded-md px-3 min-h-[44px] text-xs font-semibold text-ink-400 hover:bg-danger-500/12 hover:text-danger-400 transition ${
               collapsed ? 'justify-center px-0' : ''
             }`}
           >
@@ -151,17 +173,17 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
       </aside>
 
       {/* Mobile Compact Sticky Top Bar (< 1024px) */}
-      <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-white/[0.1] bg-ink-950/94 px-3 backdrop-blur-xl">
+      <header className="lg:hidden sticky top-0 z-40 flex h-12 items-center justify-between gap-3 border-b border-white/[0.1] bg-canvas/96 px-3 backdrop-blur-xl">
         <button
           type="button"
           onClick={() => handleNav('dashboard')}
           className="flex items-center gap-2 min-h-[44px] min-w-0 text-left"
           aria-label="STRYVEN Dashboard"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent-500/40 bg-accent-500/15 text-accent-400">
-            <Shield size={15} />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-accent-400/35 bg-accent-500/12 text-accent-400">
+            <Shield size={14} />
           </div>
-          <span className="font-display text-sm font-bold tracking-[0.12em] text-ink-100">STRYVEN</span>
+          <span className="font-display text-sm font-bold tracking-[0.16em] text-ink-100">STRYVEN</span>
           <span className="text-ink-600" aria-hidden="true">/</span>
           <span className="truncate text-xs font-medium text-ink-300">{currentItem.label}</span>
         </button>
@@ -171,9 +193,9 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           onClick={() => setMoreOpen(true)}
           aria-label="Open navigation menu"
           aria-expanded={moreOpen}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-200 hover:bg-white/[0.06]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-200 hover:bg-white/[0.06]"
         >
-          <Menu size={20} />
+          <Menu size={19} />
         </button>
       </header>
 
@@ -184,7 +206,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
         title={`Modules · LVL ${state.level} ${rank.name}`}
         placement="bottom"
       >
-        <div className="grid grid-cols-1 gap-1.5">
+        <div className="grid grid-cols-1 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = current === item.id;
@@ -194,12 +216,15 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
                 type="button"
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3.5 min-h-[46px] text-sm font-medium transition ${
+                className={`relative flex items-center gap-3 rounded-md px-3.5 min-h-[46px] text-sm font-medium transition ${
                   active
-                    ? 'bg-accent-500/20 text-ink-100 font-semibold border border-accent-500/35'
-                    : 'bg-white/[0.02] text-ink-300 hover:bg-white/[0.06] border border-transparent'
+                    ? 'bg-accent-500/14 text-ink-100 font-semibold'
+                    : 'text-ink-300 hover:bg-white/[0.05]'
                 }`}
               >
+                {active && (
+                  <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-[2px] bg-accent-400" />
+                )}
                 <Icon size={18} className={active ? 'text-accent-400' : 'text-ink-400'} />
                 <span>{item.label}</span>
               </button>
@@ -208,7 +233,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="mt-2 flex items-center gap-3 rounded-xl px-3.5 min-h-[46px] text-sm font-semibold text-danger-400 bg-danger-500/10 border border-danger-500/25"
+            className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-3 px-3.5 min-h-[46px] text-sm font-semibold text-danger-400 hover:bg-danger-500/10 rounded-md"
           >
             <LogOut size={18} />
             <span>Sign Out</span>
@@ -219,8 +244,8 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
       {/* Mobile Fixed Safe-Area Bottom Tab Bar (< 1024px) */}
       <nav
         aria-label="Mobile primary navigation"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.1] bg-ink-950/96 backdrop-blur-xl px-1 pt-1"
-        style={{ paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))' }}
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.1] bg-canvas/98 backdrop-blur-xl px-1 pt-0.5"
+        style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
       >
         {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.id)).map((item) => {
           const Icon = item.icon;
@@ -231,11 +256,12 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
               type="button"
               onClick={() => handleNav(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 rounded-xl transition ${
-                active ? 'text-accent-400' : 'text-ink-400 hover:text-ink-200'
+              className={`relative flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-md transition ${
+                active ? 'text-ink-100' : 'text-ink-400 hover:text-ink-200'
               }`}
             >
-              <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
+              {active && <span aria-hidden="true" className="absolute top-0 inset-x-4 h-[2px] bg-accent-400" />}
+              <Icon size={17} strokeWidth={active ? 2.2 : 1.75} className={active ? 'text-accent-400' : undefined} />
               <span className="text-xs font-semibold leading-none tracking-tight truncate max-w-full px-1">
                 {item.shortLabel}
               </span>
@@ -247,11 +273,11 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           onClick={() => setMoreOpen(true)}
           aria-label="More pages"
           aria-expanded={moreOpen}
-          className={`flex flex-col items-center justify-center gap-1 min-h-[48px] py-1 rounded-xl transition ${
+          className={`flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-md transition ${
             !MOBILE_PRIMARY.has(current) ? 'text-accent-400' : 'text-ink-400 hover:text-ink-200'
           }`}
         >
-          <Menu size={18} />
+          <Menu size={17} />
           <span className="text-xs font-semibold leading-none tracking-tight">More</span>
         </button>
       </nav>

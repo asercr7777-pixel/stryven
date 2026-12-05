@@ -27,10 +27,10 @@ export function SessionTimerDeck({
   onFinish,
 }: SessionTimerDeckProps) {
   return (
-    <section className="sv-panel p-5 sm:p-6 space-y-4">
+    <section className="flex flex-col justify-between gap-5 p-5 sm:p-6 h-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Clock size={18} className="text-accent-400" />
+          <Clock size={17} className="text-accent-400" />
           <h2 className="font-display text-lg font-bold text-ink-100">Workout Timer</h2>
           <span className="font-mono text-xs text-ink-400">· {dayName}</span>
         </div>
@@ -38,7 +38,7 @@ export function SessionTimerDeck({
           type="button"
           onClick={onToggleFocusMode}
           aria-pressed={focusMode}
-          className={`btn-ghost !min-h-[38px] px-3 text-xs ${
+          className={`btn-ghost px-3 text-xs ${
             focusMode ? '!border-accent-sec-400/50 !bg-accent-sec-500/15 text-accent-sec-400' : ''
           }`}
         >
@@ -47,9 +47,10 @@ export function SessionTimerDeck({
         </button>
       </div>
 
-      <div className="text-center py-2 sv-well">
+      {/* Hardware Digital Readout */}
+      <div className="border-y border-white/[0.1] bg-ink-950/75 py-4 text-center rounded-sm">
         <div
-          className="font-mono text-4xl sm:text-5xl font-bold tracking-wider tabular-nums text-ink-100 py-2"
+          className="font-mono text-4xl sm:text-5xl font-bold tracking-[0.06em] tabular-nums text-ink-100"
           aria-label={`Elapsed workout time ${formatTimerClock(elapsed)}`}
         >
           {formatTimerClock(elapsed)}
@@ -79,7 +80,7 @@ export function SessionTimerDeck({
         </button>
         <button
           type="button"
-          className={startedAt === null ? 'btn-ghost' : 'btn-primary'}
+          className={running && startedAt !== null ? 'btn-primary' : 'btn-ghost'}
           onClick={onFinish}
           disabled={startedAt === null}
         >

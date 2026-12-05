@@ -1,130 +1,111 @@
-const CACHE_VERSION = 'v2.1.1';
+const CACHE_VERSION = 'v2.2.0-obsidian';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
 
-const BASE_PATH = new URL('./', self.registration.scope).pathname;
-const withBase = (path) => `${BASE_PATH}${path.replace(/^\//, '')}`;
-
 const PRECACHE_URLS = [
-  withBase(''),
-  withBase('index.html'),
-  withBase('manifest.json'),
-  withBase('icon.svg'),
-  withBase('icons/icon-192x192.png'),
-  withBase('icons/icon-512x512.png'),
-  withBase('icons/apple-touch-icon.png'),
-  withBase('robots.txt'),
-  withBase('sitemap.xml'),
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/offline.html',
+  '/favicon.svg',
+  '/icon-192x192.png',
+  '/icon-512x512.png',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) =>
-      cache.addAll(PRECACHE_URLS).catch((err) => {
-        console.warn('[SW] Precache warning:', err?.message ?? err);
-      })
-    )
+      Promise.allSettled(
+        PRECACHE_URLS.map((url) =>
+          fetch(url, { cache: 'reload' }).then((res) => (res.ok ? cache.put(url, res) : null)).catch(() => null),
+        ),
+      ),
+    ),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => !key.endsWith(CACHE_VERSION)).map((key) => caches.delete(key))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => !k.endsWith(CACHE_VERSION))
+            .map((k) => caches.delete(k)),
+        ),
       )
-    )
+      .then(() => self.clients.claim()),
   );
-  self.clients.claim();
 });
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
-  if (event.data?.type === 'CLEAR_CACHE') {
-    event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
-    );
-  }
 });
-
-function isNavigationRequest(request) {
-  return request.mode === 'navigate' || (request.method === 'GET' && request.headers.get('accept')?.includes('text/html'));
-}
-
-function isStaticAsset(request) {
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE_PATH)) return false;
-  return /\.(?:js|css|woff2?|ttf|eot|svg|png|jpg|jpeg|webp|gif|ico)$/i.test(url.pathname);
-}
-
-function isImageRequest(request) {
-  const url = new URL(request.url);
-  return url.pathname.startsWith(BASE_PATH) && (/\.(?:png|jpg|jpeg|webp|gif|ico|svg)$/i.test(url.pathname) || request.destination === 'image');
-}
-
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(RUNTIME_CACHE);
-  const cachedResponse = await cache.match(request);
-  const fetchPromise = fetch(request)
-    .then((networkResponse) => {
-      if (networkResponse?.ok) void cache.put(request, networkResponse.clone());
-      return networkResponse;
-    })
-    .catch(() => cachedResponse || Response.error());
-  return cachedResponse || fetchPromise;
-}
-
-async function cacheFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cachedResponse = await cache.match(request);
-  if (cachedResponse) return cachedResponse;
-  try {
-    const networkResponse = await fetch(request);
-    if (networkResponse?.ok) void cache.put(request, networkResponse.clone());
-    return networkResponse;
-  } catch {
-    return Response.error();
-  }
-}
-
-async function networkFirstWithFallback(request) {
-  try {
-    const networkResponse = await fetch(request);
-    if (networkResponse?.ok) {
-      const cache = await caches.open(STATIC_CACHE);
-      void cache.put(request, networkResponse.clone());
-    }
-    return networkResponse;
-  } catch {
-    const cache = await caches.open(STATIC_CACHE);
-    return (
-      (await cache.match(request)) ||
-      (await cache.match(withBase('index.html'))) ||
-      (await cache.match(withBase(''))) ||
-      Response.error()
-    );
-  }
-}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE_PATH)) return;
 
-  if (isNavigationRequest(request)) {
-    event.respondWith(networkFirstWithFallback(request));
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api') || url.hostname.includes('supabase')) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' })
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(STATIC_CACHE).then((c) => c.put('/index.html', clone));
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match('/index.html')) || (await caches.match('/offline.html'))),
+    );
     return;
   }
-  if (isImageRequest(request)) {
-    event.respondWith(cacheFirst(request, IMAGE_CACHE));
+
+  if (request.destination === 'image' || /\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE));
     return;
   }
-  if (isStaticAsset(request)) {
-    event.respondWith(staleWhileRevalidate(request));
+
+  if (/\.(js|css|woff2?|json)$/i.test(url.pathname)) {
+    event.respondWith(networkFirst(request, RUNTIME_CACHE));
+    return;
   }
+
+  event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
 });
+
+async function networkFirst(request, cacheName) {
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) {
+      const cache = await caches.open(cacheName);
+      cache.put(request, res.clone());
+    }
+    return res;
+  } catch {
+    const cached = await caches.match(request);
+    return cached || Response.error();
+  }
+}
+
+async function staleWhileRevalidate(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const fetchPromise = fetch(request)
+    .then((res) => {
+      if (res.ok) cache.put(request, res.clone());
+      return res;
+    })
+    .catch(() => null);
+  return cached || (await fetchPromise);
+}

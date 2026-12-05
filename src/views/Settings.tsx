@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Accessibility, Bell, Cloud, Lock, Palette, Sliders, User as UserIcon } from 'lucide-react';
+import { Accessibility, Bell, Database, Eye, Palette, Sliders, User as UserIcon } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { usePWA } from '../hooks/usePWA';
@@ -16,11 +16,11 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { sanitizeCssHexColor } from '../lib/progression';
 import { AppearancePanel } from '../components/settings/AppearancePanel';
 import { PersonalizationPanel } from '../components/settings/PersonalizationPanel';
-import { AccountPanel } from '../components/settings/AccountPanel';
-import { PrivacyPanel } from '../components/settings/PrivacyPanel';
+import { PreferencesPanel } from '../components/settings/PreferencesPanel';
 import { NotificationsPanel } from '../components/settings/NotificationsPanel';
+import { PrivacyPanel } from '../components/settings/PrivacyPanel';
 import { AccessibilityPanel } from '../components/settings/AccessibilityPanel';
-import { AppDataPanel } from '../components/settings/AppDataPanel';
+import { DataAccountPanel } from '../components/settings/DataAccountPanel';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
@@ -28,20 +28,20 @@ const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
 type SettingsSection =
   | 'appearance'
   | 'personalization'
-  | 'account'
-  | 'privacy'
+  | 'preferences'
   | 'notifications'
+  | 'privacy'
   | 'accessibility'
-  | 'application';
+  | 'data-account';
 
-const NAV_TABS: { id: SettingsSection; label: string; icon: typeof Palette }[] = [
+const NAV_CATEGORIES: { id: SettingsSection; label: string; icon: typeof Palette }[] = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'personalization', label: 'Personalization', icon: UserIcon },
-  { id: 'account', label: 'Account', icon: Cloud },
-  { id: 'privacy', label: 'Privacy & Security', icon: Lock },
+  { id: 'preferences', label: 'Preferences', icon: Sliders },
   { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'privacy', label: 'Privacy', icon: Eye },
   { id: 'accessibility', label: 'Accessibility', icon: Accessibility },
-  { id: 'application', label: 'App & Data', icon: Sliders },
+  { id: 'data-account', label: 'Data & Account', icon: Database },
 ];
 
 export function Settings() {
@@ -51,6 +51,7 @@ export function Settings() {
     cloudError,
     retryCloudLoad,
     updateProfile,
+    updateMainTask,
     setCustomBackground,
     setBackgroundVideo,
     setBackgroundType,
@@ -297,9 +298,9 @@ export function Settings() {
       <PageHeader
         eyebrow="System Control"
         title="Settings"
-        description="Configure interface themes, background engine, personalization, cloud synchronization, accessibility, and application storage."
+        description="Configure your interface theme, Hunter identity, core routine, reminder flags, privacy, ergonomics, and account storage."
         right={
-          <div className="sv-panel px-4 py-2 flex items-center gap-3">
+          <div className="inline-flex items-center gap-3 rounded-md border border-white/[0.1] bg-elevated1/65 px-4 py-2">
             <RankBadge rank={rank} size="sm" auraColor={aura?.color} />
             <div>
               <span className="eyebrow-label block">Rank</span>
@@ -311,9 +312,12 @@ export function Settings() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <nav aria-label="Settings categories" className="lg:col-span-3 sv-panel p-2 flex lg:flex-col gap-1 overflow-x-auto">
-          {NAV_TABS.map((item) => {
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <nav
+          aria-label="Settings categories"
+          className="lg:col-span-3 lg:sticky lg:top-6 rounded-md border border-white/[0.1] bg-elevated1/65 p-1.5 flex lg:flex-col gap-1 overflow-x-auto"
+        >
+          {NAV_CATEGORIES.map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
             return (
@@ -325,18 +329,32 @@ export function Settings() {
                   playSound('click');
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-2.5 rounded-xl px-3.5 min-h-[44px] text-xs font-bold whitespace-nowrap transition ${
-                  active ? 'btn-primary !justify-start' : 'text-ink-400 hover:bg-white/[0.05] hover:text-ink-100'
+                className={`relative flex shrink-0 lg:w-full items-center gap-2.5 rounded-md px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-white/[0.08] text-ink-100'
+                    : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100'
                 }`}
               >
-                <Icon size={15} className="shrink-0" />
+                {active && (
+                  <span
+                    className="hidden lg:block absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-accent-400"
+                    aria-hidden="true"
+                  />
+                )}
+                {active && (
+                  <span
+                    className="lg:hidden absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon size={15} className={`shrink-0 ${active ? 'text-accent-400' : ''}`} />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="lg:col-span-9 space-y-5">
+        <div className="lg:col-span-9 rounded-md border border-white/[0.1] bg-elevated1/65 overflow-hidden">
           {section === 'appearance' && (
             <AppearancePanel
               theme={state.theme}
@@ -391,25 +409,28 @@ export function Settings() {
             />
           )}
 
-          {section === 'account' && (
-            <AccountPanel
-              cloudConfigured={cloudConfigured}
-              userEmail={user?.email ?? null}
-              cloudLoaded={cloudLoaded}
-              cloudError={cloudError}
-              syncingCloud={syncingCloud}
-              onRetryCloudLoad={() => void retryCloudLoad()}
-              onSyncCloudNow={() => void syncCloudNow()}
+          {section === 'preferences' && (
+            <PreferencesPanel
+              soundEnabled={state.soundEnabled}
+              mainTasks={state.mainTasks}
+              onToggleSound={toggleSound}
+              onToggleMainTask={(id, enabled) => {
+                updateMainTask(id, { enabled });
+                playSound('click');
+              }}
+            />
+          )}
+
+          {section === 'notifications' && (
+            <NotificationsPanel
+              notifications={state.notifications}
+              onUpdateNotification={(key, value) => updateNotifications({ [key]: value })}
             />
           )}
 
           {section === 'privacy' && (
             <PrivacyPanel
-              cloudConfigured={cloudConfigured}
-              userEmail={user?.email ?? null}
               showOnLeaderboard={privacy.showOnLeaderboard}
-              sendingReset={sendingReset}
-              signingOut={signingOut}
               onToggleLeaderboard={() => {
                 const nextVisible = !privacy.showOnLeaderboard;
                 void updatePrivacy({ showOnLeaderboard: nextVisible }).then((ok) => {
@@ -427,17 +448,6 @@ export function Settings() {
                   }
                 });
               }}
-              onSendPasswordReset={() => void sendPasswordReset()}
-              onRequestSignOut={() => setLogoutOpen(true)}
-            />
-          )}
-
-          {section === 'notifications' && (
-            <NotificationsPanel
-              soundEnabled={state.soundEnabled}
-              notifications={state.notifications}
-              onToggleSound={toggleSound}
-              onUpdateNotification={(key, value) => updateNotifications({ [key]: value })}
             />
           )}
 
@@ -445,13 +455,24 @@ export function Settings() {
             <AccessibilityPanel accessibility={a11y} onUpdate={updateAccessibility} />
           )}
 
-          {section === 'application' && (
-            <AppDataPanel
+          {section === 'data-account' && (
+            <DataAccountPanel
+              cloudConfigured={cloudConfigured}
+              userEmail={user?.email ?? null}
+              cloudLoaded={cloudLoaded}
+              cloudError={cloudError}
+              syncingCloud={syncingCloud}
+              sendingReset={sendingReset}
+              signingOut={signingOut}
               isInstalled={isInstalled}
               isInstallable={isInstallable}
               clearingCache={clearingCache}
+              onRetryCloudLoad={() => void retryCloudLoad()}
+              onSyncCloudNow={() => void syncCloudNow()}
+              onSendPasswordReset={() => void sendPasswordReset()}
               onInstall={promptInstall}
               onClearCache={() => void handleClearCache()}
+              onRequestSignOut={() => setLogoutOpen(true)}
               onRequestReset={() => setResetOpen(true)}
             />
           )}

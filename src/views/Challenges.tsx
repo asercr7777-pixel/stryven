@@ -60,7 +60,7 @@ export function Challenges({ onNavigate }: ChallengesProps) {
   const showMilestones = section === 'all' || section === 'milestones';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <PageHeader
         eyebrow="Performance Trials"
         title="Challenges"
@@ -91,17 +91,17 @@ export function Challenges({ onNavigate }: ChallengesProps) {
 
       {/* Daily Challenges */}
       {showDaily && (
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          <div className="p-5 sm:p-6 flex items-center justify-between gap-2 border-b border-white/[0.08]">
             <div>
               <p className="eyebrow-label text-accent-sec-400">24-Hour Objectives</p>
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Daily Challenges</h2>
             </div>
-            <Zap size={18} className="text-accent-sec-400" />
+            <Zap size={18} className="text-accent-sec-400 shrink-0" />
           </div>
 
           {activeDaily.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
               {activeDaily.map((ch) => {
                 const claimed = Boolean(state.dailyChallengeCompleted[ch.id]);
                 const ready = !claimed && ch.check(state);
@@ -109,22 +109,22 @@ export function Challenges({ onNavigate }: ChallengesProps) {
                 return (
                   <article
                     key={ch.id}
-                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${
+                    className={`p-5 sm:p-6 flex flex-col justify-between gap-4 ${
                       claimed
-                        ? 'border-emerald-500/35 bg-emerald-500/10'
+                        ? 'bg-emerald-500/[0.06]'
                         : ready
-                          ? 'border-gold-500/45 bg-gold-500/10'
-                          : 'border-white/[0.1] bg-ink-950/60'
+                          ? 'bg-gold-500/[0.07]'
+                          : ''
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-bold text-accent-400">+{xpReward} XP</span>
-                        <span className="font-mono text-xs text-ink-400">
+                        <span className={`font-mono text-xs ${claimed ? 'text-emerald-400' : ready ? 'text-gold-400' : 'text-ink-400'}`}>
                           {claimed ? 'Claimed' : ready ? 'Completed' : 'In Progress'}
                         </span>
                       </div>
-                      <h3 className="mt-1.5 font-display text-base font-bold text-ink-100">{ch.label}</h3>
+                      <h3 className="mt-2 font-display text-base font-bold text-ink-100">{ch.label}</h3>
                       <p className="mt-1 text-xs text-ink-400 leading-relaxed">{ch.description}</p>
                     </div>
                     <button
@@ -144,36 +144,38 @@ export function Challenges({ onNavigate }: ChallengesProps) {
               })}
             </div>
           ) : (
-            <EmptyState
-              icon={<Zap size={18} />}
-              title="No active daily challenges yet"
-              description="Daily 24-hour objectives assign automatically once your daily rollover initializes."
-            />
+            <div className="p-6">
+              <EmptyState
+                icon={<Zap size={18} />}
+                title="No active daily challenges yet"
+                description="Daily 24-hour objectives assign automatically once your daily rollover initializes."
+              />
+            </div>
           )}
         </section>
       )}
 
       {/* Weekly Objectives */}
       {showWeekly && (
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          <div className="p-5 sm:p-6 flex items-center justify-between gap-2 border-b border-white/[0.08]">
             <div>
               <p className="eyebrow-label text-accent-400">7-Day Commitments</p>
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Weekly Challenges</h2>
             </div>
-            <Target size={18} className="text-accent-400" />
+            <Target size={18} className="text-accent-400 shrink-0" />
           </div>
 
           {activeWeekly.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
               {activeWeekly.map((m) => {
                 const current = m.progress(state);
                 const pct = Math.min(100, Math.round((current / Math.max(1, m.target)) * 100));
                 const claimed = Boolean(state.weeklyMissionCompleted[m.id]);
                 const ready = !claimed && current >= m.target;
                 return (
-                  <article key={m.id} className="sv-well p-4 flex flex-col justify-between gap-3">
-                    <div className="space-y-2">
+                  <article key={m.id} className="p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="font-display text-base font-bold text-ink-100">{m.label}</h3>
                         <span className="font-mono text-xs font-bold text-accent-400">+{m.xp} XP</span>
@@ -209,30 +211,32 @@ export function Challenges({ onNavigate }: ChallengesProps) {
               })}
             </div>
           ) : (
-            <EmptyState
-              icon={<Target size={18} />}
-              title="No active weekly challenges yet"
-              description="7-day commitments populate automatically once your weekly cycle initializes."
-            />
+            <div className="p-6">
+              <EmptyState
+                icon={<Target size={18} />}
+                title="No active weekly challenges yet"
+                description="7-day commitments populate automatically once your weekly cycle initializes."
+              />
+            </div>
           )}
         </section>
       )}
 
       {/* Multi-Stage Real-World Boss Challenges */}
       {showBoss && (
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
             <div>
               <p className="eyebrow-label text-gold-400">Multi-Requirement Trials</p>
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Boss Challenges</h2>
               <p className="text-xs text-ink-400 mt-0.5">
-                Complete every real-world condition to clear the trial and unlock exclusive Titles, Frames, and Badges.
+                Clear every real-world condition to unlock Titles, Avatar Frames, and permanent Honors.
               </p>
             </div>
-            <Trophy size={19} className="text-gold-400" />
+            <Trophy size={19} className="text-gold-400 shrink-0" />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {BOSS_CHALLENGES.map((boss) => {
               const ev = evaluateRequirement(boss.requirement, snap);
               const claimed = Boolean(state.bossDefeated?.[boss.id]);
@@ -249,15 +253,15 @@ export function Challenges({ onNavigate }: ChallengesProps) {
               return (
                 <article
                   key={boss.id}
-                  className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 ${
+                  className={`sv-monolith p-5 sm:p-6 flex flex-col justify-between gap-5 ${
                     claimed
-                      ? 'border-emerald-500/35 bg-emerald-500/10'
+                      ? '!border-emerald-500/35 !bg-emerald-500/[0.07]'
                       : ready
-                        ? 'border-gold-500/50 bg-gold-500/10'
-                        : 'border-white/[0.1] bg-ink-950/70'
+                        ? '!border-gold-500/50 !bg-gold-500/[0.08]'
+                        : ''
                   }`}
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="eyebrow-label text-gold-400">
@@ -276,7 +280,7 @@ export function Challenges({ onNavigate }: ChallengesProps) {
 
                     <p className="text-xs text-ink-300 leading-relaxed">{boss.description}</p>
 
-                    <div className="space-y-2 pt-1">
+                    <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
                       {ev.checks.map((c) => (
                         <div key={c.label} className="space-y-1">
                           <div className="flex justify-between text-xs">
@@ -303,7 +307,7 @@ export function Challenges({ onNavigate }: ChallengesProps) {
                     </div>
 
                     {unlocks.length > 0 && (
-                      <div className="rounded-xl border border-white/[0.1] bg-ink-900/60 px-3 py-2 text-xs text-ink-300 flex items-start gap-2">
+                      <div className="border-t border-white/[0.08] pt-3 text-xs text-ink-300 flex items-start gap-2">
                         <Sparkles size={14} className="text-gold-400 shrink-0 mt-0.5" />
                         <span>Unlocks: {unlocks.join(' · ')}</span>
                       </div>
@@ -327,24 +331,24 @@ export function Challenges({ onNavigate }: ChallengesProps) {
 
       {/* Milestones */}
       {showMilestones && (
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          <div className="p-5 sm:p-6 flex items-center justify-between gap-2 border-b border-white/[0.08]">
             <div>
               <p className="eyebrow-label text-emerald-400">Lifetime Recognition</p>
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Milestone Honors</h2>
             </div>
-            <Flame size={18} className="text-emerald-400" />
+            <Flame size={18} className="text-emerald-400 shrink-0" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-x divide-y divide-white/[0.08]">
             {MILESTONES.map((m) => {
               const current = milestoneCurrent(m.type);
               const pct = Math.min(100, Math.round((current / Math.max(1, m.threshold)) * 100));
               const claimed = state.milestoneClaimed.includes(m.id);
               const ready = !claimed && current >= m.threshold;
               return (
-                <article key={m.id} className="sv-well p-4 flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
+                <article key={m.id} className="p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xl" aria-hidden="true">
                         {m.emoji}

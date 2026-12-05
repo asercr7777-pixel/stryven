@@ -15,7 +15,6 @@ import {
 import { formatDuration } from '../lib/format';
 import { buildStreakCalendar } from '../lib/streak';
 import { PageHeader } from '../components/ui/PageHeader';
-import { StatTile } from '../components/ui/StatTile';
 import { SegmentedTabs } from '../components/ui/SegmentedTabs';
 import { toast } from '../components/ui/Toast';
 import { DailyInspector } from '../components/evolution/DailyInspector';
@@ -177,9 +176,9 @@ export function Evolution() {
       <PageHeader
         eyebrow="Hunter Development"
         title="Evolution"
-        description="Unified telemetry across your recorded analytics, real-world attributes, deterministic skill tree, and history timeline."
+        description="Unified telemetry across recorded analytics, attributes, deterministic skill tree, and chronological progression."
         right={
-          <div className="sv-panel px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
+          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
             <span style={{ color: rank.color }}>{rank.emoji}</span>
             <span className="font-bold text-ink-100">{rank.name}</span>
             <span className="text-ink-500">·</span>
@@ -188,7 +187,6 @@ export function Evolution() {
         }
       />
 
-      {/* Module Switcher */}
       <SegmentedTabs
         ariaLabel="Evolution sections"
         value={tab}
@@ -202,19 +200,18 @@ export function Evolution() {
         ]}
       />
 
-      {/* TAB A: Progress & Analytics (Lazy Recharts Chunk) */}
       {tab === 'analytics' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatTile accent icon={<Zap size={17} />} label="XP Today" value={state.dailyXp.toLocaleString()} />
-            <StatTile icon={<Target size={17} />} label="Quests Today" value={String(todayQuests)} />
-            <StatTile
-              icon={<Dumbbell size={17} />}
+          <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-white/[0.08] overflow-hidden">
+            <EvolutionStatCell accent icon={<Zap size={16} />} label="XP Today" value={state.dailyXp.toLocaleString()} />
+            <EvolutionStatCell icon={<Target size={16} />} label="Quests Today" value={String(todayQuests)} />
+            <EvolutionStatCell
+              icon={<Dumbbell size={16} />}
               label="Workouts Today"
               value={String((sessionsByDate.get(today) ?? []).length || state.workoutsCompletedToday)}
             />
-            <StatTile
-              icon={<Clock3 size={17} />}
+            <EvolutionStatCell
+              icon={<Clock3 size={16} />}
               label="Training Today"
               value={formatDuration((sessionsByDate.get(today) ?? []).reduce((s, x) => s + x.durationSeconds, 0))}
             />
@@ -222,7 +219,7 @@ export function Evolution() {
 
           <Suspense
             fallback={
-              <section className="sv-panel p-8 text-center text-xs font-mono text-ink-400">
+              <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-8 text-center text-xs font-mono text-ink-400">
                 Loading analytics charts…
               </section>
             }
@@ -248,10 +245,9 @@ export function Evolution() {
         </div>
       )}
 
-      {/* TAB B: Attributes */}
       {tab === 'attributes' && (
-        <section className="sv-panel p-5 sm:p-6 space-y-5">
-          <div>
+        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-white/[0.08]">
             <p className="eyebrow-label text-accent-sec-400">Attribute Register</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Tracked &amp; Unmeasured Attributes</h2>
             <p className="text-xs text-ink-400 mt-1">
@@ -259,7 +255,7 @@ export function Evolution() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-x divide-y divide-white/[0.08]">
             <AttrCard label="Strength" value={`${state.workoutSessions.length} sessions`} note="Verified training count" tracked />
             <AttrCard label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} note="Total timed training" tracked />
             <AttrCard
@@ -277,7 +273,6 @@ export function Evolution() {
         </section>
       )}
 
-      {/* TAB C: Deterministic Skill Tree */}
       {tab === 'skills' && (
         <SkillTreeGraph
           snapshot={snap}
@@ -287,7 +282,6 @@ export function Evolution() {
         />
       )}
 
-      {/* TAB D: Evolution Timeline */}
       {tab === 'timeline' && (
         <TimelinePanel
           today={today}
@@ -307,9 +301,33 @@ export function Evolution() {
   );
 }
 
+function EvolutionStatCell({
+  label,
+  value,
+  icon,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  accent?: boolean;
+}) {
+  return (
+    <div className={`p-4 sm:p-5 ${accent ? 'bg-accent-500/[0.08]' : ''}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow-label">{label}</span>
+        <span className="text-accent-400">{icon}</span>
+      </div>
+      <div className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-100 tabular-nums">
+        {value}
+      </div>
+    </div>
+  );
+}
+
 function AttrCard({ label, value, note, tracked }: { label: string; value: string; note: string; tracked: boolean }) {
   return (
-    <article className="sv-well p-4 space-y-1.5">
+    <article className="p-5 space-y-1.5">
       <span className="eyebrow-label block">{label}</span>
       <strong className={`block font-display text-lg font-bold tabular-nums ${tracked ? 'text-ink-100' : 'text-ink-500'}`}>
         {value}

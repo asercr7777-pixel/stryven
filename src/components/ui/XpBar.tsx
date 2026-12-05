@@ -24,10 +24,10 @@ export function XpBar({ xp, showNumbers = true, compact = false }: XpBarProps) {
         aria-valuenow={Math.round(prog.pct)}
         aria-valuemin={0}
         aria-valuemax={100}
-        className={`w-full ${compact ? 'h-2' : 'h-3'} bg-ink-950 rounded-full overflow-hidden border border-white/[0.08] relative`}
+        className={`w-full ${compact ? 'h-1.5' : 'h-2.5'} bg-ink-950 rounded-sm overflow-hidden border border-white/[0.1] relative`}
       >
         <div
-          className="h-full xp-bar-fill rounded-full transition-all duration-700 ease-out"
+          className="h-full xp-bar-fill rounded-sm transition-all duration-500 ease-out"
           style={{ width: `${prog.pct}%` }}
         />
       </div>

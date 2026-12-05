@@ -31,7 +31,6 @@ import { getDailyQuote } from '../lib/quotes';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { XpBar } from '../components/ui/XpBar';
-import { StatTile } from '../components/ui/StatTile';
 import { MetricRing } from '../components/ui/MetricRing';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { SegmentedTabs } from '../components/ui/SegmentedTabs';
@@ -83,7 +82,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
 
   const width = 760;
   const height = 220;
-  const padX = 42;
+  const padX = 44;
   const padTop = 18;
   const padBottom = 34;
   const plotW = width - padX * 2;
@@ -108,9 +107,9 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-        <span className="text-ink-400">Hover or select any bar node to inspect daily XP</span>
+        <span className="text-ink-400">Select or hover a point to inspect daily XP</span>
         {activePoint && (
-          <div className="sv-well px-3 py-1.5 flex items-center gap-2 text-ink-100 tabular-nums">
+          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-3 py-1.5 flex items-center gap-2 text-ink-100 tabular-nums">
             <span className="text-ink-400">{activePoint.label}:</span>
             <strong className="text-accent-400">+{activePoint.xp.toLocaleString()} XP</strong>
           </div>
@@ -149,7 +148,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
                   y={y + 4}
                   textAnchor="end"
                   fill="rgb(var(--ink-400))"
-                  fontSize="11"
+                  fontSize="12"
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {labelVal >= 1000 ? `${(labelVal / 1000).toFixed(1)}k` : labelVal}
@@ -182,7 +181,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
                     y={height - 10}
                     textAnchor="middle"
                     fill="rgb(var(--ink-400))"
-                    fontSize="11"
+                    fontSize="12"
                     fontFamily="JetBrains Mono, monospace"
                   >
                     {pt.label}
@@ -312,10 +311,12 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   }, [state.workoutSessions, state.history]);
 
   return (
-    <div className="space-y-6">
-      {/* Hunter Command Deck Hero */}
-      <section className="sv-panel p-5 sm:p-7">
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <div className="space-y-7">
+      {/* 1. Architectural Command Overview Stage */}
+      <section className="sv-monolith overflow-hidden" aria-label="Command Overview">
+        <div className="h-[2px] w-full bg-gradient-to-r from-accent-500/90 via-accent-sec-400/70 to-transparent" />
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-6 p-6 sm:p-8">
           <div className="xl:col-span-7 space-y-5">
             <div className="flex flex-wrap items-center gap-4">
               <UserAvatar
@@ -350,10 +351,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               </div>
             </div>
 
-            <p className="text-sm text-ink-300 leading-relaxed max-w-2xl">
-              Your Obsidian command deck tracks verified daily quests, structured training logs, and long-term consistency.
-            </p>
-
             <div className="flex flex-wrap gap-2.5">
               <button type="button" onClick={() => onNavigate('workout')} className="btn-primary">
                 <Dumbbell size={16} />
@@ -371,7 +368,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </div>
           </div>
 
-          <div className="xl:col-span-5 sv-well p-4 sm:p-5 space-y-4">
+          <div className="xl:col-span-5 xl:pl-7 xl:border-l xl:border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="eyebrow-label">Total Progression</span>
@@ -395,7 +392,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               tone="accent"
             />
 
-            <div className="pt-2 sv-divider">
+            <div className="pt-2 border-t border-white/[0.08]">
               <ProgressBar
                 value={state.dailyXp}
                 max={10000}
@@ -406,107 +403,71 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </div>
           </div>
         </div>
-      </section>
 
-      {/* 4 Primary KPI StatTiles */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Key metrics">
-        <StatTile
-          accent
-          icon={<Zap size={18} />}
-          label="Total XP"
-          value={state.xp.toLocaleString()}
-          detail={`Level ${state.level}`}
-        />
-        <StatTile
-          icon={<CheckCircle2 size={18} />}
-          label="Quests Completed"
-          value={String(totalQuestsRecorded)}
-          detail={`${completedToday}/${missions.length} confirmed today`}
-        />
-        <StatTile
-          icon={<Dumbbell size={18} />}
-          label="Training Sessions"
-          value={String(state.workoutSessions.length)}
-          detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
-        />
-        <StatTile
-          icon={<Flame size={18} />}
-          label="Current Streak"
-          value={`${state.streak} ${state.streak === 1 ? 'day' : 'days'}`}
-          detail={`Best: ${state.bestStreak}d · ${state.lastActiveDate === todayStrKey ? 'Active today' : 'Pending today'}${
-            state.streakShield > 0 ? ` · ${state.streakShield} shield${state.streakShield > 1 ? 's' : ''}` : ''
-          }`}
-        />
-      </section>
-
-      {/* Daily Hunter Principle */}
-      <section
-        aria-label="Daily Hunter quote"
-        className="sv-panel p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
-      >
-        <div className="flex items-start gap-3.5 min-w-0">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent-sec-500/30 bg-accent-sec-500/10 text-accent-sec-400">
-            <Quote size={18} />
-          </div>
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="eyebrow-label text-accent-sec-400">Daily Hunter Principle</span>
-              <span className="text-ink-600" aria-hidden="true">·</span>
-              <span className="font-mono text-xs text-ink-300">{dailyQuote.quote.pillar}</span>
-              <span className="text-ink-600" aria-hidden="true">·</span>
-              <span className="font-mono text-xs tabular-nums text-ink-400">
-                {String(dailyQuote.index + 1).padStart(2, '0')} / {String(dailyQuote.total).padStart(2, '0')}
-              </span>
-            </div>
-            <blockquote className="text-sm sm:text-base font-medium leading-relaxed text-ink-100">
-              &ldquo;{dailyQuote.quote.text}&rdquo;
-            </blockquote>
-            <p className="text-xs text-ink-400">— {dailyQuote.quote.author}</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setQuoteOffset((prev) => prev + 1)}
-          aria-label="Rotate daily Hunter quote"
-          className="btn-ghost shrink-0 text-xs whitespace-nowrap self-start md:self-center"
+        {/* Bottom 4-Cell Telemetry Bar */}
+        <div
+          className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/60"
+          aria-label="Key metrics"
         >
-          <RefreshCw size={14} />
-          <span>Next Principle</span>
-        </button>
+          <TelemetryCell
+            accent
+            icon={<Zap size={16} />}
+            label="Total XP"
+            value={state.xp.toLocaleString()}
+            detail={`Level ${state.level}`}
+          />
+          <TelemetryCell
+            icon={<CheckCircle2 size={16} />}
+            label="Quests Completed"
+            value={String(totalQuestsRecorded)}
+            detail={`${completedToday}/${missions.length} confirmed today`}
+          />
+          <TelemetryCell
+            icon={<Dumbbell size={16} />}
+            label="Training Sessions"
+            value={String(state.workoutSessions.length)}
+            detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
+          />
+          <TelemetryCell
+            icon={<Flame size={16} />}
+            label="Current Streak"
+            value={`${state.streak} ${state.streak === 1 ? 'day' : 'days'}`}
+            detail={`Best: ${state.bestStreak}d · ${state.lastActiveDate === todayStrKey ? 'Active today' : 'Pending today'}${
+              state.streakShield > 0 ? ` · ${state.streakShield} shield${state.streakShield > 1 ? 's' : ''}` : ''
+            }`}
+          />
+        </div>
       </section>
 
-      {/* Daily Quests & Training Chamber */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 sv-panel p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* 2. Primary Workspace: Mission Ledger (Left 7 Cols) + Training Readiness & Principle (Right 5 Cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-7 border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
             <div>
               <p className="eyebrow-label text-accent-400">
                 Daily Quests · Resets in <ResetCountdown />
               </p>
-              <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Today&apos;s Mission Board</h2>
+              <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Today&apos;s Mission Ledger</h2>
               <p className="text-xs text-ink-400 mt-0.5 tabular-nums">
                 {completedToday} of {missions.length} quests confirmed today
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <MetricRing percent={missionPct} size={64} strokeWidth={6} valueLabel={`${missionPct}%`} />
+              <MetricRing percent={missionPct} size={60} strokeWidth={5} valueLabel={`${missionPct}%`} />
               <button type="button" onClick={() => onNavigate('quests')} className="btn-ghost text-xs">
-                <span>Manage Quests</span>
+                <span>All Quests</span>
                 <ArrowUpRight size={14} />
               </button>
             </div>
           </div>
 
           {missions.length > 0 ? (
-            <div className="space-y-2">
-              {missions.slice(0, 5).map((mission) => (
+            <div className="divide-y divide-white/[0.08]">
+              {missions.slice(0, 6).map((mission) => (
                 <div
                   key={mission.id}
-                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition ${
-                    mission.done
-                      ? 'border-emerald-500/30 bg-emerald-500/10'
-                      : 'border-white/[0.1] bg-ink-950/60 hover:border-white/20'
+                  className={`flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors ${
+                    mission.done ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
                   }`}
                 >
                   <button
@@ -514,10 +475,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                     disabled={mission.done}
                     onClick={() => (mission.custom ? toggleCustomTask(mission.id) : toggleCoreTask(mission.id))}
                     aria-label={mission.done ? `${mission.label} completed` : `Complete ${mission.label}`}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition ${
                       mission.done
                         ? 'text-emerald-400 cursor-default'
-                        : 'text-ink-400 hover:bg-white/[0.05] hover:text-accent-400'
+                        : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
                     }`}
                   >
                     {mission.done ? <CheckCircle2 size={21} /> : <Circle size={21} />}
@@ -537,93 +498,127 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               ))}
             </div>
           ) : (
-            <EmptyState
-              icon={<Target size={20} />}
-              title="No active quests"
-              description="Create your first daily quest in Quests to begin tracking XP."
-              action={
-                <button type="button" onClick={() => onNavigate('quests')} className="btn-primary text-xs">
-                  Add Quests
-                </button>
-              }
-            />
+            <div className="p-6">
+              <EmptyState
+                icon={<Target size={20} />}
+                title="No active quests"
+                description="Create your first daily quest in Quests to begin tracking XP."
+                action={
+                  <button type="button" onClick={() => onNavigate('quests')} className="btn-primary text-xs">
+                    Add Quests
+                  </button>
+                }
+              />
+            </div>
           )}
         </section>
 
-        <section className="lg:col-span-5 sv-panel p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
+        <div className="lg:col-span-5 space-y-6">
+          {/* Integrated Training Chamber Readiness */}
+          <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+            <div className="p-5 sm:p-6 flex items-start justify-between gap-3 border-b border-white/[0.08]">
               <div>
-                <p className="eyebrow-label text-accent-sec-400">Training Overview</p>
+                <p className="eyebrow-label text-accent-sec-400">Physical Split</p>
                 <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Training Chamber</h2>
-                <p className="text-xs text-ink-400 mt-0.5">Structured 6-day split and live workout timer.</p>
+                <p className="text-xs text-ink-400 mt-0.5">6-day split with live session &amp; rest timers.</p>
               </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-sec-500/10 border border-accent-sec-500/30 text-accent-sec-400">
-                <Dumbbell size={18} />
-              </div>
+              <Dumbbell size={19} className="text-accent-sec-400 shrink-0 mt-1" />
             </div>
 
-            {lastSession ? (
-              <div className="sv-well p-4 flex items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/15 text-accent-400">
-                  <Clock3 size={18} />
+            <div className="px-5 sm:px-6 py-4 border-b border-white/[0.08]">
+              {lastSession ? (
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-500/15 text-accent-400">
+                    <Clock3 size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="eyebrow-label">Last Session</p>
+                    <p className="text-sm font-semibold text-ink-100 truncate mt-0.5">
+                      {lastSession.type.toUpperCase()} Training
+                    </p>
+                    <p className="text-xs text-ink-400 tabular-nums mt-0.5">
+                      {new Intl.DateTimeFormat(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      }).format(lastSession.completedAt)}{' '}
+                      · {formatDuration(lastSession.durationSeconds)}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="eyebrow-label">Last Recorded Session</p>
-                  <p className="text-sm font-semibold text-ink-100 truncate mt-0.5">
-                    {lastSession.type.toUpperCase()} Training
-                  </p>
-                  <p className="text-xs text-ink-400 tabular-nums mt-0.5">
-                    {new Intl.DateTimeFormat(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    }).format(lastSession.completedAt)}{' '}
-                    · {formatDuration(lastSession.durationSeconds)}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <EmptyState
-                icon={<Dumbbell size={20} />}
-                title="No training logged yet"
-                description="Start a workout timer in Training to log sets, reps, and duration."
-              />
-            )}
+              ) : (
+                <p className="text-xs text-ink-400 leading-relaxed">
+                  No workout recorded yet. Open Training to run your live session timer and log sets and reps.
+                </p>
+              )}
+            </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="sv-well p-3 text-center">
+            <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-b border-white/[0.08] bg-ink-950/45">
+              <div className="p-3.5 text-center">
                 <span className="eyebrow-label block">Sessions</span>
                 <strong className="mt-1 block font-display text-lg font-bold tabular-nums text-ink-100">
                   {state.workoutSessions.length}
                 </strong>
               </div>
-              <div className="sv-well p-3 text-center">
+              <div className="p-3.5 text-center">
                 <span className="eyebrow-label block">Duration</span>
                 <strong className="mt-1 block font-display text-lg font-bold tabular-nums text-ink-100">
                   {formatDuration(state.totalWorkoutSeconds)}
                 </strong>
               </div>
-              <div className="sv-well p-3 text-center">
+              <div className="p-3.5 text-center">
                 <span className="eyebrow-label block">Today</span>
                 <strong className="mt-1 block font-display text-sm font-bold text-ink-100">
                   {state.workoutsCompletedToday > 0 ? 'Logged' : 'Pending'}
                 </strong>
               </div>
             </div>
-          </div>
 
-          <button type="button" onClick={() => onNavigate('workout')} className="btn-primary w-full">
-            <Dumbbell size={16} />
-            <span>Open Training</span>
-            <ArrowUpRight size={15} />
-          </button>
-        </section>
+            <div className="p-4 sm:px-6">
+              <button type="button" onClick={() => onNavigate('workout')} className="btn-ghost w-full">
+                <Dumbbell size={16} />
+                <span>Open Training</span>
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          </section>
+
+          {/* Editorial Daily Hunter Principle (Clean Typographic Panel without Accent Border-Left Cliché) */}
+          <section
+            aria-label="Daily Hunter quote"
+            className="border border-white/[0.09] rounded-md bg-ink-950/60 p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-accent-sec-400 font-mono">
+                <Quote size={14} />
+                <span className="uppercase tracking-[0.14em]">{dailyQuote.quote.pillar}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuoteOffset((prev) => prev + 1)}
+                aria-label="Rotate daily Hunter quote"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-md text-xs text-ink-300 hover:bg-white/[0.05] hover:text-ink-100 transition"
+              >
+                <RefreshCw size={13} />
+                <span>Next</span>
+              </button>
+            </div>
+            <blockquote className="text-sm font-medium leading-relaxed text-ink-100">
+              &ldquo;{dailyQuote.quote.text}&rdquo;
+            </blockquote>
+            <div className="flex items-center justify-between text-xs text-ink-400 pt-1 border-t border-white/[0.06]">
+              <span>— {dailyQuote.quote.author}</span>
+              <span className="font-mono tabular-nums">
+                {String(dailyQuote.index + 1).padStart(2, '0')} / {String(dailyQuote.total).padStart(2, '0')}
+              </span>
+            </div>
+          </section>
+        </div>
       </div>
 
-      {/* Zero-Dependency SVG Weekly Development Graph */}
-      <section className="sv-panel p-5 sm:p-6 space-y-4">
+      {/* 3. Full-Width SVG Weekly Development Graph */}
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="eyebrow-label text-accent-400">Progress Trajectory</p>
@@ -655,39 +650,39 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         )}
       </section>
 
-      {/* Attributes, Active Challenges & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-4 sv-panel p-5 sm:p-6 space-y-4">
+      {/* 4. Unified 3-Column Hairline Telemetry Directory (Attributes | Trials | Activity) */}
+      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
+        <section className="p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="eyebrow-label text-accent-sec-400">Attribute Summary</p>
               <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Tracked Metrics</h2>
             </div>
-            <button type="button" onClick={() => onNavigate('evolution')} className="btn-ghost !min-h-[38px] px-3 text-xs">
+            <button type="button" onClick={() => onNavigate('evolution')} className="btn-ghost px-3 text-xs">
               Details
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <AttrTile label="Strength" value={`${state.workoutSessions.length} sessions`} />
-            <AttrTile label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} />
-            <AttrTile label="Discipline" value={disciplineAverage === null ? 'Not tracked' : `${disciplineAverage}%`} />
-            <AttrTile label="Consistency" value={`${state.streak}d streak`} />
-            <AttrTile label="Mobility" value="Not tracked" />
-            <AttrTile label="Focus" value="Not tracked" />
+          <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md bg-ink-950/50">
+            <AttrCell label="Strength" value={`${state.workoutSessions.length} sessions`} />
+            <AttrCell label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} />
+            <AttrCell label="Discipline" value={disciplineAverage === null ? 'Not tracked' : `${disciplineAverage}%`} />
+            <AttrCell label="Consistency" value={`${state.streak}d streak`} />
+            <AttrCell label="Mobility" value="Not tracked" />
+            <AttrCell label="Focus" value="Not tracked" />
           </div>
         </section>
 
-        <section className="lg:col-span-4 sv-panel p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-3">
+        <section className="p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="eyebrow-label text-gold-400">Active Challenges</p>
-                <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Trials &amp; Milestones</h2>
+                <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Trials &amp; Boss</h2>
               </div>
               <Trophy size={18} className="text-gold-400 shrink-0" />
             </div>
 
-            <div className="sv-well p-3.5 space-y-2">
+            <div className="border-y border-white/[0.08] py-3 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-ink-100">{nextBossChallenge.title}</span>
                 <span className="font-mono text-gold-400 tabular-nums">{nextBossEval.pct}%</span>
@@ -696,14 +691,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               <ProgressBar value={nextBossEval.pct} compact tone="gold" />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="divide-y divide-white/[0.08]">
               {activeChallenges.slice(0, 2).map((ch) => {
                 const done = Boolean(state.dailyChallengeCompleted[ch.id]);
                 const met = ch.check(state);
                 return (
                   <div
                     key={ch.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.1] bg-ink-950/60 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
                   >
                     <span className="truncate text-ink-200">{ch.label}</span>
                     <span className={`font-mono shrink-0 ${done ? 'text-emerald-400' : met ? 'text-gold-400' : 'text-ink-400'}`}>
@@ -721,20 +716,20 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           </button>
         </section>
 
-        <section className="lg:col-span-4 sv-panel p-5 sm:p-6 space-y-3">
+        <section className="p-5 sm:p-6 space-y-4">
           <div>
             <p className="eyebrow-label text-ink-400">Recent Activity</p>
             <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Latest Logs</h2>
           </div>
 
           {recentActivity.length > 0 ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
               {recentActivity.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center gap-3 rounded-xl border border-white/[0.1] bg-ink-950/60 px-3 py-2.5"
+                  className="flex items-center gap-3 py-2.5"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.05] text-accent-sec-400">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-accent-sec-400">
                     {item.kind === 'training' ? <Dumbbell size={15} /> : <CheckCircle2 size={15} />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -748,15 +743,15 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <EmptyState
               icon={<Clock3 size={18} />}
               title="No recent activity"
-              description="Saved quests and workouts appear here in chronological order."
+              description="Saved quests and workouts appear here chronologically."
             />
           )}
         </section>
       </div>
 
-      {/* Personal Development Summary Bar */}
-      <footer className="sv-panel px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-300">
-        <span className="eyebrow-label text-accent-400">Daily Summary</span>
+      {/* Bottom Summary Rail */}
+      <footer className="border-t border-white/[0.08] pt-3.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-400">
+        <span className="eyebrow-label text-accent-400">Daily Status</span>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 tabular-nums">
           <span>
             <strong className="text-ink-100">{completedToday}/{missions.length}</strong> Quests
@@ -775,10 +770,37 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   );
 }
 
-function AttrTile({ label, value }: { label: string; value: string }) {
+function TelemetryCell({
+  label,
+  value,
+  detail,
+  icon,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon: React.ReactNode;
+  accent?: boolean;
+}) {
+  return (
+    <div className={`px-4 py-4 sm:px-6 ${accent ? 'bg-accent-500/[0.07]' : ''}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow-label">{label}</span>
+        <span className="text-accent-400">{icon}</span>
+      </div>
+      <div className="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-ink-100 tabular-nums">
+        {value}
+      </div>
+      <p className="mt-1 text-xs text-ink-400 truncate">{detail}</p>
+    </div>
+  );
+}
+
+function AttrCell({ label, value }: { label: string; value: string }) {
   const untracked = value === 'Not tracked';
   return (
-    <div className="sv-well p-3">
+    <div className="p-3">
       <span className="eyebrow-label block">{label}</span>
       <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-500' : 'text-ink-100'}`}>
         {value}

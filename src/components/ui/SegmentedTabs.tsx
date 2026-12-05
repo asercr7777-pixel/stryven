@@ -41,7 +41,7 @@ export function SegmentedTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.1] bg-ink-950/75 p-1 ${className}`}
+      className={`inline-flex flex-wrap items-center border-b border-white/[0.1] gap-1 ${className}`}
     >
       {items.map((item, idx) => {
         const active = item.id === value;
@@ -57,12 +57,15 @@ export function SegmentedTabs<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition min-h-[40px] ${
+            className={`relative inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold tracking-wide transition-colors min-h-[44px] whitespace-nowrap shrink-0 ${
               active
-                ? 'bg-accent-500/20 text-ink-100 border border-accent-400/40 shadow-sm'
-                : 'text-ink-300 border border-transparent hover:text-ink-100 hover:bg-white/[0.04]'
+                ? 'text-ink-100 bg-white/[0.04]'
+                : 'text-ink-400 hover:text-ink-100 hover:bg-white/[0.025]'
             }`}
           >
+            {active && (
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-accent-400" />
+            )}
             {item.icon}
             <span>{item.label}</span>
             {item.badge !== undefined && (

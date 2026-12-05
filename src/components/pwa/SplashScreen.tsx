@@ -39,19 +39,16 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
         style={{ background: 'var(--theme-background-overlay)' }}
       />
       <div className="relative mb-6">
-        <div
-          className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-accent-400/35 bg-elevated1 shadow-2xl"
-          style={{ boxShadow: '0 0 40px rgb(var(--accent-500) / 0.24)' }}
-        >
-          <Shield size={36} className="text-accent-400" />
+        <div className="relative flex h-16 w-16 items-center justify-center rounded-lg border border-accent-400/35 bg-elevated1 shadow-2xl">
+          <Shield size={30} className="text-accent-400" />
         </div>
       </div>
       <h1 className="font-display mb-1.5 text-2xl font-bold tracking-[0.22em] text-ink-100">STRYVEN</h1>
       <p className="mb-8 font-mono text-xs font-semibold uppercase tracking-[0.22em] text-accent-sec-400">
         PERSONAL OPERATING SYSTEM
       </p>
-      <div className="h-1.5 w-48 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full xp-bar-fill" style={{ width: `${progress}%` }} />
+      <div className="h-1 w-48 overflow-hidden rounded-sm bg-white/10">
+        <div className="h-full rounded-sm xp-bar-fill" style={{ width: `${progress}%` }} />
       </div>
       <p className="mt-3 font-mono text-xs tracking-wider text-ink-400">Synchronizing system core…</p>
     </div>

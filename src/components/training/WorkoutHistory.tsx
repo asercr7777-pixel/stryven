@@ -27,9 +27,9 @@ export function WorkoutHistory({
   onToggleExpand,
 }: WorkoutHistoryProps) {
   return (
-    <section className="sv-panel p-5 sm:p-6 space-y-4">
-      <div className="flex items-center gap-2.5">
-        <History size={18} className="text-accent-400" />
+    <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+      <div className="p-5 sm:p-6 flex items-center gap-3 border-b border-white/[0.08]">
+        <History size={18} className="text-accent-400 shrink-0" />
         <div>
           <h2 className="font-display text-lg font-bold text-ink-100">Workout History</h2>
           <p className="text-xs text-ink-400">
@@ -39,20 +39,22 @@ export function WorkoutHistory({
       </div>
 
       {history.length === 0 ? (
-        <EmptyState
-          icon={<History size={20} />}
-          title="No completed sessions yet"
-          description="Start the workout timer above and finish a session to record your first log."
-        />
+        <div className="p-6">
+          <EmptyState
+            icon={<History size={20} />}
+            title="No completed sessions yet"
+            description="Start the workout timer above and finish a session to record your first log."
+          />
+        </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="divide-y divide-white/[0.08]">
           {history.slice(0, 8).map((entry) => {
             const hasDetails = Array.isArray(entry.exerciseResults) && entry.exerciseResults.length > 0;
             const expanded = expandedHistoryId === entry.id;
             return (
-              <div key={entry.id} className="sv-well p-3.5">
+              <div key={entry.id} className="px-5 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/10 text-accent-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-500/10 text-accent-400">
                     <Clock size={16} />
                   </div>
                   <div className="flex-1 min-w-[140px]">
@@ -71,7 +73,7 @@ export function WorkoutHistory({
                   {hasDetails && (
                     <button
                       type="button"
-                      className="btn-ghost !min-h-[40px] px-3 text-xs"
+                      className="btn-ghost px-3 text-xs"
                       aria-expanded={expanded}
                       aria-label={expanded ? `Hide details for ${entry.dayName}` : `Show details for ${entry.dayName}`}
                       onClick={() => onToggleExpand(entry.id)}
@@ -83,11 +85,11 @@ export function WorkoutHistory({
                 </div>
 
                 {expanded && hasDetails && (
-                  <div className="mt-3 pt-3 sv-divider space-y-1.5">
+                  <div className="mt-3 pt-3 border-t border-white/[0.08] divide-y divide-white/[0.06]">
                     {entry.exerciseResults!.map((ex) => (
                       <div
                         key={ex.id}
-                        className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-300 px-2.5 py-1.5 rounded-lg bg-ink-950/60"
+                        className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-300 py-2"
                       >
                         <span className="font-medium text-ink-100">
                           {ex.done ? '✓ ' : ''}

@@ -1,3 +1,5 @@
+import { sanitizeCssHexColor } from '../../lib/progression';
+
 const AVATARS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲', '💀', '🤴', '🥷', '🧙'];
 const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
 const BANNER_COLORS = ['#1e1b4b', '#0c4a6e', '#14532d', '#4c1d95', '#0f172a', '#7f1d1d', '#78350f', '#831843'];
@@ -31,23 +33,51 @@ export function PersonalizationPanel({
   onSelectNameColor,
   onSelectBannerColor,
 }: PersonalizationPanelProps) {
-  return (
-    <section className="sv-panel p-5 sm:p-6 space-y-6">
-      <div>
-        <h2 className="font-display text-lg font-bold text-ink-100">Hunter Personalization</h2>
-        <p className="text-xs text-ink-400 mt-0.5">Customize your Hunter codename, emblem, and profile accent colors.</p>
-      </div>
+  const safeBanner = sanitizeCssHexColor(bannerColor, '#1e1b4b');
+  const safeName = nameColor ? sanitizeCssHexColor(nameColor, '') || undefined : undefined;
 
-      <div className="space-y-2">
-        <label htmlFor="hunter-codename" className="eyebrow-label text-ink-300 block">
+  return (
+    <div className="divide-y divide-white/[0.08]">
+      {/* Live Identity Preview Strip */}
+      <section className="p-6 sm:p-7 space-y-4">
+        <div>
+          <span className="eyebrow-label text-accent-sec-400">Personalization</span>
+          <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Hunter Identity</h2>
+          <p className="text-xs text-ink-400 mt-0.5">
+            Changes sync directly to your Hunter Profile, Command Deck, and Leaderboard row.
+          </p>
+        </div>
+
+        <div
+          className="rounded-md border border-white/[0.1] p-4 flex items-center gap-4"
+          style={{
+            background: `linear-gradient(120deg, ${safeBanner}99, rgb(var(--bg-canvas)))`,
+          }}
+        >
+          <div className="flex h-12 w-12 items-center justify-center rounded-md border border-white/20 bg-ink-950/75 text-2xl shrink-0">
+            {avatar.startsWith('http') || avatar.startsWith('data:') ? '🛡️' : avatar || '🐺'}
+          </div>
+          <div className="min-w-0">
+            <span className="eyebrow-label block">Live Identity Preview</span>
+            <strong className="font-display text-lg font-bold truncate block" style={{ color: safeName }}>
+              {codenameDraft.trim() || username || 'Hunter'}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      {/* Codename Field */}
+      <section className="p-6 sm:p-7 space-y-2.5">
+        <label htmlFor="hunter-codename" className="font-display text-base font-bold text-ink-100 block">
           Hunter Codename
         </label>
+        <p className="text-xs text-ink-400">3 to 20 characters displayed across your workspace and public standings.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             onCommitCodename();
           }}
-          className="flex flex-wrap items-center gap-2.5 max-w-md"
+          className="flex flex-wrap items-center gap-2.5 max-w-md pt-1"
         >
           <input
             id="hunter-codename"
@@ -72,10 +102,14 @@ export function PersonalizationPanel({
           </button>
         </form>
         {codenameError && <p className="text-xs text-danger-400">{codenameError}</p>}
-      </div>
+      </section>
 
-      <div className="space-y-2.5">
-        <span className="eyebrow-label block text-ink-300">Avatar Emblem</span>
+      {/* Avatar Emblem Grid */}
+      <section className="p-6 sm:p-7 space-y-3">
+        <div>
+          <h3 className="font-display text-base font-bold text-ink-100">Avatar Emblem</h3>
+          <p className="text-xs text-ink-400 mt-0.5">Select your default emblem symbol (custom portraits can be uploaded in Hunter Profile).</p>
+        </div>
         <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 max-w-2xl">
           {AVATARS.map((item) => (
             <button
@@ -83,22 +117,23 @@ export function PersonalizationPanel({
               type="button"
               aria-label={`Avatar ${item}`}
               onClick={() => onSelectAvatar(item)}
-              className={`flex h-11 items-center justify-center rounded-xl text-xl transition ${
+              className={`flex h-11 items-center justify-center rounded-md text-xl transition ${
                 avatar === item
                   ? 'border-2 border-accent-sec-400 bg-accent-500/20'
-                  : 'border border-white/[0.1] bg-ink-950/70 hover:border-white/30'
+                  : 'border border-white/[0.1] bg-ink-950/60 hover:border-white/30'
               }`}
             >
               {item}
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="space-y-2.5">
-          <span className="eyebrow-label block text-ink-300">Name Highlight Color</span>
-          <div className="flex flex-wrap gap-2.5">
+      {/* Highlight & Banner Presets */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+        <div className="p-6 sm:p-7 space-y-3">
+          <h3 className="font-display text-sm font-bold text-ink-100">Name Highlight Color</h3>
+          <div className="flex flex-wrap gap-2">
             {NAME_COLORS.map((color) => (
               <button
                 key={color}
@@ -106,15 +141,15 @@ export function PersonalizationPanel({
                 aria-label={`Name color ${color}`}
                 onClick={() => onSelectNameColor(color)}
                 style={{ background: color }}
-                className={`h-9 w-9 rounded-lg border-2 transition ${nameColor === color ? 'scale-110 border-white' : 'border-transparent'}`}
+                className={`h-11 w-11 rounded-md border-2 transition ${nameColor === color ? 'scale-105 border-white' : 'border-transparent hover:scale-105'}`}
               />
             ))}
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          <span className="eyebrow-label block text-ink-300">Banner Accent Color</span>
-          <div className="flex flex-wrap gap-2.5">
+        <div className="p-6 sm:p-7 space-y-3">
+          <h3 className="font-display text-sm font-bold text-ink-100">Profile Banner Accent</h3>
+          <div className="flex flex-wrap gap-2">
             {BANNER_COLORS.map((color) => (
               <button
                 key={color}
@@ -122,12 +157,12 @@ export function PersonalizationPanel({
                 aria-label={`Banner color ${color}`}
                 onClick={() => onSelectBannerColor(color)}
                 style={{ background: color }}
-                className={`h-9 w-9 rounded-lg border-2 transition ${bannerColor === color ? 'scale-110 border-white' : 'border-transparent'}`}
+                className={`h-11 w-11 rounded-md border-2 transition ${bannerColor === color ? 'scale-105 border-white' : 'border-transparent hover:scale-105'}`}
               />
             ))}
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

@@ -28,14 +28,14 @@ export function ExerciseRow({
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition ${
-        exercise.done ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-white/[0.1] bg-ink-950/60'
+      className={`flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3 transition-colors ${
+        exercise.done ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
       }`}
     >
       <button
         type="button"
         onClick={() => onToggle(exercise.id)}
-        className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition ${
+        className={`h-11 w-11 shrink-0 rounded-md border flex items-center justify-center transition ${
           exercise.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-white/20 text-ink-300 hover:border-accent-400'
         }`}
         aria-label={exercise.done ? `Mark ${exercise.name} incomplete` : `Mark ${exercise.name} complete`}
@@ -48,7 +48,7 @@ export function ExerciseRow({
           <img
             src={safeImg}
             alt=""
-            className="w-12 h-12 rounded-lg object-cover border border-white/[0.1] shrink-0"
+            className="w-12 h-12 rounded-md object-cover border border-white/[0.1] shrink-0"
           />
         )}
         <div className="min-w-0 flex-1">
@@ -85,7 +85,7 @@ export function ExerciseRow({
         </button>
         <button
           type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-400 hover:bg-white/[0.05] hover:text-ink-100 transition"
+          className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
           aria-label={`Edit ${exercise.name}`}
           onClick={() => onEdit(exercise)}
           disabled={running}
@@ -94,7 +94,7 @@ export function ExerciseRow({
         </button>
         <button
           type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-400 hover:bg-danger-500/15 hover:text-danger-400 transition"
+          className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-danger-500/15 hover:text-danger-400 transition"
           aria-label={`Delete ${exercise.name}`}
           onClick={() => onDelete(exercise.id)}
           disabled={running}

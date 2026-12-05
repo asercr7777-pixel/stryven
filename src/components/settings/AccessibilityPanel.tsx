@@ -8,29 +8,35 @@ interface AccessibilityPanelProps {
 
 export function AccessibilityPanel({ accessibility, onUpdate }: AccessibilityPanelProps) {
   return (
-    <section className="sv-panel p-5 sm:p-6 space-y-4">
-      <div>
-        <h2 className="font-display text-lg font-bold text-ink-100">Accessibility Controls</h2>
-        <p className="text-xs text-ink-400 mt-0.5">Adjust motion, contrast, and spacing density immediately across STRYVEN.</p>
-      </div>
-      <ToggleRow
-        label="Reduced Motion"
-        description="Minimizes animations and transitions across all pages."
-        enabled={accessibility.reducedMotion}
-        onToggle={() => onUpdate({ reducedMotion: !accessibility.reducedMotion })}
-      />
-      <ToggleRow
-        label="High Contrast Mode"
-        description="Boosts card borders and foreground text contrast for maximum legibility."
-        enabled={accessibility.highContrast}
-        onToggle={() => onUpdate({ highContrast: !accessibility.highContrast })}
-      />
-      <ToggleRow
-        label="Compact Density"
-        description="Reduces card padding to display more information per screen."
-        enabled={accessibility.compactDensity}
-        onToggle={() => onUpdate({ compactDensity: !accessibility.compactDensity })}
-      />
-    </section>
+    <div className="divide-y divide-white/[0.08]">
+      <section className="p-6 sm:p-7 space-y-2">
+        <span className="eyebrow-label text-accent-400">Accessibility</span>
+        <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Motion, Contrast &amp; Density</h2>
+        <p className="text-xs text-ink-400 leading-relaxed max-w-2xl">
+          Apply ergonomic display adjustments immediately across all STRYVEN modules and persist them to your profile.
+        </p>
+      </section>
+
+      <section className="px-6 sm:px-7 py-2 divide-y divide-white/[0.08]">
+        <ToggleRow
+          label="Reduced Motion"
+          description="Disables celebration confetti bursts and minimizes interface transition animations."
+          enabled={accessibility.reducedMotion}
+          onToggle={() => onUpdate({ reducedMotion: !accessibility.reducedMotion })}
+        />
+        <ToggleRow
+          label="High Contrast Mode"
+          description="Strengthens hairline borders and foreground text contrast across surfaces."
+          enabled={accessibility.highContrast}
+          onToggle={() => onUpdate({ highContrast: !accessibility.highContrast })}
+        />
+        <ToggleRow
+          label="Compact Density"
+          description="Tightens surface spacing and row heights to show more data per viewport."
+          enabled={accessibility.compactDensity}
+          onToggle={() => onUpdate({ compactDensity: !accessibility.compactDensity })}
+        />
+      </section>
+    </div>
   );
 }

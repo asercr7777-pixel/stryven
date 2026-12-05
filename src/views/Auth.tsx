@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { cleanSupabaseUrl } from '../lib/progression';
+import heroHunterImg from '../assets/images/stryven_hero_hunter.webp';
 import { toast } from '../components/ui/Toast';
 import { Dialog } from '../components/ui/Dialog';
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -13,7 +15,6 @@ import {
   Lock,
   Mail,
   Shield,
-  Sparkles,
   User as UserIcon,
   WifiOff,
 } from 'lucide-react';
@@ -193,280 +194,319 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   };
 
   return (
-    <div className="relative z-10 flex min-h-[100dvh] items-center justify-center p-4 sm:p-6 lg:p-10 bg-canvas text-ink-100">
-      <div className="w-full max-w-5xl space-y-5">
-        {onBackToLanding && (
-          <div>
+    <div className="relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
+      {/* Left Column: Full-Viewport Atmospheric Obsidian Monolith */}
+      <aside className="lg:col-span-6 relative min-h-[260px] lg:min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-r border-white/[0.1] overflow-hidden">
+        <img
+          src={heroHunterImg}
+          alt=""
+          aria-hidden="true"
+          width={1200}
+          height={670}
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/75 to-ink-950/60"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <div className="inline-flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md border border-white/[0.18] bg-elevated2 text-accent-400">
+              <Shield size={18} />
+            </span>
+            <span className="font-display text-lg font-bold tracking-[0.18em] text-ink-100">STRYVEN</span>
+          </div>
+
+          {onBackToLanding && (
             <button
               type="button"
               onClick={onBackToLanding}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-semibold text-ink-300 hover:bg-white/5 hover:text-ink-100 transition"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-md text-xs font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-ink-100 transition"
             >
               <ArrowLeft size={15} />
-              <span>Back to Overview</span>
+              <span>Overview</span>
+            </button>
+          )}
+        </div>
+
+        <div className="relative z-10 space-y-6 my-auto py-8 max-w-lg">
+          <span className="eyebrow-label text-accent-sec-400 block">Obsidian Access Gateway</span>
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-ink-100 leading-[1.06]">
+            Enter the command system for daily discipline.
+          </h1>
+          <p className="text-sm sm:text-base text-ink-300 leading-relaxed">
+            Sync your six-day workout split, verify calendar streaks, and progress across all twenty Hunter Ranks from any device.
+          </p>
+
+          <ul className="space-y-3 text-xs sm:text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+              <span>All 8 workspace modules unlocked immediately upon sign-in</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+              <span>Server-verified daily XP caps and calendar streak continuity</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+              <span>Instant privacy controls to show or hide leaderboard visibility</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="relative z-10 pt-4 border-t border-white/[0.1] flex items-center justify-between text-xs font-mono text-ink-400">
+          <span>E-Rank</span>
+          <span className="h-[1px] flex-1 mx-4 bg-white/[0.15]" aria-hidden="true" />
+          <span className="text-gold-400">System Overlord</span>
+        </div>
+      </aside>
+
+      {/* Right Column: Clean Unboxed Authentication Console */}
+      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-16">
+        <div className="w-full max-w-md space-y-6">
+          <div className="space-y-1.5">
+            <span className="eyebrow-label text-accent-400">
+              {mode === 'login' ? 'Operator Sign In' : 'New Hunter Registration'}
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-100">
+              {mode === 'login' ? 'Access your account' : 'Create your hunter account'}
+            </h2>
+          </div>
+
+          {!cloudReady && (
+            <div className="flex items-start gap-2.5 rounded-md border border-gold-500/35 bg-gold-500/10 px-3.5 py-2.5 text-xs text-gold-400">
+              <WifiOff size={15} className="mt-0.5 shrink-0" />
+              <span>Offline Local Mode active — progress saves locally in this browser.</span>
+            </div>
+          )}
+
+          {/* Crisp Architectural Mode Tabs */}
+          <div className="grid grid-cols-2 border-b border-white/[0.12]" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              onClick={() => {
+                setMode('login');
+                setFormError(null);
+              }}
+              className={`min-h-[46px] text-xs font-bold tracking-[0.14em] uppercase border-b-2 transition ${
+                mode === 'login'
+                  ? 'border-accent-400 text-ink-100'
+                  : 'border-transparent text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'signup'}
+              onClick={() => {
+                setMode('signup');
+                setFormError(null);
+              }}
+              className={`min-h-[46px] text-xs font-bold tracking-[0.14em] uppercase border-b-2 transition ${
+                mode === 'signup'
+                  ? 'border-accent-400 text-ink-100'
+                  : 'border-transparent text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              Create Account
             </button>
           </div>
-        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left Column: Obsidian Brief */}
-          <aside className="lg:col-span-5 sv-panel p-6 sm:p-8 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-accent-400/40 bg-accent-500/15">
-                <Shield className="text-accent-400" size={24} />
-              </div>
-              <div>
-                <span className="eyebrow-label text-accent-sec-400">Obsidian Gateway</span>
-                <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-[0.08em] text-ink-100">
-                  STRYVEN
-                </h1>
-                <p className="mt-2 text-sm text-ink-300 leading-relaxed">
-                  Enter your personal operating system for daily quests, six-day training, verified streaks, and global rank progression.
-                </p>
-              </div>
-            </div>
-
-            <ul className="space-y-2.5 text-xs text-ink-300 pt-4 sv-divider">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 size={15} className="text-emerald-400 shrink-0 mt-0.5" />
-                <span>All 8 modules included: Dashboard, Quests, Training, Evolution, Challenges, Profile, Leaderboard, Settings</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 size={15} className="text-emerald-400 shrink-0 mt-0.5" />
-                <span>Progress binds securely to your account across devices</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 size={15} className="text-emerald-400 shrink-0 mt-0.5" />
-                <span>Privacy toggle hides or shows your ranking row at any time</span>
-              </li>
-            </ul>
-          </aside>
-
-          {/* Right Column: Auth Card */}
-          <div className="lg:col-span-7 sv-panel p-5 sm:p-8">
-            {!cloudReady && (
-              <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-gold-500/35 bg-gold-500/10 px-3.5 py-2.5 text-xs text-gold-400">
-                <WifiOff size={15} className="mt-0.5 shrink-0" />
-                <span>Offline Local Mode active — progress saves locally in this browser.</span>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {formError && (
+              <div role="alert" className="rounded-md border border-danger-500/40 bg-danger-500/10 px-3.5 py-2.5 text-xs text-danger-400">
+                {formError}
               </div>
             )}
 
-            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-ink-950/90 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setFormError(null);
-                }}
-                className={`min-h-[44px] rounded-lg text-xs font-bold tracking-wider uppercase transition ${
-                  mode === 'login' ? 'btn-primary !min-h-[40px]' : 'text-ink-400 hover:text-ink-100'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signup');
-                  setFormError(null);
-                }}
-                className={`min-h-[44px] rounded-lg text-xs font-bold tracking-wider uppercase transition ${
-                  mode === 'signup' ? 'btn-primary !min-h-[40px]' : 'text-ink-400 hover:text-ink-100'
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {formError && (
-                <div role="alert" className="rounded-xl border border-danger-500/40 bg-danger-500/10 px-3.5 py-2.5 text-xs text-danger-400">
-                  {formError}
-                </div>
-              )}
-
-              {mode === 'signup' && (
-                <div>
-                  <label htmlFor="auth-username" className="eyebrow-label text-ink-300">
-                    Hunter Codename
-                  </label>
-                  <div className="relative mt-1.5">
-                    <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-                    <input
-                      id="auth-username"
-                      className="input pl-10"
-                      placeholder="ShadowHunter"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      maxLength={20}
-                      autoComplete="username"
-                    />
-                  </div>
-                  {username.length > 0 && username.trim().length < 3 && (
-                    <p className="mt-1 text-xs text-danger-400">Codename must be at least 3 characters</p>
-                  )}
-                </div>
-              )}
-
+            {mode === 'signup' && (
               <div>
-                <label htmlFor="auth-email" className="eyebrow-label text-ink-300">
-                  Email
+                <label htmlFor="auth-username" className="eyebrow-label text-ink-300">
+                  Hunter Codename
                 </label>
                 <div className="relative mt-1.5">
-                  <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                  <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                   <input
-                    id="auth-email"
-                    type="email"
-                    className={`input pl-10 ${!emailValid ? '!border-danger-500/70' : ''}`}
-                    placeholder="hunter@system.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setFormError(null);
-                    }}
-                    autoComplete="email"
+                    id="auth-username"
+                    className="input pl-10"
+                    placeholder="ShadowHunter"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    maxLength={20}
+                    autoComplete="username"
                   />
                 </div>
-                {!emailValid && <p className="mt-1 text-xs text-danger-400">Invalid email address</p>}
+                {username.length > 0 && username.trim().length < 3 && (
+                  <p className="mt-1 text-xs text-danger-400">Codename must be at least 3 characters</p>
+                )}
               </div>
+            )}
 
+            <div>
+              <label htmlFor="auth-email" className="eyebrow-label text-ink-300">
+                Email
+              </label>
+              <div className="relative mt-1.5">
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                <input
+                  id="auth-email"
+                  type="email"
+                  className={`input pl-10 ${!emailValid ? '!border-danger-500/70' : ''}`}
+                  placeholder="hunter@system.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setFormError(null);
+                  }}
+                  autoComplete="email"
+                />
+              </div>
+              {!emailValid && <p className="mt-1 text-xs text-danger-400">Invalid email address</p>}
+            </div>
+
+            <div>
+              <label htmlFor="auth-password" className="eyebrow-label text-ink-300">
+                Password
+              </label>
+              <div className="relative mt-1.5">
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                <input
+                  id="auth-password"
+                  type={showPw ? 'text' : 'password'}
+                  className={`input pl-10 pr-11 ${!passwordValid ? '!border-danger-500/70' : ''}`}
+                  placeholder={mode === 'signup' ? 'Minimum 8 characters' : '••••••••'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setFormError(null);
+                  }}
+                  minLength={minPasswordLength}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                />
+                <button
+                  type="button"
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPw(!showPw)}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:text-ink-100"
+                >
+                  {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {mode === 'signup' && password.length > 0 && password.length < 8 && (
+                <p className="mt-1 text-xs text-danger-400">Password must be at least 8 characters</p>
+              )}
+              {mode === 'signup' && password.length > 0 && (
+                <div className="mt-2">
+                  <div className="flex gap-1">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <div
+                        key={i}
+                        className="h-1 flex-1 rounded-sm transition-all"
+                        style={{ background: i < strength.score ? strength.color : 'rgba(255,255,255,0.08)' }}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-1 text-xs" style={{ color: strength.color }}>
+                    {strength.label}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {mode === 'signup' && (
               <div>
-                <label htmlFor="auth-password" className="eyebrow-label text-ink-300">
-                  Password
+                <label htmlFor="auth-confirm-password" className="eyebrow-label text-ink-300">
+                  Confirm Password
                 </label>
                 <div className="relative mt-1.5">
                   <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                   <input
-                    id="auth-password"
+                    id="auth-confirm-password"
                     type={showPw ? 'text' : 'password'}
-                    className={`input pl-10 pr-11 ${!passwordValid ? '!border-danger-500/70' : ''}`}
-                    placeholder={mode === 'signup' ? 'Minimum 8 characters' : '••••••••'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setFormError(null);
-                    }}
-                    minLength={minPasswordLength}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    className={`input pl-10 ${!passwordsMatch ? '!border-danger-500/70' : ''}`}
+                    placeholder="Repeat password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
                   />
-                  <button
-                    type="button"
-                    aria-label={showPw ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPw(!showPw)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-lg text-ink-400 hover:text-ink-100"
-                  >
-                    {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
                 </div>
-                {mode === 'signup' && password.length > 0 && password.length < 8 && (
-                  <p className="mt-1 text-xs text-danger-400">Password must be at least 8 characters</p>
-                )}
-                {mode === 'signup' && password.length > 0 && (
-                  <div className="mt-2">
-                    <div className="flex gap-1">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <div
-                          key={i}
-                          className="h-1 flex-1 rounded-full transition-all"
-                          style={{ background: i < strength.score ? strength.color : 'rgba(255,255,255,0.08)' }}
-                        />
-                      ))}
-                    </div>
-                    <p className="mt-1 text-xs" style={{ color: strength.color }}>
-                      {strength.label}
-                    </p>
-                  </div>
-                )}
+                {!passwordsMatch && <p className="mt-1 text-xs text-danger-400">Passwords do not match</p>}
               </div>
-
-              {mode === 'signup' && (
-                <div>
-                  <label htmlFor="auth-confirm-password" className="eyebrow-label text-ink-300">
-                    Confirm Password
-                  </label>
-                  <div className="relative mt-1.5">
-                    <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-                    <input
-                      id="auth-confirm-password"
-                      type={showPw ? 'text' : 'password'}
-                      className={`input pl-10 ${!passwordsMatch ? '!border-danger-500/70' : ''}`}
-                      placeholder="Repeat password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      autoComplete="new-password"
-                    />
-                  </div>
-                  {!passwordsMatch && <p className="mt-1 text-xs text-danger-400">Passwords do not match</p>}
-                </div>
-              )}
-
-              {mode === 'login' && (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 min-h-[44px]">
-                    <input
-                      type="checkbox"
-                      checked={remember}
-                      onChange={(e) => setRemember(e.target.checked)}
-                      className="h-4 w-4 rounded border-white/20 bg-ink-950 accent-accent-500"
-                    />
-                    <span className="text-xs text-ink-300">Stay signed in</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotOpen(true);
-                      setForgotSent(false);
-                    }}
-                    className="min-h-[44px] text-xs font-semibold text-accent-sec-400 hover:underline"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-              )}
-
-              <button type="submit" disabled={!canSubmit} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">
-                {loading ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
-                <span>{mode === 'login' ? 'Enter STRYVEN' : 'Create Account'}</span>
-              </button>
-            </form>
-
-            {cloudReady && googleEnabled && (
-              <>
-                <div className="my-4 flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink-500">
-                  <span className="h-px flex-1 bg-white/10" />
-                  <span>OR</span>
-                  <span className="h-px flex-1 bg-white/10" />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleGoogle()}
-                  disabled={loading || oauthLoading}
-                  className="btn-ghost w-full text-xs"
-                >
-                  {oauthLoading ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : (
-                    <Shield size={15} className="text-accent-sec-400" />
-                  )}
-                  <span>Continue with Google</span>
-                </button>
-              </>
             )}
 
-            <p className="mt-5 text-center text-xs text-ink-400">
-              {mode === 'login' ? 'New to STRYVEN? ' : 'Already have an account? '}
+            {mode === 'login' && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="flex cursor-pointer items-center gap-2 min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
+                    className="h-4 w-4 rounded-sm border-white/20 bg-ink-950 accent-accent-500"
+                  />
+                  <span className="text-xs text-ink-300">Stay signed in</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotOpen(true);
+                    setForgotSent(false);
+                  }}
+                  className="min-h-[44px] text-xs font-semibold text-accent-sec-400 hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
+
+            <button type="submit" disabled={!canSubmit} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">
+              {loading && <Loader2 size={16} className="animate-spin" />}
+              <span>{mode === 'login' ? 'Enter STRYVEN' : 'Create Account'}</span>
+              {!loading && <ArrowRight size={15} />}
+            </button>
+          </form>
+
+          {cloudReady && googleEnabled && (
+            <>
+              <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink-500">
+                <span className="h-px flex-1 bg-white/10" />
+                <span>OR</span>
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setMode(mode === 'login' ? 'signup' : 'login');
-                  setFormError(null);
-                }}
-                className="font-semibold text-accent-400 hover:underline min-h-[44px] inline-flex items-center"
+                onClick={() => void handleGoogle()}
+                disabled={loading || oauthLoading}
+                className="btn-ghost w-full text-xs"
               >
-                {mode === 'login' ? 'Create an account' : 'Sign in instead'}
+                {oauthLoading ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <Shield size={15} className="text-accent-sec-400" />
+                )}
+                <span>Continue with Google</span>
               </button>
-            </p>
-          </div>
+            </>
+          )}
+
+          <p className="pt-2 border-t border-white/[0.08] text-center text-xs text-ink-400">
+            {mode === 'login' ? 'New to STRYVEN? ' : 'Already have an account? '}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === 'login' ? 'signup' : 'login');
+                setFormError(null);
+              }}
+              className="font-semibold text-accent-sec-400 hover:underline min-h-[44px] inline-flex items-center"
+            >
+              {mode === 'login' ? 'Create an account' : 'Sign in instead'}
+            </button>
+          </p>
         </div>
       </div>
 

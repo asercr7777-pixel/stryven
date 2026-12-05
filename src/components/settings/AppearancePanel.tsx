@@ -7,17 +7,17 @@ import { SliderBox } from './SharedControls';
 
 type BgType = 'default' | 'image' | 'video' | 'animated';
 
-const SITE_COLORS = ['#070a12', '#0b0e18', '#121725', '#160f2b', '#061923', '#091f19', '#190b10', '#161309'];
+const SITE_COLORS = ['#050609', '#0b0d12', '#12151d', '#150f24', '#06161d', '#091a16', '#190b10', '#161309'];
 
-const THEMES: { id: SiteTheme; label: string; detail: string; color: string }[] = [
-  { id: 'void', label: 'Void', detail: 'Violet / obsidian', color: '#a78bfa' },
-  { id: 'nexus', label: 'Nexus', detail: 'Cyan / deep space', color: '#5cecff' },
-  { id: 'eclipse', label: 'Eclipse', detail: 'Amethyst / night', color: '#8b5cf6' },
-  { id: 'titan', label: 'Titan', detail: 'Gold / stone', color: '#f4c95d' },
-  { id: 'forge', label: 'Forge', detail: 'Ember / graphite', color: '#ff7a18' },
-  { id: 'shogun', label: 'Shogun', detail: 'Crimson / lacquer', color: '#f43f5e' },
-  { id: 'rogue', label: 'Rogue', detail: 'Emerald / forest', color: '#10b981' },
-  { id: 'overdrive', label: 'Overdrive', detail: 'Electric / steel', color: '#3b82f6' },
+const THEMES: { id: SiteTheme; label: string; detail: string; primary: string; secondary: string }[] = [
+  { id: 'void', label: 'Void', detail: 'Violet / obsidian', primary: '#a78bfa', secondary: '#22d3ee' },
+  { id: 'nexus', label: 'Nexus', detail: 'Cyan / deep space', primary: '#22d3ee', secondary: '#a78bfa' },
+  { id: 'eclipse', label: 'Eclipse', detail: 'Amethyst / night', primary: '#8b5cf6', secondary: '#e879f9' },
+  { id: 'titan', label: 'Titan', detail: 'Gold / stone', primary: '#f4c95d', secondary: '#38bdf8' },
+  { id: 'forge', label: 'Forge', detail: 'Ember / graphite', primary: '#ff7a18', secondary: '#fbbf24' },
+  { id: 'shogun', label: 'Shogun', detail: 'Crimson / lacquer', primary: '#f43f5e', secondary: '#fb923c' },
+  { id: 'rogue', label: 'Rogue', detail: 'Emerald / forest', primary: '#10b981', secondary: '#2dd4bf' },
+  { id: 'overdrive', label: 'Overdrive', detail: 'Electric / steel', primary: '#3b82f6', secondary: '#60a5fa' },
 ];
 
 interface AppearancePanelProps {
@@ -73,14 +73,18 @@ export function AppearancePanel({
   const clampedBlur = Math.min(Math.max(backgroundBlur, 0), 4);
 
   return (
-    <div className="space-y-5">
-      <section className="sv-panel p-5 sm:p-6 space-y-5">
+    <div className="divide-y divide-white/[0.08]">
+      {/* Section 1: Theme Palette */}
+      <section className="p-6 sm:p-7 space-y-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink-100">Interface Theme</h2>
-          <p className="text-xs text-ink-400 mt-0.5">Select the atmosphere and accent palette across all 8 pages.</p>
+          <span className="eyebrow-label text-accent-400">Appearance</span>
+          <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Interface Theme</h2>
+          <p className="text-xs text-ink-400 mt-0.5">
+            Select the obsidian accent system applied across navigation, controls, charts, and surfaces.
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
           {THEMES.map((item) => {
             const selected = theme === item.id;
             return (
@@ -88,74 +92,89 @@ export function AppearancePanel({
                 key={item.id}
                 type="button"
                 onClick={() => onChooseTheme(item.id)}
-                className={`rounded-xl border p-3.5 text-left transition min-h-[82px] ${
-                  selected ? 'border-accent-400 bg-accent-500/15' : 'border-white/[0.1] bg-ink-950/60 hover:border-white/25'
+                className={`relative rounded-md border p-3.5 text-left transition min-h-[84px] ${
+                  selected
+                    ? 'border-accent-400 bg-accent-500/[0.12]'
+                    : 'border-white/[0.1] bg-ink-950/60 hover:border-white/25'
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="h-3.5 w-3.5 rounded-sm border border-white/25" style={{ background: item.color }} />
-                  {selected && <span className="font-mono text-xs font-bold text-accent-sec-400">ACTIVE</span>}
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-3.5 w-3.5 rounded-sm border border-white/25" style={{ background: item.primary }} />
+                    <span className="h-3.5 w-3.5 rounded-sm border border-white/20" style={{ background: item.secondary }} />
+                  </div>
+                  {selected && <Check size={14} className="text-accent-sec-400 shrink-0" />}
                 </div>
-                <b className="block text-sm font-bold text-ink-100">{item.label}</b>
-                <small className="mt-0.5 block text-xs text-ink-400">{item.detail}</small>
+                <strong className="block text-sm font-bold text-ink-100">{item.label}</strong>
+                <span className="mt-0.5 block text-xs text-ink-400">{item.detail}</span>
               </button>
             );
           })}
         </div>
+      </section>
 
-        <div className="space-y-3 sv-divider pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="eyebrow-label text-ink-300">Custom Backdrop Tint</span>
-            {customSiteColor && (
-              <button
-                type="button"
-                onClick={() => onChooseTheme(theme)}
-                className="text-xs font-semibold text-accent-sec-400 hover:underline"
-              >
-                Reset to theme default
-              </button>
-            )}
+      {/* Section 2: Backdrop Surface Tint */}
+      <section className="p-6 sm:p-7 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display text-base font-bold text-ink-100">Backdrop Base Tint</h3>
+            <p className="text-xs text-ink-400 mt-0.5">Override the base obsidian canvas hue if desired.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {SITE_COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                aria-label={`Backdrop color ${color}`}
-                onClick={() => onChooseSiteColor(color)}
-                style={{ background: color }}
-                className={`h-8 w-8 rounded-lg border-2 transition ${
-                  customSiteColor.toLowerCase() === color.toLowerCase() ? 'scale-110 border-accent-sec-400' : 'border-white/20'
-                }`}
-              />
-            ))}
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 bg-ink-950 px-3 min-h-[38px] text-xs text-ink-300">
-              <input
-                type="color"
-                aria-label="Pick custom backdrop color"
-                value={customSiteColor || '#070a12'}
-                onChange={(e) => onChooseSiteColor(e.target.value)}
-                className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
-              />
-              <span>Custom</span>
-            </label>
-          </div>
+          {customSiteColor && (
+            <button
+              type="button"
+              onClick={() => onChooseTheme(theme)}
+              className="text-xs font-semibold text-accent-sec-400 hover:underline min-h-[44px]"
+            >
+              Reset to theme default
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {SITE_COLORS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={`Backdrop color ${color}`}
+              onClick={() => onChooseSiteColor(color)}
+              style={{ background: color }}
+              className={`h-11 w-11 rounded-md border-2 transition ${
+                customSiteColor.toLowerCase() === color.toLowerCase()
+                  ? 'scale-105 border-accent-sec-400'
+                  : 'border-white/20 hover:border-white/40'
+              }`}
+            />
+          ))}
+          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-white/15 bg-ink-950/75 px-3.5 min-h-[44px] text-xs text-ink-200 hover:border-white/30">
+            <input
+              type="color"
+              aria-label="Pick custom backdrop color"
+              value={customSiteColor || '#050609'}
+              onChange={(e) => onChooseSiteColor(e.target.value)}
+              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+            />
+            <span>Custom</span>
+          </label>
         </div>
       </section>
 
-      <section className="sv-panel p-5 sm:p-6 space-y-5">
+      {/* Section 3: Background Engine */}
+      <section className="p-6 sm:p-7 space-y-5">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink-100">Visual Background Engine</h2>
-          <p className="text-xs text-ink-400 mt-0.5">Configure animated presets, custom images, or looping video backdrop.</p>
+          <h3 className="font-display text-base font-bold text-ink-100">Background Mode</h3>
+          <p className="text-xs text-ink-400 mt-0.5">
+            Switch between the obsidian grid canvas, animated presets, custom image, or looping video backdrop.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: 'default', label: 'Default', icon: Sparkles },
+              { id: 'default', label: 'Obsidian Default', icon: Sparkles },
+              { id: 'animated', label: 'Animated Presets', icon: Sliders },
               { id: 'image', label: 'Custom Image', icon: ImageIcon },
               { id: 'video', label: 'Custom Video', icon: Video },
-              { id: 'animated', label: 'Animated Presets', icon: Sliders },
             ] as { id: BgType; label: string; icon: typeof Sparkles }[]
           ).map((opt) => {
             const Icon = opt.icon;
@@ -174,49 +193,50 @@ export function AppearancePanel({
           })}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sv-well p-4 space-y-3">
+        {/* Clean Hairline Upload Columns */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border border-white/[0.08] rounded-md bg-ink-950/50">
+          <div className="p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="eyebrow-label text-ink-300">Custom Image</span>
+              <span className="eyebrow-label text-ink-300">Image Backdrop</span>
               {customBackground && (
                 <button
                   type="button"
                   onClick={onClearBackgroundImage}
-                  className="flex items-center gap-1 text-xs text-danger-400 hover:underline"
+                  className="flex items-center gap-1 text-xs text-danger-400 hover:underline min-h-[36px]"
                 >
                   <Trash2 size={13} /> Remove
                 </button>
               )}
             </div>
             {safeBgImagePreview && (
-              <img src={safeBgImagePreview} alt="Custom background preview" className="h-24 w-full rounded-lg object-cover border border-white/[0.1]" />
+              <img src={safeBgImagePreview} alt="Custom background preview" className="h-24 w-full rounded-md object-cover border border-white/[0.1]" />
             )}
             <button type="button" disabled={uploading} onClick={() => imageRef.current?.click()} className="btn-ghost w-full text-xs">
               <Upload size={14} />
-              <span>{uploading ? 'Processing…' : customBackground ? 'Replace Image' : 'Select Image (max 10MB)'}</span>
+              <span>{uploading ? 'Processing…' : customBackground ? 'Replace Image' : 'Upload Image (max 10MB)'}</span>
             </button>
             <input ref={imageRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => onUploadMedia(e, 'image')} />
           </div>
 
-          <div className="sv-well p-4 space-y-3">
+          <div className="p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="eyebrow-label text-ink-300">Custom Video</span>
+              <span className="eyebrow-label text-ink-300">Video Backdrop</span>
               {backgroundVideo && (
                 <button
                   type="button"
                   onClick={onClearBackgroundVideo}
-                  className="flex items-center gap-1 text-xs text-danger-400 hover:underline"
+                  className="flex items-center gap-1 text-xs text-danger-400 hover:underline min-h-[36px]"
                 >
                   <Trash2 size={13} /> Remove
                 </button>
               )}
             </div>
             {safeBgVideoPreview && (
-              <video src={safeBgVideoPreview} muted loop playsInline autoPlay className="h-24 w-full rounded-lg object-cover border border-white/[0.1]" />
+              <video src={safeBgVideoPreview} muted loop playsInline autoPlay className="h-24 w-full rounded-md object-cover border border-white/[0.1]" />
             )}
             <button type="button" disabled={uploading} onClick={() => videoRef.current?.click()} className="btn-ghost w-full text-xs">
               <Upload size={14} />
-              <span>{uploading ? 'Processing…' : backgroundVideo ? 'Replace Video' : 'Select Video (max 50MB)'}</span>
+              <span>{uploading ? 'Processing…' : backgroundVideo ? 'Replace Video' : 'Upload Video (max 50MB)'}</span>
             </button>
             <input ref={videoRef} hidden type="file" accept="video/mp4,video/webm,video/ogg" onChange={(e) => onUploadMedia(e, 'video')} />
           </div>
@@ -233,7 +253,7 @@ export function AppearancePanel({
                   type="button"
                   onClick={() => onSelectPreset(bg.id)}
                   style={{ background: bg.css }}
-                  className={`relative flex h-16 flex-col justify-end rounded-xl border p-2.5 text-left transition ${
+                  className={`relative flex h-16 flex-col justify-end rounded-md border p-2.5 text-left transition ${
                     selected ? 'border-accent-sec-400 ring-2 ring-accent-sec-400/40' : 'border-white/15 hover:border-white/30'
                   }`}
                 >
@@ -245,7 +265,7 @@ export function AppearancePanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-2 border-t border-white/[0.08]">
           <SliderBox label="Brightness" value={`${backgroundBrightness}%`} min={20} max={150} current={backgroundBrightness} onChange={onSetBrightness} />
           <SliderBox label="Blur" value={`${clampedBlur}px`} min={0} max={4} current={clampedBlur} onChange={onSetBlur} />
           <SliderBox label="Dark Overlay" value={`${backgroundDarken}%`} min={0} max={90} current={backgroundDarken} onChange={onSetDarken} />

@@ -39,10 +39,10 @@ export function TimelinePanel({
   timelineEvents,
 }: TimelinePanelProps) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* 28-Day Streak Calendar & Continuity */}
-      <section className="sv-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-accent-400">Streak Continuity</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">28-Day Consistency Calendar</h2>
@@ -52,13 +52,13 @@ export function TimelinePanel({
                 : 'Complete 1 quest or training session today to extend your streak.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums">
-            <span className="sv-well px-3 py-1.5 text-ink-200">
+          <div className="flex flex-wrap items-center divide-x divide-white/[0.08] border border-white/[0.1] rounded-md bg-ink-950/60 text-xs font-mono tabular-nums overflow-hidden">
+            <span className="px-3 py-2 text-ink-200">
               <Flame size={13} className="inline mr-1 text-accent-400" />
               {streak}d current
             </span>
-            <span className="sv-well px-3 py-1.5 text-ink-300">Best: {bestStreak}d</span>
-            <span className="sv-well px-3 py-1.5 text-accent-sec-400">
+            <span className="px-3 py-2 text-ink-300">Best: {bestStreak}d</span>
+            <span className="px-3 py-2 text-accent-sec-400">
               {streakShield} shield{streakShield === 1 ? '' : 's'}
             </span>
           </div>
@@ -71,16 +71,16 @@ export function TimelinePanel({
               role="gridcell"
               title={`${cell.date}: ${cell.active ? `${cell.questsCount} quests, +${cell.xpGained} XP` : 'Inactive'}`}
               aria-label={`${cell.date}, ${cell.active ? `active, ${cell.questsCount} quests, ${cell.xpGained} XP` : 'inactive'}`}
-              className={`rounded-xl border p-2 text-center transition ${
+              className={`rounded-md border p-2 text-center transition ${
                 cell.isToday
                   ? cell.active
                     ? 'border-accent-400 bg-accent-500/20 ring-1 ring-accent-400/50'
-                    : 'border-accent-sec-400/60 bg-ink-950/80'
+                    : 'border-accent-sec-400/60 bg-ink-950/75'
                   : cell.fullClear
                     ? 'border-emerald-500/45 bg-emerald-500/18'
                     : cell.active
                       ? 'border-accent-500/35 bg-accent-500/12'
-                      : 'border-white/[0.1] bg-ink-950/55 opacity-75'
+                      : 'border-white/[0.08] bg-ink-950/50 opacity-75'
               }`}
             >
               <span className="block font-mono text-xs uppercase text-ink-400">{cell.weekday}</span>
@@ -96,7 +96,7 @@ export function TimelinePanel({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-400 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-400 pt-2 border-t border-white/[0.08]">
           <span>{activeDays28}/28 active days in window</span>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
@@ -113,8 +113,8 @@ export function TimelinePanel({
       </section>
 
       {/* Complete 20-Rank Ladder */}
-      <section className="sv-panel p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-gold-400">Complete Rank Ladder</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">All 20 Hunter Ranks</h2>
@@ -122,19 +122,19 @@ export function TimelinePanel({
           <TrendingUp size={19} className="text-gold-400" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md overflow-hidden bg-ink-950/55">
           {RANKS.map((r) => {
             const reached = xp >= r.xpRequired;
             const isCurrent = currentRank.id === r.id;
             return (
               <div
                 key={r.id}
-                className={`rounded-xl border p-3 transition ${
+                className={`p-3.5 transition ${
                   isCurrent
-                    ? 'border-accent-400 bg-accent-500/15'
+                    ? 'bg-accent-500/18'
                     : reached
-                      ? 'border-white/15 bg-ink-950/75'
-                      : 'border-white/[0.06] bg-ink-950/35 opacity-65'
+                      ? 'bg-white/[0.02]'
+                      : 'opacity-60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
@@ -160,18 +160,18 @@ export function TimelinePanel({
       </section>
 
       {/* Chronological Log */}
-      <section className="sv-panel p-5 sm:p-6 space-y-4">
-        <div>
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-white/[0.08]">
           <p className="eyebrow-label text-accent-sec-400">Chronological Log</p>
           <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Recorded History</h2>
           <p className="text-xs text-ink-400 mt-0.5">Real sessions, full-clear days, and earned honors in order.</p>
         </div>
 
         {timelineEvents.length > 0 ? (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-white/[0.08]">
             {timelineEvents.map((ev) => (
-              <div key={ev.id} className="sv-well px-3.5 py-3 flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-accent-400">
+              <div key={ev.id} className="px-5 py-3.5 flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-ink-950/70 text-accent-400 border border-white/[0.08]">
                   {ev.kind === 'workout' ? (
                     <Dumbbell size={16} />
                   ) : ev.kind === 'honor' ? (
@@ -191,11 +191,13 @@ export function TimelinePanel({
             ))}
           </div>
         ) : (
-          <EmptyState
-            icon={<History size={20} />}
-            title="Timeline is ready"
-            description="Your completed workouts, saved days, and earned milestones will appear here chronologically."
-          />
+          <div className="p-6">
+            <EmptyState
+              icon={<History size={20} />}
+              title="Timeline is ready"
+              description="Your completed workouts, saved days, and earned milestones will appear here chronologically."
+            />
+          </div>
         )}
       </section>
     </div>

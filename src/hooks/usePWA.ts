@@ -34,27 +34,41 @@ export function usePWA() {
 
     let cancelled = false;
     let visibilityListener: (() => void) | null = null;
+    let refreshing = false;
+    const onControllerChange = () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    };
     const register = () => {
       if (cancelled || !('serviceWorker' in navigator)) return;
-      navigator.serviceWorker.register('/sw.js').then((reg) => {
-        const activateWaiting = () => {
-          if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-        };
-        activateWaiting();
-        reg.addEventListener('updatefound', () => {
-          const newWorker = reg.installing;
-          if (!newWorker) return;
-          newWorker.addEventListener('statechange', () => {
-            if (newWorker.state === 'installed') activateWaiting();
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      if (hadController) {
+        navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+      }
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          void reg.update().catch(() => undefined);
+          const activateWaiting = () => {
+            if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          };
+          activateWaiting();
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed') activateWaiting();
+            });
           });
-        });
-        visibilityListener = () => {
-          if (document.visibilityState === 'visible') {
-            void reg.update().catch(() => undefined);
-          }
-        };
-        document.addEventListener('visibilitychange', visibilityListener);
-      }).catch((err) => console.warn('[PWA] SW registration failed:', err));
+          visibilityListener = () => {
+            if (document.visibilityState === 'visible') {
+              void reg.update().catch(() => undefined);
+            }
+          };
+          document.addEventListener('visibilitychange', visibilityListener);
+        })
+        .catch((err) => console.warn('[PWA] SW registration failed:', err));
     };
 
     // Do not compete with the first render. Register once the browser is idle.

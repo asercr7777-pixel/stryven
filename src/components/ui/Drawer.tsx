@@ -65,8 +65,8 @@ export function Drawer({ open, onClose, title, children, placement = 'bottom' }:
   const containerPosition = placement === 'right' ? 'justify-end items-stretch' : 'items-end justify-center p-2.5 sm:p-4';
   const panelShape =
     placement === 'right'
-      ? 'h-full w-full max-w-sm rounded-l-2xl border-l'
-      : 'w-full max-w-xl max-h-[82dvh] rounded-2xl border';
+      ? 'h-full w-full max-w-sm rounded-l-lg border-l'
+      : 'w-full max-w-xl max-h-[82dvh] rounded-lg border';
 
   return createPortal(
     <div
@@ -79,7 +79,7 @@ export function Drawer({ open, onClose, title, children, placement = 'bottom' }:
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`relative sv-panel ${panelShape} overflow-y-auto p-4 sm:p-5 animate-slide-up focus:outline-none`}
+        className={`relative sv-monolith ${panelShape} overflow-y-auto p-4 sm:p-5 animate-slide-up focus:outline-none`}
         style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
       >
         <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-white/[0.08]">
@@ -88,7 +88,7 @@ export function Drawer({ open, onClose, title, children, placement = 'bottom' }:
             type="button"
             aria-label="Close drawer"
             onClick={onClose}
-            className="h-11 w-11 rounded-xl flex items-center justify-center text-ink-300 hover:bg-white/10 hover:text-ink-100 transition shrink-0"
+            className="h-11 w-11 rounded-md flex items-center justify-center text-ink-300 hover:bg-white/10 hover:text-ink-100 transition shrink-0"
           >
             <X size={18} />
           </button>

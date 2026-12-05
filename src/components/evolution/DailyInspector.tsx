@@ -43,8 +43,8 @@ export function DailyInspector({
   onSaveNote,
 }: DailyInspectorProps) {
   return (
-    <section className="sv-panel p-5 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+      <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08]">
         <div>
           <p className="eyebrow-label text-accent-sec-400 flex items-center gap-1.5">
             <CalendarDays size={13} /> Daily Log Inspector
@@ -62,26 +62,26 @@ export function DailyInspector({
         />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="sv-well p-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-white/[0.08] border-b border-white/[0.08] bg-ink-950/50">
+        <div className="p-4">
           <span className="eyebrow-label">XP Earned</span>
           <strong className="mt-1 block font-display text-lg font-bold tabular-nums text-ink-100">
             {selectedXp.toLocaleString()}
           </strong>
         </div>
-        <div className="sv-well p-3">
+        <div className="p-4">
           <span className="eyebrow-label">Quests</span>
           <strong className="mt-1 block font-display text-lg font-bold tabular-nums text-ink-100">
             {selectedTasks}
           </strong>
         </div>
-        <div className="sv-well p-3">
+        <div className="p-4">
           <span className="eyebrow-label">Workouts</span>
           <strong className="mt-1 block font-display text-lg font-bold tabular-nums text-ink-100">
             {selectedWorkoutCount}
           </strong>
         </div>
-        <div className="sv-well p-3">
+        <div className="p-4">
           <span className="eyebrow-label">Duration</span>
           <strong className="mt-1 block font-display text-lg font-bold tabular-nums text-ink-100">
             {formatDuration(selectedDuration)}
@@ -89,19 +89,19 @@ export function DailyInspector({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-        <div className="sv-well p-4 space-y-2.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+        <div className="p-5 sm:p-6 space-y-3">
           <h3 className="font-display text-sm font-bold text-ink-100">Recorded Quests &amp; Sessions</h3>
           {completedCore.length + completedCustom.length + selectedSessions.length > 0 ? (
-            <div className="space-y-1.5">
+            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
               {[...completedCore, ...completedCustom].map((task) => (
-                <div key={task.id} className="flex items-center gap-2.5 text-xs rounded-lg bg-ink-950/60 px-3 py-2">
+                <div key={task.id} className="flex items-center gap-2.5 text-xs py-2.5">
                   <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
                   <span className="text-ink-100 font-medium truncate">{task.label}</span>
                 </div>
               ))}
               {selectedSessions.map((s) => (
-                <div key={s.id} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-ink-950/60 px-3 py-2">
+                <div key={s.id} className="flex items-center justify-between gap-2 text-xs py-2.5">
                   <span className="text-ink-100 font-medium">{s.type.toUpperCase()} Training</span>
                   <span className="font-mono text-ink-400 tabular-nums">{formatDuration(s.durationSeconds)}</span>
                 </div>
@@ -112,12 +112,12 @@ export function DailyInspector({
           )}
         </div>
 
-        <div className="sv-well p-4 space-y-3">
+        <div className="p-5 sm:p-6 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-sm font-bold text-ink-100 flex items-center gap-2">
               <BookOpen size={15} className="text-accent-sec-400" /> Daily Note
             </h3>
-            <button type="button" onClick={onSaveNote} className="btn-primary !min-h-[38px] px-3 text-xs">
+            <button type="button" onClick={onSaveNote} className="btn-primary px-3 text-xs">
               <Save size={14} />
               <span>Save Note</span>
             </button>

@@ -34,7 +34,6 @@ import { XpBar } from '../components/ui/XpBar';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { PageHeader } from '../components/ui/PageHeader';
-import { StatTile } from '../components/ui/StatTile';
 import { EmptyState } from '../components/ui/EmptyState';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -170,24 +169,24 @@ export function Profile() {
       <PageHeader
         eyebrow="Hunter Dossier"
         title="Hunter Profile"
-        description="Your identity card, progression stats, inline customization, and earned loadout unlocked through real activity."
+        description="Identity dossier, live customization, verified progression stats, and unlocked equipment loadout."
         right={
-          <div className="sv-panel px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono">
+          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2 flex items-center gap-2.5 text-xs font-mono">
             <span style={{ color: rank.color }}>{rank.emoji}</span>
             <strong style={{ color: rank.color }}>{rank.name}</strong>
           </div>
         }
       />
 
-      {/* Identity Hero Card + Inline Identity Editor */}
-      <section className="sv-panel overflow-hidden">
+      {/* Identity Hero Monolith */}
+      <section className="sv-monolith overflow-hidden">
         <div
-          className="h-20 sm:h-24 w-full border-b border-white/[0.1]"
+          className="h-24 w-full border-b border-white/[0.1]"
           style={{
-            background: `linear-gradient(125deg, ${safeBannerColor}cc, rgb(var(--ink-950)))`,
+            background: `linear-gradient(125deg, ${safeBannerColor}cc, rgb(var(--bg-canvas)))`,
           }}
         />
-        <div className="p-5 sm:p-7 -mt-12 sm:-mt-14 space-y-5">
+        <div className="p-6 sm:p-8 -mt-12 sm:-mt-14 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-wrap items-end gap-4">
               <div className="relative">
@@ -198,7 +197,7 @@ export function Profile() {
                   disabled={uploading}
                   aria-label="Upload profile image"
                   title="Upload custom portrait"
-                  className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-ink-900 text-ink-100 shadow-lg hover:border-accent-400 transition"
+                  className="absolute -bottom-2 -right-2 flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-elevated1 text-ink-100 shadow-lg hover:border-accent-400 transition"
                 >
                   <Upload size={15} />
                 </button>
@@ -212,7 +211,7 @@ export function Profile() {
               </div>
 
               <div className="pb-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="font-display text-2xl sm:text-3xl font-bold truncate" style={{ color: safeNameColor }}>
                     {state.username || 'Hunter'}
                   </h2>
@@ -223,13 +222,13 @@ export function Profile() {
                       setEditingIdentity((v) => !v);
                     }}
                     aria-label="Edit Hunter identity"
-                    className="btn-ghost !min-h-[38px] px-2.5 text-xs"
+                    className="btn-ghost px-3 text-xs"
                   >
                     <Pencil size={13} />
                     <span>{editingIdentity ? 'Done' : 'Edit Identity'}</span>
                   </button>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-300">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-300">
                   <Crown size={14} className="text-gold-400" />
                   <span>{equippedTitle?.name || 'No title equipped'}</span>
                   {equippedWeapon && (
@@ -260,7 +259,7 @@ export function Profile() {
           </div>
 
           {editingIdentity && (
-            <div className="sv-well p-4 space-y-4">
+            <div className="border-y border-white/[0.1] py-5 space-y-4">
               <div className="flex flex-wrap items-center gap-2.5">
                 <label htmlFor="inline-profile-codename" className="sr-only">
                   Codename
@@ -283,7 +282,7 @@ export function Profile() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <span className="eyebrow-label block text-ink-300">Hunter Emblem</span>
                   <div className="grid grid-cols-8 gap-1.5">
@@ -293,7 +292,7 @@ export function Profile() {
                         type="button"
                         aria-label={`Select emblem ${emblem}`}
                         onClick={() => updateProfile({ avatar: emblem })}
-                        className={`flex h-10 items-center justify-center rounded-lg text-lg border transition ${
+                        className={`flex h-11 items-center justify-center rounded-md text-lg border transition ${
                           state.avatar === emblem
                             ? 'border-accent-400 bg-accent-500/20'
                             : 'border-white/[0.1] bg-ink-950/60 hover:border-white/30'
@@ -315,8 +314,8 @@ export function Profile() {
                         aria-label={`Set name color ${color}`}
                         onClick={() => updateProfile({ nameColor: color })}
                         style={{ background: color }}
-                        className={`h-8 w-8 rounded-lg border-2 transition ${
-                          state.nameColor === color ? 'border-white scale-110' : 'border-transparent hover:scale-105'
+                        className={`h-11 w-11 rounded-md border-2 transition ${
+                          state.nameColor === color ? 'border-white scale-105' : 'border-transparent hover:scale-105'
                         }`}
                       />
                     ))}
@@ -338,51 +337,50 @@ export function Profile() {
             </div>
           </div>
         </div>
-      </section>
 
-      {/* Tracked KPIs */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatTile accent icon={<Zap size={17} />} label="Total XP" value={state.xp.toLocaleString()} detail={`Level ${state.level}`} />
-        <StatTile
-          icon={<Target size={17} />}
-          label="Quests Completed"
-          value={String(completedQuests)}
-          detail={`${fullClearDays} full-clear days`}
-        />
-        <StatTile
-          icon={<Dumbbell size={17} />}
-          label="Training Sessions"
-          value={String(state.workoutSessions.length)}
-          detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
-        />
-        <StatTile
-          icon={<Shield size={17} />}
-          label="Current Streak"
-          value={formatStreakDays(state.streak)}
-          detail={`Best: ${formatStreakDays(state.bestStreak)} · ${
-            state.lastActiveDate === todayKey ? 'Active today' : 'Pending today'
-          }`}
-        />
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/60">
+          <ProfileStatCell accent icon={<Zap size={16} />} label="Total XP" value={state.xp.toLocaleString()} detail={`Level ${state.level}`} />
+          <ProfileStatCell
+            icon={<Target size={16} />}
+            label="Quests Completed"
+            value={String(completedQuests)}
+            detail={`${fullClearDays} full-clear days`}
+          />
+          <ProfileStatCell
+            icon={<Dumbbell size={16} />}
+            label="Training Sessions"
+            value={String(state.workoutSessions.length)}
+            detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
+          />
+          <ProfileStatCell
+            icon={<Shield size={16} />}
+            label="Current Streak"
+            value={formatStreakDays(state.streak)}
+            detail={`Best: ${formatStreakDays(state.bestStreak)} · ${
+              state.lastActiveDate === todayKey ? 'Active today' : 'Pending today'
+            }`}
+          />
+        </div>
       </section>
 
       {/* Claimable Rank Rewards */}
       {claimableRanks.length > 0 && (
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="border border-gold-500/35 rounded-md bg-gold-500/[0.06] overflow-hidden">
+          <div className="p-5 sm:px-6 flex items-center justify-between gap-2 border-b border-gold-500/20">
             <div>
               <p className="eyebrow-label text-gold-400">Rank Milestones Unlocked</p>
               <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Claim Rank Rewards</h2>
             </div>
             <Sparkles size={18} className="text-gold-400" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gold-500/15">
             {claimableRanks.map((r) => (
-              <div key={r.id} className="sv-well p-4 flex items-center justify-between gap-3 border-gold-500/35">
+              <div key={r.id} className="p-5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-display text-sm font-bold" style={{ color: r.color }}>
                     {r.emoji} {r.name}
                   </p>
-                  <p className="text-xs text-ink-400 truncate mt-0.5">
+                  <p className="text-xs text-ink-300 truncate mt-0.5">
                     {r.rewards
                       .filter((rw) => rw.type === 'aura' || rw.type === 'title')
                       .map((rw) => rw.label)
@@ -400,7 +398,7 @@ export function Profile() {
                       });
                     }
                   }}
-                  className="btn-primary !min-h-[40px] px-3 text-xs shrink-0"
+                  className="btn-primary px-3 text-xs shrink-0"
                 >
                   Claim
                 </button>
@@ -410,14 +408,14 @@ export function Profile() {
         </section>
       )}
 
-      {/* Equipment Locker & Loadout */}
-      <section className="sv-panel p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Unified Equipment Locker */}
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+        <div className="p-5 sm:p-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-accent-400">Earned Equipment Locker</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Profile Loadout</h2>
             <p className="text-xs text-ink-400 mt-0.5">
-              Titles, Frames, Auras, Weapons, and Shields are unlocked by reaching Ranks, Milestones, and Boss Challenges.
+              Titles, Frames, Auras, Weapons, and Shields unlock by reaching Ranks, Milestones, and Boss Challenges.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -430,8 +428,8 @@ export function Profile() {
                   aria-label={`Set banner color ${color}`}
                   onClick={() => updateProfile({ bannerColor: color })}
                   style={{ background: color }}
-                  className={`h-7 w-7 rounded-lg border-2 transition ${
-                    state.bannerColor === color ? 'border-white scale-110' : 'border-transparent hover:scale-105'
+                  className={`h-11 w-11 rounded-md border-2 transition ${
+                    state.bannerColor === color ? 'border-white scale-105' : 'border-transparent hover:scale-105'
                   }`}
                 />
               ))}
@@ -439,7 +437,7 @@ export function Profile() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-x divide-y divide-white/[0.08]">
           <LoadoutSlot
             title={`Titles (${unlockedTitles.length})`}
             toneClass="text-gold-400"
@@ -454,7 +452,7 @@ export function Profile() {
                   key={t.id}
                   type="button"
                   onClick={() => (active ? unequipItem('title') : equipItem('title', t.id))}
-                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold transition ${
+                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold transition ${
                     active
                       ? 'border-gold-400 bg-gold-500/20 text-gold-400'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -480,7 +478,7 @@ export function Profile() {
                   key={f.id}
                   type="button"
                   onClick={() => (active ? unequipItem('frame') : equipItem('frame', f.id))}
-                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
+                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-2 transition ${
                     active
                       ? 'border-accent-sec-400 bg-accent-sec-500/15 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -507,7 +505,7 @@ export function Profile() {
                   key={a.id}
                   type="button"
                   onClick={() => (active ? unequipItem('aura') : equipItem('aura', a.id))}
-                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
+                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-2 transition ${
                     active
                       ? 'border-accent-400 bg-accent-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -534,7 +532,7 @@ export function Profile() {
                   key={w.id}
                   type="button"
                   onClick={() => (active ? unequipItem('weapon') : equipItem('weapon', w.id))}
-                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition ${
                     active
                       ? 'border-danger-400 bg-danger-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -561,7 +559,7 @@ export function Profile() {
                   key={s.id}
                   type="button"
                   onClick={() => (active ? unequipItem('shield') : equipItem('shield', s.id))}
-                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition ${
                     active
                       ? 'border-emerald-400 bg-emerald-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -576,9 +574,9 @@ export function Profile() {
         </div>
       </section>
 
-      {/* Attributes & Recent Records */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
+      {/* Attributes & Recent Records Split Panel */}
+      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
+        <section className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="eyebrow-label text-accent-sec-400">Attribute Register</p>
@@ -586,7 +584,7 @@ export function Profile() {
             </div>
             <Target size={18} className="text-accent-sec-400" />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md bg-ink-950/50">
             <AttrTile label="Strength" value={`${state.workoutSessions.length} sessions`} />
             <AttrTile label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} />
             <AttrTile
@@ -599,7 +597,7 @@ export function Profile() {
           </div>
         </section>
 
-        <section className="sv-panel p-5 sm:p-6 space-y-4">
+        <section className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="eyebrow-label text-accent-400">Progression Log</p>
@@ -608,9 +606,9 @@ export function Profile() {
             <CalendarDays size={18} className="text-accent-400" />
           </div>
           {recentRecord.length > 0 ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
               {recentRecord.map((day) => (
-                <div key={day.date} className="sv-well px-3.5 py-2.5 flex items-center gap-3">
+                <div key={day.date} className="py-2.5 flex items-center gap-3">
                   <div className="text-emerald-400 shrink-0">
                     {day.allMainDone ? <CheckCircle2 size={17} /> : <Clock3 size={17} className="text-ink-400" />}
                   </div>
@@ -636,9 +634,9 @@ export function Profile() {
         </section>
       </div>
 
-      {/* Earned Badges & Honors */}
-      <section className="sv-panel p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Earned Badges & Account Honors */}
+      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+        <div className="p-5 sm:p-6 flex items-center justify-between border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-gold-400">Honors</p>
             <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Earned Badges &amp; Honors</h2>
@@ -646,50 +644,52 @@ export function Profile() {
           <Trophy size={18} className="text-gold-400" />
         </div>
 
-        {state.achievements.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {[...state.achievements]
-              .sort((a, b) => b.unlockedAt - a.unlockedAt)
-              .slice(0, 8)
-              .map((item) => {
-                const badge = BADGES.find((b) => b.id === item.id);
-                return (
-                  <div key={item.id} className="sv-well p-3.5 flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400">
-                      {badge ? <span className="text-lg">{badge.emoji}</span> : <Award size={18} />}
+        <div className="p-5 sm:p-6">
+          {state.achievements.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[...state.achievements]
+                .sort((a, b) => b.unlockedAt - a.unlockedAt)
+                .slice(0, 8)
+                .map((item) => {
+                  const badge = BADGES.find((b) => b.id === item.id);
+                  return (
+                    <div key={item.id} className="border border-white/[0.09] rounded-md bg-ink-950/60 p-3.5 flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-gold-500/15 text-gold-400">
+                        {badge ? <span className="text-lg">{badge.emoji}</span> : <Award size={18} />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-ink-100 truncate capitalize">
+                          {badge?.name || item.id.replace(/[_-]/g, ' ')}
+                        </p>
+                        <p className="text-xs font-mono text-ink-400">
+                          {new Date(item.unlockedAt).toLocaleDateString()}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-ink-100 truncate capitalize">
-                        {badge?.name || item.id.replace(/[_-]/g, ' ')}
-                      </p>
-                      <p className="text-xs font-mono text-ink-400">
-                        {new Date(item.unlockedAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<Trophy size={18} />}
-            title="No honors earned yet"
-            description="Claim milestones and Boss Challenges to record honors on your profile."
-          />
-        )}
+                  );
+                })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Trophy size={18} />}
+              title="No honors earned yet"
+              description="Claim milestones and Boss Challenges to record honors on your profile."
+            />
+          )}
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 sv-divider text-xs">
-          <div className="sv-well p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/50 text-xs">
+          <div className="p-4">
             <span className="eyebrow-label block">Member Since</span>
             <strong className="mt-1 block font-mono text-ink-100">
               {new Date(state.createdAt).toLocaleDateString()}
             </strong>
           </div>
-          <div className="sv-well p-3">
+          <div className="p-4">
             <span className="eyebrow-label block">Full-Clear Days</span>
             <strong className="mt-1 block font-mono tabular-nums text-ink-100">{fullClearDays}</strong>
           </div>
-          <div className="sv-well p-3">
+          <div className="p-4">
             <span className="eyebrow-label block">Current Rank</span>
             <strong className="mt-1 block font-display" style={{ color: rank.color }}>
               {rank.name}
@@ -697,6 +697,33 @@ export function Profile() {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+function ProfileStatCell({
+  label,
+  value,
+  detail,
+  icon,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon: React.ReactNode;
+  accent?: boolean;
+}) {
+  return (
+    <div className={`px-4 py-4 sm:px-6 ${accent ? 'bg-accent-500/[0.07]' : ''}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow-label">{label}</span>
+        <span className="text-accent-400">{icon}</span>
+      </div>
+      <div className="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-ink-100 tabular-nums">
+        {value}
+      </div>
+      <p className="mt-1 text-xs text-ink-400 truncate">{detail}</p>
     </div>
   );
 }
@@ -717,11 +744,11 @@ function LoadoutSlot({
   children: React.ReactNode[];
 }) {
   return (
-    <div className="sv-well p-4 space-y-3">
+    <div className="p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className={`eyebrow-label ${toneClass}`}>{title}</span>
         {hasEquipped && (
-          <button type="button" onClick={onClear} className="text-xs text-ink-400 hover:text-ink-100">
+          <button type="button" onClick={onClear} className="text-xs text-ink-400 hover:text-ink-100 min-h-[36px] px-2">
             Clear
           </button>
         )}
@@ -738,7 +765,7 @@ function LoadoutSlot({
 function AttrTile({ label, value }: { label: string; value: string }) {
   const untracked = value === 'Not tracked';
   return (
-    <div className="sv-well p-3">
+    <div className="p-3.5">
       <span className="eyebrow-label block">{label}</span>
       <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-500' : 'text-ink-100'}`}>
         {value}
