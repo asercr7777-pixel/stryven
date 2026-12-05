@@ -243,7 +243,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
           <ul className="space-y-3 text-xs sm:text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-              <span>All 8 workspace modules unlocked immediately upon sign-in</span>
+              <span>All 7 workspace modules unlocked immediately upon sign-in</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />

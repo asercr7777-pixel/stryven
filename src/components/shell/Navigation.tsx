@@ -199,7 +199,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
         </button>
       </header>
 
-      {/* Mobile Portal Drawer for All 8 Modules */}
+      {/* Mobile Portal Drawer for All 7 Modules */}
       <Drawer
         open={moreOpen}
         onClose={() => setMoreOpen(false)}

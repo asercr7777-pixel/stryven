@@ -11,20 +11,15 @@ import {
   RefreshCw,
   Target,
   TrendingUp,
-  Trophy,
   Zap,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { getRankByXp, getNextRank } from '../data/ranks';
 import { AURAS, FRAMES, TITLES } from '../data/collections';
-import { DAILY_CHALLENGES } from '../data/tasks';
-import { BOSS_CHALLENGES } from '../data/challenges';
 import {
   calculateAverageDiscipline,
   countTotalCompletedQuests,
-  evaluateRequirement,
   sanitizeCssHexColor,
-  snapshotFromState,
 } from '../lib/progression';
 import { formatDuration } from '../lib/format';
 import { getDailyQuote } from '../lib/quotes';
@@ -215,7 +210,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
 }
 
 export function Dashboard({ onNavigate }: DashboardProps) {
-  const { state, toggleCoreTask, toggleCustomTask } = useStore();
+  const { state, toggleCoreTask } = useStore();
   const [range, setRange] = useState<ChartRange>('14');
   const [quoteOffset, setQuoteOffset] = useState(0);
 
@@ -229,23 +224,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     day: 'numeric',
   }).format(now);
 
-  const core = state.mainTasks.filter((t) => t.enabled);
-  const missions = [
-    ...core.map((task) => ({
-      id: task.id,
-      label: task.label,
-      xp: task.points,
-      done: Boolean(state.coreCompleted[task.id]),
-      custom: false,
-    })),
-    ...state.customTasks.map((task) => ({
-      id: task.id,
-      label: task.label,
-      xp: task.points,
-      done: Boolean(state.customCompleted[task.id]),
-      custom: true,
-    })),
-  ];
+  const core = [...state.mainTasks].filter((t) => t.enabled).sort((a, b) => a.order - b.order);
+  const missions = core.map((task) => ({
+    id: task.id,
+    label: task.label,
+    xp: task.points,
+    done: Boolean(state.coreCompleted[task.id]),
+  }));
 
   const completedToday = missions.filter((m) => m.done).length;
   const missionPct = missions.length ? Math.round((completedToday / missions.length) * 100) : 0;
@@ -285,12 +270,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
   const hasAnyHistory = state.history.length > 0 || state.dailyXp > 0;
   const chartXpSum = chartData.reduce((s, r) => s + r.xp, 0);
-
-  const activeChallenges = DAILY_CHALLENGES.filter((c) => state.dailyChallengeIds.includes(c.id));
-  const snap = snapshotFromState(state);
-  const nextBossChallenge =
-    BOSS_CHALLENGES.find((b) => !state.bossDefeated?.[b.id]) ?? BOSS_CHALLENGES[BOSS_CHALLENGES.length - 1];
-  const nextBossEval = evaluateRequirement(nextBossChallenge.requirement, snap);
 
   const recentActivity = useMemo(() => {
     const workoutEvents = state.workoutSessions.map((s) => ({
@@ -473,7 +452,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   <button
                     type="button"
                     disabled={mission.done}
-                    onClick={() => (mission.custom ? toggleCustomTask(mission.id) : toggleCoreTask(mission.id))}
+                    onClick={() => toggleCoreTask(mission.id)}
                     aria-label={mission.done ? `${mission.label} completed` : `Complete ${mission.label}`}
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition ${
                       mission.done
@@ -487,9 +466,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                     <p className={`text-sm font-medium truncate ${mission.done ? 'line-through text-ink-400' : 'text-ink-100'}`}>
                       {mission.label}
                     </p>
-                    <p className="text-xs font-mono text-ink-400">
-                      {mission.custom ? 'Extra Quest' : 'Main Quest'}
-                    </p>
+                    <p className="text-xs font-mono text-ink-400">Main Quest</p>
                   </div>
                   <span className="font-mono text-xs font-semibold tabular-nums text-accent-400 shrink-0">
                     +{mission.xp} XP
@@ -650,8 +627,8 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         )}
       </section>
 
-      {/* 4. Unified 3-Column Hairline Telemetry Directory (Attributes | Trials | Activity) */}
-      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
+      {/* 4. Unified 2-Column Hairline Telemetry Directory (Attributes | Activity) */}
+      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
         <section className="p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -670,50 +647,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <AttrCell label="Mobility" value="Not tracked" />
             <AttrCell label="Focus" value="Not tracked" />
           </div>
-        </section>
-
-        <section className="p-5 sm:p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="eyebrow-label text-gold-400">Active Challenges</p>
-                <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Trials &amp; Boss</h2>
-              </div>
-              <Trophy size={18} className="text-gold-400 shrink-0" />
-            </div>
-
-            <div className="border-y border-white/[0.08] py-3 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-ink-100">{nextBossChallenge.title}</span>
-                <span className="font-mono text-gold-400 tabular-nums">{nextBossEval.pct}%</span>
-              </div>
-              <p className="text-xs text-ink-400 line-clamp-2">{nextBossChallenge.description}</p>
-              <ProgressBar value={nextBossEval.pct} compact tone="gold" />
-            </div>
-
-            <div className="divide-y divide-white/[0.08]">
-              {activeChallenges.slice(0, 2).map((ch) => {
-                const done = Boolean(state.dailyChallengeCompleted[ch.id]);
-                const met = ch.check(state);
-                return (
-                  <div
-                    key={ch.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                  >
-                    <span className="truncate text-ink-200">{ch.label}</span>
-                    <span className={`font-mono shrink-0 ${done ? 'text-emerald-400' : met ? 'text-gold-400' : 'text-ink-400'}`}>
-                      {done ? 'Claimed' : met ? 'Ready' : `+${ch.xp} XP`}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <button type="button" onClick={() => onNavigate('challenges')} className="btn-ghost w-full text-xs">
-            <span>View All Challenges</span>
-            <ArrowUpRight size={14} />
-          </button>
         </section>
 
         <section className="p-5 sm:p-6 space-y-4">

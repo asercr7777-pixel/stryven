@@ -17,7 +17,7 @@ const EXPOSURE_FIELDS = [
 export function PrivacyPanel({ showOnLeaderboard, onToggleLeaderboard }: PrivacyPanelProps) {
   return (
     <div className="divide-y divide-white/[0.08]">
-      <section className="p-6 sm:p-7 space-y-2">
+      <section className="p-4 sm:p-6 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="eyebrow-label text-accent-400">Privacy</span>
@@ -48,7 +48,7 @@ export function PrivacyPanel({ showOnLeaderboard, onToggleLeaderboard }: Privacy
         </div>
       </section>
 
-      <section className="p-6 sm:p-7 space-y-3">
+      <section className="p-4 sm:p-6 space-y-3">
         <div>
           <h3 className="font-display text-base font-bold text-ink-100">Data Visibility Ledger</h3>
           <p className="text-xs text-ink-400 mt-0.5">
@@ -61,10 +61,10 @@ export function PrivacyPanel({ showOnLeaderboard, onToggleLeaderboard }: Privacy
             const stateText = showOnLeaderboard ? row.publicWhenVisible : row.privateWhenHidden;
             const isPublic = stateText === 'Visible';
             return (
-              <div key={row.field} className="py-3 flex items-center justify-between gap-4">
-                <span className="text-xs font-medium text-ink-200">{row.field}</span>
+              <div key={row.field} className="py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+                <span className="text-xs font-medium text-ink-200 break-words">{row.field}</span>
                 <span
-                  className={`font-mono text-xs font-semibold ${
+                  className={`font-mono text-xs font-semibold shrink-0 ${
                     isPublic ? 'text-accent-sec-400' : 'text-ink-400'
                   }`}
                 >

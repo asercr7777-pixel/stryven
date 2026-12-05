@@ -1,6 +1,6 @@
 export interface EcosystemModule {
   number: string;
-  id: 'dashboard' | 'quests' | 'workout' | 'evolution' | 'profile' | 'challenges' | 'settings' | 'leaderboard';
+  id: 'dashboard' | 'quests' | 'workout' | 'evolution' | 'profile' | 'settings' | 'leaderboard';
   title: string;
   headline: string;
   description: string;
@@ -18,7 +18,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     capabilities: [
       'Hunter Rank & Level progress',
       'Total XP & 10,000 Daily XP cap meter',
-      'Daily Quests quick-confirm & reset countdown',
+      'Main Quests quick-confirm & reset countdown',
       'Training Chamber overview & latest session',
       '7 / 14 / 30-day development graph',
       'Current Streak status, active state & recent logs',
@@ -30,12 +30,12 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     title: 'Quests',
     headline: 'Turn Responsibilities Into Progress',
     description:
-      'Organize your daily responsibilities through structured Main Quests and additional Extra Quests. Complete meaningful tasks and earn XP through the existing progression system.',
+      'Organize your core daily responsibilities through structured Main Quests. Complete meaningful tasks and earn verified XP once per calendar day.',
     capabilities: [
-      'Seven foundational Main Quests plus custom tasks',
-      'Extra Quests for secondary goals & projects',
+      'Customizable foundational Main Quests ledger',
+      'Reorder, edit category & configure XP (0–200 XP)',
       'One confirmation per quest per calendar day',
-      'Capped 0–200 XP rewards with Coin drops',
+      'Verified daily XP awards with Coin drops',
       'Filter across All, Pending, and Completed states',
     ],
   },
@@ -85,20 +85,6 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
   },
   {
     number: '06',
-    id: 'challenges',
-    title: 'Challenges',
-    headline: 'Push Beyond Your Limits',
-    description:
-      'Take on additional challenges designed to push your consistency and personal development further.',
-    capabilities: [
-      'Rotating 24-hour Daily Challenges',
-      'Seven-day Weekly Missions grounded in real logs',
-      'Multi-stage Boss Trials evaluated on live stats',
-      'Career Milestones unlocking Titles, Frames & Badges',
-    ],
-  },
-  {
-    number: '07',
     id: 'settings',
     title: 'Settings',
     headline: 'Make STRYVEN Your Own',
@@ -113,7 +99,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     ],
   },
   {
-    number: '08',
+    number: '07',
     id: 'leaderboard',
     title: 'Leaderboard',
     headline: 'Compete With Hunters Worldwide',
@@ -137,7 +123,7 @@ export interface XpSourceRule {
 
 export const XP_RULES: XpSourceRule[] = [
   {
-    source: 'Main & Extra Quests',
+    source: 'Main Quests',
     reward: 'Up to 200 XP / quest',
     rule: 'Awarded once per day upon confirming completion. Core defaults span 40–100 XP.',
   },
@@ -147,14 +133,14 @@ export const XP_RULES: XpSourceRule[] = [
     rule: 'Granted once per calendar day for your first logged session of at least 30 seconds (or completing a full split day).',
   },
   {
-    source: 'Daily & Weekly Challenges',
-    reward: '60 – 300 XP',
-    rule: 'Claimable once real conditions are satisfied (e.g., all main quests cleared, 3 training sessions in 7 days).',
+    source: 'Rank Thresholds & Milestones',
+    reward: 'Collectible Rewards',
+    rule: 'Reaching cumulative XP thresholds unlocks Hunter Ranks, Auras, Titles, Weapons, Shields, and profile badges.',
   },
   {
-    source: 'Boss Trials & Daily Cap',
+    source: 'Daily XP Cap Guardrail',
     reward: '10,000 XP / day max',
-    rule: 'Boss Trials & Milestones award larger verified payouts while a strict 10,000 daily XP cap protects ranking integrity.',
+    rule: 'A strict 10,000 daily XP ceiling preserves fair progression integrity across all accounts.',
   },
 ];
 
@@ -182,7 +168,7 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
   {
     step: 'Step 01',
     title: 'Take Action',
-    description: 'Start with your daily responsibilities, quests, and training inside your command center.',
+    description: 'Start with your daily responsibilities, Main Quests, and training inside your command center.',
   },
   {
     step: 'Step 02',
@@ -192,14 +178,14 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
   {
     step: 'Step 03',
     title: 'Track Your Evolution',
-    description: 'Earn XP, progress through Hunter Ranks, review your development, and challenge yourself further.',
+    description: 'Earn XP, progress through Hunter Ranks, review your development, and push your standards further.',
   },
 ];
 
 export const VALUE_PILLARS = [
   {
     title: 'Structured Daily Progression',
-    detail: 'Daily quests separate essential Main Quests from Extra Quests so priorities stay unmistakable.',
+    detail: 'Daily execution centers on high-signal Main Quests so core non-negotiables stay unmistakable.',
   },
   {
     title: 'Physical Training Organization',
@@ -232,12 +218,12 @@ export const LANDING_FAQS: FaqItem[] = [
   {
     question: 'What is STRYVEN?',
     answer:
-      'STRYVEN is a structured personal operating system that turns daily responsibilities, six-day physical training, consistency streaks, and challenges into measurable XP and Hunter Rank progression.',
+      'STRYVEN is a structured personal operating system that turns daily responsibilities, six-day physical training, and consistency streaks into measurable XP and Hunter Rank progression.',
   },
   {
     question: 'Is STRYVEN free to use?',
     answer:
-      'Yes. All eight modules inside STRYVEN—including Quests, Six-Day Training, Evolution Analytics, Challenges, Hunter Profile customization, and Global Leaderboard access—are available without paid subscription tiers.',
+      'Yes. All seven modules inside STRYVEN—including Dashboard, Quests, Six-Day Training, Evolution Analytics, Hunter Profile customization, Settings, and Global Leaderboard access—are available without paid subscription tiers.',
   },
   {
     question: 'How do I get started?',
@@ -247,7 +233,7 @@ export const LANDING_FAQS: FaqItem[] = [
   {
     question: 'How does the XP system work?',
     answer:
-      'You earn XP once per day when you confirm a Main or Extra Quest (capped at 0–200 XP per task), log your first qualifying training session of at least 30 seconds (150 XP), or claim verified Daily Challenges, Weekly Missions, Boss Trials, and Milestones—bounded by a 10,000 daily XP cap.',
+      'You earn XP once per day when you confirm a Main Quest (capped at 0–200 XP per task) or log your first qualifying training session of at least 30 seconds (150 XP)—bounded by a strict 10,000 daily XP cap.',
   },
   {
     question: 'What are Hunter Ranks?',
@@ -255,9 +241,9 @@ export const LANDING_FAQS: FaqItem[] = [
       'Hunter Ranks are 20 progression tiers from E-Rank (0 XP) through S-Rank (8,500 XP), Shadow Hunter (23,500 XP), Shadow Monarch (28,500 XP), and The System Overlord (75,000 XP). Reaching new ranks unlocks matching collectible Auras, Titles, Weapons, and Shields.',
   },
   {
-    question: 'What are Main and Extra Quests?',
+    question: 'How do Main Quests work?',
     answer:
-      'Main Quests represent your core daily non-negotiables (such as sleep, training, hydration, focused work, prayer, and reading—all editable or toggleable). Extra Quests let you add custom secondary objectives without cluttering your core routine.',
+      'Main Quests represent your core daily non-negotiables (such as sleep, training, hydration, focused work, prayer, and reading). You can customize, reorder, toggle, add up to 20 Main Quests, and filter across All, Pending, and Completed states.',
   },
   {
     question: 'How does the six-day Training System work?',
@@ -272,7 +258,7 @@ export const LANDING_FAQS: FaqItem[] = [
   {
     question: 'How does the Streak System work?',
     answer:
-      'Your Current Streak increases by 1 when you complete at least one qualifying activity (confirming a quest, saving a workout, or claiming a challenge) on a new calendar day. Merely opening the application does not extend your streak. Holding a Streak Shield automatically protects a single missed calendar day.',
+      'Your Current Streak increases by 1 when you complete at least one qualifying activity (confirming a quest or saving a workout) on a new calendar day. Merely opening the application does not extend your streak. Holding a Streak Shield automatically protects a single missed calendar day.',
   },
   {
     question: 'What is the Global Leaderboard?',

@@ -75,7 +75,7 @@ export function AppearancePanel({
   return (
     <div className="divide-y divide-white/[0.08]">
       {/* Section 1: Theme Palette */}
-      <section className="p-6 sm:p-7 space-y-4">
+      <section className="p-4 sm:p-6 space-y-4">
         <div>
           <span className="eyebrow-label text-accent-400">Appearance</span>
           <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Interface Theme</h2>
@@ -114,7 +114,7 @@ export function AppearancePanel({
       </section>
 
       {/* Section 2: Backdrop Surface Tint */}
-      <section className="p-6 sm:p-7 space-y-3.5">
+      <section className="p-4 sm:p-6 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-bold text-ink-100">Backdrop Base Tint</h3>
@@ -160,7 +160,7 @@ export function AppearancePanel({
       </section>
 
       {/* Section 3: Background Engine */}
-      <section className="p-6 sm:p-7 space-y-5">
+      <section className="p-4 sm:p-6 space-y-5">
         <div>
           <h3 className="font-display text-base font-bold text-ink-100">Background Mode</h3>
           <p className="text-xs text-ink-400 mt-0.5">

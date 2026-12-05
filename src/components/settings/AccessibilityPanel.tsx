@@ -9,7 +9,7 @@ interface AccessibilityPanelProps {
 export function AccessibilityPanel({ accessibility, onUpdate }: AccessibilityPanelProps) {
   return (
     <div className="divide-y divide-white/[0.08]">
-      <section className="p-6 sm:p-7 space-y-2">
+      <section className="p-4 sm:p-6 space-y-2">
         <span className="eyebrow-label text-accent-400">Accessibility</span>
         <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Motion, Contrast &amp; Density</h2>
         <p className="text-xs text-ink-400 leading-relaxed max-w-2xl">
@@ -17,7 +17,7 @@ export function AccessibilityPanel({ accessibility, onUpdate }: AccessibilityPan
         </p>
       </section>
 
-      <section className="px-6 sm:px-7 py-2 divide-y divide-white/[0.08]">
+      <section className="px-4 sm:px-6 py-2 divide-y divide-white/[0.08]">
         <ToggleRow
           label="Reduced Motion"
           description="Disables celebration confetti bursts and minimizes interface transition animations."

@@ -244,7 +244,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
         <div className="relative border-t border-white/[0.1] bg-ink-950/88 backdrop-blur-sm">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
             <SpecCell label="Progression Ladder" value="20 Ranks" detail="E-Rank to System Overlord" />
-            <SpecCell label="Workspace" value="8 Modules" detail="Unified command operating system" />
+            <SpecCell label="Workspace" value="7 Modules" detail="Unified command operating system" />
             <SpecCell label="Training Split" value="6-Day Plan" detail="Live timers, sets, reps & history" />
             <SpecCell label="XP Guardrail" value="10,000 XP" detail="Hard daily progression ceiling" />
           </div>
@@ -321,7 +321,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           </div>
         </section>
 
-        {/* CHAPTER 3: DESKTOP WORKSTATION SHOWCASE (ALL 8 MODULES) */}
+        {/* CHAPTER 3: DESKTOP WORKSTATION SHOWCASE (ALL 7 MODULES) */}
         <section id="preview" aria-labelledby="preview-heading" className="scroll-mt-20 mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
@@ -334,7 +334,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               </h2>
             </div>
             <p className="text-sm text-ink-400 max-w-md">
-              Switch through all eight authenticated sections directly using real rank tables, quests, and split templates.
+              Switch through all seven authenticated sections directly using real rank tables, quests, and split templates.
             </p>
           </div>
           <LandingPreview />
@@ -345,7 +345,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-10">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.1] pb-6">
               <div className="max-w-2xl space-y-2">
-                <p className="eyebrow-label text-accent-400">Complete Ecosystem · Eight Modules</p>
+                <p className="eyebrow-label text-accent-400">Complete Ecosystem · Seven Modules</p>
                 <h2
                   id="ecosystem-heading"
                   className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-ink-100 text-balance"
@@ -359,34 +359,38 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 border border-white/[0.08] rounded-md bg-ink-950/60">
-              {ECOSYSTEM_MODULES.map((mod, idx) => (
-                <article
-                  key={mod.id}
-                  className={`p-6 sm:p-7 flex flex-col justify-between gap-5 border-white/[0.08] ${
-                    idx % 2 === 0 ? 'md:border-r' : ''
-                  } ${idx < ECOSYSTEM_MODULES.length - 2 ? 'border-b' : idx < ECOSYSTEM_MODULES.length - 1 ? 'border-b md:border-b-0' : ''}`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                      <span className="font-semibold text-accent-sec-400 uppercase tracking-[0.14em]">
-                        {mod.number} · {mod.title}
-                      </span>
-                      <span className="text-ink-500">Module</span>
+              {ECOSYSTEM_MODULES.map((mod, idx) => {
+                const isLastOdd = idx === ECOSYSTEM_MODULES.length - 1 && ECOSYSTEM_MODULES.length % 2 === 1;
+                const hasBottomBorder = idx < ECOSYSTEM_MODULES.length - 1;
+                return (
+                  <article
+                    key={mod.id}
+                    className={`p-6 sm:p-7 flex flex-col justify-between gap-5 border-white/[0.08] ${
+                      isLastOdd ? 'md:col-span-2' : idx % 2 === 0 ? 'md:border-r' : ''
+                    } ${hasBottomBorder ? 'border-b' : ''}`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                        <span className="font-semibold text-accent-sec-400 uppercase tracking-[0.14em]">
+                          {mod.number} · {mod.title}
+                        </span>
+                        <span className="text-ink-500">Module</span>
+                      </div>
+                      <h3 className="font-display text-lg sm:text-xl font-bold text-ink-100">{mod.headline}</h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-ink-300">{mod.description}</p>
                     </div>
-                    <h3 className="font-display text-lg sm:text-xl font-bold text-ink-100">{mod.headline}</h3>
-                    <p className="text-xs sm:text-sm leading-relaxed text-ink-300">{mod.description}</p>
-                  </div>
 
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 pt-3 border-t border-white/[0.07]">
-                    {mod.capabilities.map((cap) => (
-                      <li key={cap} className="flex items-start gap-2 text-xs text-ink-300">
-                        <span className="mt-1.5 h-1 w-1 shrink-0 bg-accent-400" aria-hidden="true" />
-                        <span>{cap}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+                    <ul className={`grid grid-cols-1 sm:grid-cols-2 ${isLastOdd ? 'lg:grid-cols-3' : ''} gap-x-4 gap-y-2 pt-3 border-t border-white/[0.07]`}>
+                      {mod.capabilities.map((cap) => (
+                        <li key={cap} className="flex items-start gap-2 text-xs text-ink-300">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 bg-accent-400" aria-hidden="true" />
+                          <span>{cap}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] pt-6">

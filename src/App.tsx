@@ -19,7 +19,6 @@ const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default:
 const Missions = lazy(() => import('./views/Missions').then((m) => ({ default: m.Missions })));
 const SixDayWorkout = lazy(() => import('./components/SixDayWorkout').then((m) => ({ default: m.SixDayWorkout })));
 const Evolution = lazy(() => import('./views/Evolution').then((m) => ({ default: m.Evolution })));
-const Challenges = lazy(() => import('./views/Challenges').then((m) => ({ default: m.Challenges })));
 const Leaderboard = lazy(() => import('./views/Leaderboard').then((m) => ({ default: m.Leaderboard })));
 const Profile = lazy(() => import('./views/Profile').then((m) => ({ default: m.Profile })));
 const Settings = lazy(() => import('./views/Settings').then((m) => ({ default: m.Settings })));
@@ -32,7 +31,6 @@ const VALID_VIEWS = new Set<ViewId>([
   'quests',
   'workout',
   'evolution',
-  'challenges',
   'leaderboard',
   'profile',
   'settings',
@@ -347,7 +345,6 @@ function AppContent() {
               {view === 'quests' && <Missions />}
               {view === 'workout' && <SixDayWorkout />}
               {view === 'evolution' && <Evolution />}
-              {view === 'challenges' && <Challenges onNavigate={handleNavigate} />}
               {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
               {view === 'profile' && <Profile />}
               {view === 'settings' && <Settings />}

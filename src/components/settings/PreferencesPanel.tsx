@@ -20,31 +20,29 @@ export function PreferencesPanel({
 
   return (
     <div className="divide-y divide-white/[0.08]">
-      <section className="p-6 sm:p-7 space-y-2">
-        <span className="eyebrow-label text-accent-400">Preferences</span>
+      <section className="p-4 sm:p-6 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="eyebrow-label text-accent-400">Preferences</span>
+          <span className="text-ink-400" aria-hidden="true">
+            {soundEnabled ? <Volume2 size={16} className="text-accent-400" /> : <VolumeX size={16} />}
+          </span>
+        </div>
         <h2 className="font-display text-xl font-bold text-ink-100">System Audio &amp; Daily Routine</h2>
         <p className="text-xs text-ink-400">
           Control synthesized WebAudio feedback and choose which core quests appear in your daily ledger.
         </p>
 
-        <div className="pt-3 divide-y divide-white/[0.08]">
-          <div className="flex items-center gap-3 pb-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/[0.1] bg-ink-950/75 text-accent-400">
-              {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} className="text-ink-400" />}
-            </span>
-            <div className="flex-1 min-w-0">
-              <ToggleRow
-                label="System Audio & WebAudio SFX"
-                description="Synthesized confirmation chimes when completing quests, saving workouts, and unlocking ranks."
-                enabled={soundEnabled}
-                onToggle={onToggleSound}
-              />
-            </div>
-          </div>
+        <div className="pt-2 divide-y divide-white/[0.08]">
+          <ToggleRow
+            label="System Audio & WebAudio SFX"
+            description="Synthesized confirmation chimes when completing quests, saving workouts, and unlocking ranks."
+            enabled={soundEnabled}
+            onToggle={onToggleSound}
+          />
         </div>
       </section>
 
-      <section className="p-6 sm:p-7 space-y-4">
+      <section className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h3 className="font-display text-base font-bold text-ink-100">Active Core Quests</h3>
@@ -61,7 +59,7 @@ export function PreferencesPanel({
           {orderedTasks.map((task) => {
             const disableTurnOff = task.enabled && activeCount <= 1;
             return (
-              <div key={task.id} className="py-3.5 flex items-center justify-between gap-4">
+              <div key={task.id} className="py-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 flex items-center gap-3">
                   <span
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/[0.1] bg-ink-950/70 text-base"
@@ -69,13 +67,13 @@ export function PreferencesPanel({
                   >
                     {task.emoji || '◆'}
                   </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm font-semibold text-ink-100 truncate">{task.label}</strong>
-                      <span className="font-mono text-xs text-accent-sec-400 tabular-nums">+{task.points} XP</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <strong className="text-sm font-semibold text-ink-100 break-words">{task.label}</strong>
+                      <span className="font-mono text-xs text-accent-sec-400 tabular-nums shrink-0">+{task.points} XP</span>
                     </div>
                     {task.description ? (
-                      <p className="mt-0.5 text-xs text-ink-400 truncate">{task.description}</p>
+                      <p className="mt-0.5 text-xs text-ink-400 break-words">{task.description}</p>
                     ) : null}
                   </div>
                 </div>

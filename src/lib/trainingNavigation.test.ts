@@ -51,6 +51,25 @@ describe('trainingNavigation boundaries and adjacent stepping', () => {
     assert.equal(clampWorkoutDayIndex(-3, 6), 0);
     assert.equal(clampWorkoutDayIndex(99, 6), 5);
   });
+
+  it('supports full sequential sweep across all 6 days forward and backward', () => {
+    let idx = 0;
+    const forwardVisited: number[] = [idx];
+    for (let step = 0; step < 5; step++) {
+      idx = getAdjacentWorkoutDayIndex(idx, 1, 6);
+      forwardVisited.push(idx);
+    }
+    assert.deepEqual(forwardVisited, [0, 1, 2, 3, 4, 5]);
+    assert.equal(getWorkoutDayBoundary(idx, 6).hasNext, false);
+
+    const backwardVisited: number[] = [];
+    for (let step = 0; step < 5; step++) {
+      idx = getAdjacentWorkoutDayIndex(idx, -1, 6);
+      backwardVisited.push(idx);
+    }
+    assert.deepEqual(backwardVisited, [4, 3, 2, 1, 0]);
+    assert.equal(getWorkoutDayBoundary(idx, 6).hasPrevious, false);
+  });
 });
 
 describe('trainingNavigation session state persistence across refresh', () => {

@@ -312,14 +312,17 @@ export function Settings() {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         <nav
           aria-label="Settings categories"
-          className="lg:col-span-3 lg:sticky lg:top-6 rounded-md border border-white/[0.1] bg-elevated1/65 p-1.5 flex lg:flex-col gap-1 overflow-x-auto"
+          className="lg:col-span-3 lg:sticky lg:top-20 rounded-md border border-white/[0.1] bg-elevated1/65 overflow-hidden grid grid-cols-2 lg:flex lg:flex-col lg:p-1.5 lg:gap-1"
         >
-          {NAV_CATEGORIES.map((item) => {
+          {NAV_CATEGORIES.map((item, idx) => {
             const Icon = item.icon;
             const active = section === item.id;
+            const isLastOdd = idx === NAV_CATEGORIES.length - 1 && NAV_CATEGORIES.length % 2 === 1;
+            const hasRightBorder = !isLastOdd && idx % 2 === 0;
+            const hasBottomBorder = idx < NAV_CATEGORIES.length - 1;
             return (
               <button
                 key={item.id}
@@ -329,9 +332,13 @@ export function Settings() {
                   playSound('click');
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex shrink-0 lg:w-full items-center gap-2.5 rounded-md px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`relative flex items-center gap-2.5 px-3.5 py-3 lg:rounded-md min-h-[48px] lg:min-h-[44px] w-full text-left text-xs font-semibold transition-colors border-white/[0.08] ${
+                  isLastOdd ? 'col-span-2 lg:col-span-1' : ''
+                } ${hasRightBorder ? 'border-r lg:border-r-0' : ''} ${
+                  hasBottomBorder ? 'border-b lg:border-b-0' : ''
+                } ${
                   active
-                    ? 'bg-white/[0.08] text-ink-100'
+                    ? 'bg-accent-500/[0.12] lg:bg-white/[0.08] text-ink-100'
                     : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100'
                 }`}
               >
@@ -343,12 +350,12 @@ export function Settings() {
                 )}
                 {active && (
                   <span
-                    className="lg:hidden absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent-400"
+                    className="lg:hidden absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-accent-400"
                     aria-hidden="true"
                   />
                 )}
                 <Icon size={15} className={`shrink-0 ${active ? 'text-accent-400' : ''}`} />
-                <span>{item.label}</span>
+                <span className="leading-tight">{item.label}</span>
               </button>
             );
           })}

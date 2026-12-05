@@ -19,7 +19,7 @@ const REMINDER_FLAGS: {
   {
     id: 'tasks',
     label: 'Daily Quest Reminders',
-    description: 'Preference flag for uncompleted core and extra quests before daily reset.',
+    description: 'Preference flag for uncompleted Main Quests before daily reset.',
   },
   {
     id: 'water',
@@ -48,7 +48,7 @@ export function NotificationsPanel({ notifications, onUpdateNotification }: Noti
 
   return (
     <div className="divide-y divide-white/[0.08]">
-      <section className="p-6 sm:p-7 space-y-2">
+      <section className="p-4 sm:p-6 space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <span className="eyebrow-label text-accent-400">Notifications</span>
@@ -63,7 +63,7 @@ export function NotificationsPanel({ notifications, onUpdateNotification }: Noti
         </p>
       </section>
 
-      <section className="px-6 sm:px-7 py-2 divide-y divide-white/[0.08]">
+      <section className="px-4 sm:px-6 py-2 divide-y divide-white/[0.08]">
         {REMINDER_FLAGS.map((item) => {
           const isEnabled = Boolean(notifications[item.id]);
           return (

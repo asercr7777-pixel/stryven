@@ -120,6 +120,8 @@ export function SixDayWorkout() {
   const cloudRestoreStartedFor = useRef<string | null>(null);
   const cloudHistoryLoadedFor = useRef<string | null>(null);
   const finishingRef = useRef(false);
+  const dayTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeRef = useRef(0);
   const [cloudPlanReady, setCloudPlanReady] = useState(false);
   const [days, setDays] = useState<Day[]>(load);
   const [savedSession] = useState(loadActiveSession);
@@ -326,6 +328,7 @@ export function SixDayWorkout() {
 
   const dayBoundary = getWorkoutDayBoundary(active, days.length);
   const safeActive = dayBoundary.active;
+  activeRef.current = safeActive;
   const current = days[safeActive] ?? days[0];
   const progress = useMemo(() => {
     const total = current.exercises.length;
@@ -333,19 +336,23 @@ export function SixDayWorkout() {
   }, [current]);
   const todayHistory = useMemo(() => history.filter((h) => dayKey(h.completedAt) === todayKey()), [history]);
 
-  const selectDay = (targetIndex: number) => {
+  const selectDay = (targetIndex: number, moveFocus = false) => {
     const nextIndex = clampWorkoutDayIndex(targetIndex, days.length);
+    activeRef.current = nextIndex;
     setActive(nextIndex);
     setEditingDay(false);
     setDayName('');
+    if (moveFocus) {
+      dayTabRefs.current[nextIndex]?.focus();
+    }
   };
 
-  const goToPreviousDay = () => {
-    selectDay(getAdjacentWorkoutDayIndex(safeActive, -1, days.length));
+  const goToPreviousDay = (moveFocus = false) => {
+    selectDay(getAdjacentWorkoutDayIndex(activeRef.current, -1, days.length), moveFocus);
   };
 
-  const goToNextDay = () => {
-    selectDay(getAdjacentWorkoutDayIndex(safeActive, 1, days.length));
+  const goToNextDay = (moveFocus = false) => {
+    selectDay(getAdjacentWorkoutDayIndex(activeRef.current, 1, days.length), moveFocus);
   };
 
   const persist = (next: Day[]) => {
@@ -698,6 +705,9 @@ export function SixDayWorkout() {
               return (
                 <button
                   key={d.id}
+                  ref={(el) => {
+                    dayTabRefs.current[i] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
@@ -706,19 +716,19 @@ export function SixDayWorkout() {
                   onKeyDown={(e) => {
                     if (e.key === 'ArrowRight') {
                       e.preventDefault();
-                      goToNextDay();
+                      goToNextDay(true);
                     } else if (e.key === 'ArrowLeft') {
                       e.preventDefault();
-                      goToPreviousDay();
+                      goToPreviousDay(true);
                     } else if (e.key === 'Home') {
                       e.preventDefault();
-                      selectDay(0);
+                      selectDay(0, true);
                     } else if (e.key === 'End') {
                       e.preventDefault();
-                      selectDay(days.length - 1);
+                      selectDay(days.length - 1, true);
                     }
                   }}
-                  className={`relative p-3.5 text-left transition-colors min-h-[76px] ${
+                  className={`relative p-3.5 text-left transition-colors min-h-[76px] focus-visible:outline-offset-[-2px] ${
                     isSelected ? 'bg-accent-500/[0.12]' : 'hover:bg-white/[0.03]'
                   }`}
                 >
@@ -794,7 +804,7 @@ export function SixDayWorkout() {
               >
                 <button
                   type="button"
-                  onClick={goToPreviousDay}
+                  onClick={() => goToPreviousDay(false)}
                   disabled={!dayBoundary.hasPrevious}
                   aria-label="Previous workout day"
                   className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-ink-200 transition hover:bg-white/[0.05] hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
@@ -810,7 +820,7 @@ export function SixDayWorkout() {
                 </span>
                 <button
                   type="button"
-                  onClick={goToNextDay}
+                  onClick={() => goToNextDay(false)}
                   disabled={!dayBoundary.hasNext}
                   aria-label="Next workout day"
                   className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-ink-200 transition hover:bg-white/[0.05] hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"

@@ -44,10 +44,10 @@ export function ToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="py-4 flex items-center justify-between gap-4">
-      <div className="min-w-0 flex-1 pr-2">
-        <strong className="block text-sm font-semibold text-ink-100">{label}</strong>
-        <p className="mt-0.5 text-xs text-ink-400 leading-relaxed">{description}</p>
+    <div className="py-4 flex items-center justify-between gap-3 sm:gap-4">
+      <div className="min-w-0 flex-1 pr-1 sm:pr-2">
+        <strong className="block text-sm font-semibold text-ink-100 break-words">{label}</strong>
+        <p className="mt-0.5 text-xs text-ink-400 leading-relaxed break-words">{description}</p>
       </div>
       <button
         type="button"

@@ -39,7 +39,7 @@ export function PersonalizationPanel({
   return (
     <div className="divide-y divide-white/[0.08]">
       {/* Live Identity Preview Strip */}
-      <section className="p-6 sm:p-7 space-y-4">
+      <section className="p-4 sm:p-6 space-y-4">
         <div>
           <span className="eyebrow-label text-accent-sec-400">Personalization</span>
           <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Hunter Identity</h2>
@@ -67,7 +67,7 @@ export function PersonalizationPanel({
       </section>
 
       {/* Codename Field */}
-      <section className="p-6 sm:p-7 space-y-2.5">
+      <section className="p-4 sm:p-6 space-y-2.5">
         <label htmlFor="hunter-codename" className="font-display text-base font-bold text-ink-100 block">
           Hunter Codename
         </label>
@@ -77,11 +77,11 @@ export function PersonalizationPanel({
             e.preventDefault();
             onCommitCodename();
           }}
-          className="flex flex-wrap items-center gap-2.5 max-w-md pt-1"
+          className="flex flex-col sm:flex-row sm:items-center gap-2.5 max-w-md pt-1"
         >
           <input
             id="hunter-codename"
-            className="input flex-1 min-w-[180px]"
+            className="input flex-1 min-w-0"
             value={codenameDraft}
             maxLength={20}
             placeholder="Hunter name"
@@ -96,7 +96,7 @@ export function PersonalizationPanel({
           <button
             type="submit"
             disabled={codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20) === username}
-            className="btn-primary text-xs shrink-0"
+            className="btn-primary text-xs shrink-0 w-full sm:w-auto"
           >
             {saveCodenameLabel}
           </button>
@@ -105,7 +105,7 @@ export function PersonalizationPanel({
       </section>
 
       {/* Avatar Emblem Grid */}
-      <section className="p-6 sm:p-7 space-y-3">
+      <section className="p-4 sm:p-6 space-y-3">
         <div>
           <h3 className="font-display text-base font-bold text-ink-100">Avatar Emblem</h3>
           <p className="text-xs text-ink-400 mt-0.5">Select your default emblem symbol (custom portraits can be uploaded in Hunter Profile).</p>
@@ -131,7 +131,7 @@ export function PersonalizationPanel({
 
       {/* Highlight & Banner Presets */}
       <section className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
-        <div className="p-6 sm:p-7 space-y-3">
+        <div className="p-4 sm:p-6 space-y-3">
           <h3 className="font-display text-sm font-bold text-ink-100">Name Highlight Color</h3>
           <div className="flex flex-wrap gap-2">
             {NAME_COLORS.map((color) => (
@@ -147,7 +147,7 @@ export function PersonalizationPanel({
           </div>
         </div>
 
-        <div className="p-6 sm:p-7 space-y-3">
+        <div className="p-4 sm:p-6 space-y-3">
           <h3 className="font-display text-sm font-bold text-ink-100">Profile Banner Accent</h3>
           <div className="flex flex-wrap gap-2">
             {BANNER_COLORS.map((color) => (

@@ -415,7 +415,7 @@ export function Profile() {
             <p className="eyebrow-label text-accent-400">Earned Equipment Locker</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Profile Loadout</h2>
             <p className="text-xs text-ink-400 mt-0.5">
-              Titles, Frames, Auras, Weapons, and Shields unlock by reaching Ranks, Milestones, and Boss Challenges.
+              Titles, Frames, Auras, Weapons, and Shields unlock by reaching Ranks and Progression Milestones.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -443,7 +443,7 @@ export function Profile() {
             toneClass="text-gold-400"
             hasEquipped={Boolean(state.equipped.title)}
             onClear={() => unequipItem('title')}
-            emptyCopy="Earn rank milestones or clear Boss Challenges to unlock titles."
+            emptyCopy="Advance Ranks and career milestones to unlock titles."
           >
             {unlockedTitles.map((t) => {
               const active = state.equipped.title === t.id;
@@ -469,7 +469,7 @@ export function Profile() {
             toneClass="text-accent-sec-400"
             hasEquipped={Boolean(state.equipped.frame)}
             onClear={() => unequipItem('frame')}
-            emptyCopy="Complete Boss Challenges to unlock avatar frames."
+            emptyCopy="Unlock progression milestones to earn avatar frames."
           >
             {unlockedFrames.map((f) => {
               const active = state.equipped.frame === f.id;
@@ -523,7 +523,7 @@ export function Profile() {
             toneClass="text-danger-400"
             hasEquipped={Boolean(state.equipped.weapon)}
             onClear={() => unequipItem('weapon')}
-            emptyCopy="Advance Ranks or clear Trials to unlock weapons."
+            emptyCopy="Advance Ranks and progression milestones to unlock weapons."
           >
             {unlockedWeapons.map((w) => {
               const active = state.equipped.weapon === w.id;
@@ -673,7 +673,7 @@ export function Profile() {
             <EmptyState
               icon={<Trophy size={18} />}
               title="No honors earned yet"
-              description="Claim milestones and Boss Challenges to record honors on your profile."
+              description="Complete career milestones and rank thresholds to record honors on your profile."
             />
           )}
         </div>

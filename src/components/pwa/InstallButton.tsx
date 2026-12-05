@@ -8,10 +8,11 @@ interface InstallButtonProps {
   isInstallable: boolean;
   isInstalled: boolean;
   onInstall: () => Promise<boolean>;
+  className?: string;
   children?: ReactNode;
 }
 
-export function InstallButton({ isInstallable, isInstalled, onInstall, children }: InstallButtonProps) {
+export function InstallButton({ isInstallable, isInstalled, onInstall, className = '', children }: InstallButtonProps) {
   const [showModal, setShowModal] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -76,7 +77,7 @@ export function InstallButton({ isInstallable, isInstalled, onInstall, children 
           onClick={openInstallDialog}
           disabled={isInstalled || installing}
           aria-label="Install STRYVEN"
-          className="btn-ghost gap-2.5 text-xs uppercase tracking-wider"
+          className={`btn-ghost gap-2.5 text-xs uppercase tracking-wider ${className}`}
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent-500/35 bg-accent-500/15 text-accent-400">
             <Download size={14} />

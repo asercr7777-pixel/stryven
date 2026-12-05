@@ -13,14 +13,12 @@ import {
   Sliders,
   Target,
   TrendingUp,
-  Trophy,
   UserRound,
 } from 'lucide-react';
 import { RANKS } from '../../data/ranks';
 import { CORE_TASKS, WORKOUT_SPLIT } from '../../data/tasks';
 import { RankBadge } from '../ui/RankBadge';
 import { XpBar } from '../ui/XpBar';
-import { ProgressBar } from '../ui/ProgressBar';
 
 type PreviewTabId =
   | 'dashboard'
@@ -28,7 +26,6 @@ type PreviewTabId =
   | 'training'
   | 'evolution'
   | 'profile'
-  | 'challenges'
   | 'settings'
   | 'leaderboard';
 
@@ -37,7 +34,6 @@ const PREVIEW_TABS: { id: PreviewTabId; label: string; scope: string; icon: type
   { id: 'quests', label: 'Quests', scope: 'Daily Ledger', icon: Target },
   { id: 'training', label: 'Training', scope: '6-Day Split', icon: Dumbbell },
   { id: 'evolution', label: 'Evolution', scope: 'Analytics & Tree', icon: TrendingUp },
-  { id: 'challenges', label: 'Challenges', scope: 'Trials & Bosses', icon: Trophy },
   { id: 'leaderboard', label: 'Leaderboard', scope: 'Standings', icon: Medal },
   { id: 'profile', label: 'Hunter Profile', scope: 'Gear & Honors', icon: UserRound },
   { id: 'settings', label: 'Settings', scope: '7 Categories', icon: Settings },
@@ -69,7 +65,7 @@ export function LandingPreview() {
           </span>
         </div>
         <span className="font-mono text-xs text-ink-400">
-          8 Modules · Interactive Live Preview
+          7 Modules · Interactive Live Preview
         </span>
       </div>
 
@@ -198,9 +194,9 @@ export function LandingPreview() {
               </div>
               <div className="md:col-span-5 border-t md:border-t-0 md:border-l border-white/[0.08] pt-4 md:pt-0 md:pl-6 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="eyebrow-label text-accent-sec-400">Extra Quests &amp; Filtering</span>
+                  <span className="eyebrow-label text-accent-sec-400">Category Structure &amp; Filtering</span>
                   <p className="text-xs text-ink-300 leading-relaxed">
-                    Pair core habits with custom Extra Quests for study sessions, deep work blocks, or mobility routines across All, Pending, and Completed views.
+                    Organize Main Quests across Physical, Mindset, Discipline, and Execution categories, reorder priorities, and filter across All, Pending, and Completed views.
                   </p>
                 </div>
                 <div className="border-t border-white/[0.08] pt-3 text-xs text-ink-400 space-y-1">
@@ -282,28 +278,6 @@ export function LandingPreview() {
             </div>
           )}
 
-          {activeTab === 'challenges' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08] border-y border-white/[0.08]">
-              <div className="py-4 md:pr-5 space-y-2.5">
-                <span className="eyebrow-label text-accent-sec-400">Daily Challenges</span>
-                <p className="text-sm font-semibold text-ink-100">24-Hour Objectives</p>
-                <p className="text-xs text-ink-400">Evaluated directly on today&apos;s quests and logged workouts (60–150 XP).</p>
-                <ProgressBar value={2} max={3} compact />
-              </div>
-              <div className="py-4 md:px-5 space-y-2.5">
-                <span className="eyebrow-label text-accent-400">Weekly Missions</span>
-                <p className="text-sm font-semibold text-ink-100">7-Day Consistency</p>
-                <p className="text-xs text-ink-400">Tracks 3 training sessions, 20 quests, or a 5-day active week.</p>
-                <ProgressBar value={3} max={5} compact tone="emerald" />
-              </div>
-              <div className="py-4 md:pl-5 space-y-2.5">
-                <span className="eyebrow-label text-gold-400">Boss Trials</span>
-                <p className="text-sm font-semibold text-ink-100">Multi-Stage Unlocks</p>
-                <p className="text-xs text-ink-400">Verified XP, workout count, full-clear days, and streak unlocks.</p>
-                <ProgressBar value={1} max={1} compact tone="gold" />
-              </div>
-            </div>
-          )}
 
           {activeTab === 'leaderboard' && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -400,7 +374,7 @@ export function LandingPreview() {
 
           <div className="border-t border-white/[0.08] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
             <span className="font-mono uppercase tracking-wider">Module Scope: {currentMeta.scope}</span>
-            <span>All 8 modules included in every STRYVEN account</span>
+            <span>All 7 modules included in every STRYVEN account</span>
           </div>
         </div>
       </div>
