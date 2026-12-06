@@ -1,11 +1,35 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
+function parseUrlSafe(raw: string): URL | null {
+  try {
+    return raw ? new URL(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const rawSupabaseUrl = process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || '';
   const supabaseUrl = rawSupabaseUrl.trim().replace(/\/+$/, '').replace(/\/rest\/v1\/?$/i, '');
   const supabaseKey = (process.env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
+
+  const appUrlRaw = (process.env.APP_URL || env.APP_URL || '').trim();
+  const appUrl = parseUrlSafe(appUrlRaw);
+  const isHttpsProxy = appUrl?.protocol === 'https:';
+  const ngAllowedHosts = (process.env.NG_ALLOWED_HOSTS || env.NG_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean);
+  const allowedHosts = Array.from(
+    new Set([
+      'localhost',
+      '127.0.0.1',
+      ...(appUrl?.hostname ? [appUrl.hostname] : []),
+      ...ngAllowedHosts,
+    ]),
+  );
 
   return {
     plugins: [react()],
@@ -13,7 +37,13 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       host: '0.0.0.0',
       strictPort: true,
-      hmr: process.env.DISABLE_HMR !== 'true',
+      allowedHosts,
+      hmr: isHttpsProxy
+        ? {
+            protocol: 'wss',
+            clientPort: Number(appUrl.port || 443),
+          }
+        : true,
     },
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),

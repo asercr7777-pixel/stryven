@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.3.0-obsidian';
+const CACHE_VERSION = 'v2.4.0-obsidian';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
@@ -57,6 +57,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api') || url.hostname.includes('supabase')) return;
+  if (
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.startsWith('/__') ||
+    url.pathname.startsWith('/_aistudio') ||
+    /\.(ts|tsx|jsx|mts|cts|map)$/i.test(url.pathname) ||
+    url.searchParams.has('t') ||
+    url.searchParams.has('v') ||
+    url.searchParams.has('import') ||
+    url.searchParams.has('direct') ||
+    url.searchParams.has('html-proxy')
+  ) {
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

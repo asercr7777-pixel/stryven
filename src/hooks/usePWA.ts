@@ -32,6 +32,37 @@ export function usePWA() {
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
 
+    if (import.meta.env.DEV) {
+      if ('serviceWorker' in navigator) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        void navigator.serviceWorker
+          .getRegistrations()
+          .then(async (regs) => {
+            const results = await Promise.all(regs.map((reg) => reg.unregister()));
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((key) => caches.delete(key)));
+            }
+            if (hadController && results.some(Boolean)) {
+              const reloadKey = 'stryven-dev-sw-purged';
+              try {
+                if (!window.sessionStorage.getItem(reloadKey)) {
+                  window.sessionStorage.setItem(reloadKey, '1');
+                  window.location.reload();
+                }
+              } catch {
+                window.location.reload();
+              }
+            }
+          })
+          .catch(() => undefined);
+      }
+      return () => {
+        window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+        window.removeEventListener('appinstalled', onAppInstalled);
+      };
+    }
+
     let cancelled = false;
     let visibilityListener: (() => void) | null = null;
     let refreshing = false;
@@ -71,12 +102,17 @@ export function usePWA() {
         .catch((err) => console.warn('[PWA] SW registration failed:', err));
     };
 
-    // Do not compete with the first render. Register once the browser is idle.
+    const hasController = 'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
     const idle = (window as Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
     let idleId: number | undefined;
     let timeoutId: number | undefined;
-    if (idle) idleId = idle(register, { timeout: 2500 });
-    else timeoutId = window.setTimeout(register, 1200);
+    if (hasController) {
+      register();
+    } else if (idle) {
+      idleId = idle(register, { timeout: 2500 });
+    } else {
+      timeoutId = window.setTimeout(register, 1200);
+    }
 
     return () => {
       cancelled = true;
