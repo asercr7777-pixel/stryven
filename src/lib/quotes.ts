@@ -35,7 +35,7 @@ export const HUNTER_QUOTES: readonly HunterQuote[] = [
   {
     id: 'quiet-compounding',
     text: 'Small actions logged honestly compound faster than grand plans left untouched.',
-    author: 'Evolution Principle',
+    author: 'System Principle',
     pillar: 'Progression',
   },
   {
@@ -71,7 +71,7 @@ export const HUNTER_QUOTES: readonly HunterQuote[] = [
   {
     id: 'measured-growth',
     text: 'Track what actually happened, not what you meant to do. Honest logs turn effort into evidence.',
-    author: 'Evolution Principle',
+    author: 'System Principle',
     pillar: 'Progression',
   },
   {

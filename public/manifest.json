@@ -46,10 +46,10 @@
       "icons": [{ "src": "icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Evolution",
-      "short_name": "Evolution",
-      "description": "View analytics, skill tree, and milestones",
-      "url": "./?view=evolution",
+      "name": "Study",
+      "short_name": "Study",
+      "description": "Focus timer, subjects, study goals, and learning analytics",
+      "url": "./?view=study",
       "icons": [{ "src": "icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],

@@ -12,6 +12,18 @@ import { createDefaultState, levelFromXp, todayStr, uid, nowWeekKey, STORAGE_KEY
 import { DAILY_CHALLENGES, DAILY_LOGIN_REWARDS, SPIN_REWARDS, WEEKLY_MISSIONS } from '../data/tasks';
 import { DAILY_XP_CAP } from '../data/rewards';
 import { RANKS, getRankByXp, getRankIndex } from '../data/ranks';
+import { getClaimableRankIds } from '../lib/rankRewards';
+import {
+  calculateStudySessionXp,
+  DEFAULT_STUDY_GOALS,
+  hasCompletedStudyLocalId,
+  MAX_STUDY_SESSION_SECONDS,
+  normalizeStudyGoals,
+  sanitizeStudyColor,
+  STUDY_ACTIVE_TIMER_STORAGE_KEY,
+  type StudyGoals,
+  type StudySession,
+} from '../lib/study';
 import { AURAS, RARITY_META, WEAPONS, TITLES, type Rarity } from '../data/collections';
 import { DUNGEONS, SECRET_DUNGEONS, BOSS_DUNGEON } from '../data/dungeons';
 import { BOSS_CHALLENGES } from '../data/challenges';
@@ -25,6 +37,8 @@ import {
   countTotalCompletedQuests,
   evaluateRequirement,
   isCanonicalCoreTask,
+  isMissingRpcError,
+  isMissingSchemaError,
   MAX_CUSTOM_TASKS,
   MAX_MAIN_TASKS,
   MAX_WORKOUT_SESSION_SECONDS,
@@ -61,6 +75,10 @@ let saveTimer: number | null = null;
 let leaderboardSyncTimer: number | null = null;
 let pendingPrefPatch: Record<string, unknown> = {};
 let cloudQueue: Promise<void> = Promise.resolve();
+let missingDispatchRpc = false;
+let missingPreferencesRpc = false;
+let missingLeaderboardSyncRpc = false;
+let missingStudyCloudSchema = false;
 const listeners = new Set<() => void>();
 
 const SERVER_AUTHORITATIVE_KEYS: (keyof AppState)[] = [
@@ -84,6 +102,10 @@ const SERVER_AUTHORITATIVE_KEYS: (keyof AppState)[] = [
   'lastWorkoutDate',
   'workoutSessions',
   'totalWorkoutSeconds',
+  'studySessions',
+  'totalStudySeconds',
+  'studyDailyXpDate',
+  'dailyStudyXp',
   'dailyChallengeIds',
   'dailyChallengeCompleted',
   'dailyChallengeDate',
@@ -252,6 +274,15 @@ function normalizeLoadedState(cloudState: AppState, def: AppState): AppState {
       pull: cloudState.workoutRewardsClaimedToday?.pull ?? false,
       leg: cloudState.workoutRewardsClaimedToday?.leg ?? false,
     },
+    studyGoals: normalizeStudyGoals(cloudState.studyGoals),
+    studySessions: Array.isArray(cloudState.studySessions)
+      ? cloudState.studySessions
+          .filter((entry): entry is StudySession => Boolean(entry && typeof entry.id === 'string' && Number.isFinite(entry.durationSeconds)))
+          .slice(0, 500)
+      : def.studySessions,
+    totalStudySeconds: Math.max(0, Math.floor(Number(cloudState.totalStudySeconds ?? 0) || 0)),
+    studyDailyXpDate: typeof cloudState.studyDailyXpDate === 'string' ? cloudState.studyDailyXpDate : null,
+    dailyStudyXp: Math.max(0, Math.floor(Number(cloudState.dailyStudyXp ?? 0) || 0)),
   };
 }
 
@@ -273,6 +304,24 @@ function writeOfflineState(state: AppState) {
   }
 }
 
+function readScopedFallbackState(userId: string): AppState | null {
+  try {
+    const raw = localStorage.getItem(`${STORAGE_KEY}:${userId}`);
+    if (!raw) return null;
+    return normalizeLoadedState(JSON.parse(raw) as AppState, createDefaultState());
+  } catch {
+    return null;
+  }
+}
+
+function writeScopedFallbackState(userId: string, state: AppState) {
+  try {
+    localStorage.setItem(`${STORAGE_KEY}:${userId}`, JSON.stringify(state));
+  } catch {
+    /* Ignore storage quota errors in private mode */
+  }
+}
+
 function applyServerStateSlice(serverRaw: AppState) {
   const normalized = normalizeLoadedState(serverRaw, createDefaultState());
   const patched = { ...globalState };
@@ -285,19 +334,35 @@ function applyServerStateSlice(serverRaw: AppState) {
 
 function setState(updater: (s: AppState) => AppState) {
   globalState = updater(globalState);
-  if (!isSupabaseConfigured()) writeOfflineState(globalState);
+  if (!isSupabaseConfigured()) {
+    writeOfflineState(globalState);
+  } else if (globalUserId && (missingDispatchRpc || missingPreferencesRpc)) {
+    writeScopedFallbackState(globalUserId, globalState);
+  }
   notify();
 }
 
 async function savePreferencesRpcInternal(patch: Record<string, unknown>): Promise<boolean> {
   if (!isSupabaseConfigured() || !globalUserId) return false;
   const uidAtCall = globalUserId;
+  if (missingPreferencesRpc) {
+    writeScopedFallbackState(uidAtCall, globalState);
+    return true;
+  }
   try {
     const { data, error } = await supabase.rpc('save_user_preferences', {
       p_patch: patch,
       p_today_key: todayStr(),
     });
     if (error) {
+      if (isMissingRpcError(error, 'save_user_preferences')) {
+        if (!missingPreferencesRpc) {
+          missingPreferencesRpc = true;
+          console.warn('[STRYVEN] Cloud preferences RPC awaits database migration; persisting locally.');
+        }
+        writeScopedFallbackState(uidAtCall, globalState);
+        return true;
+      }
       console.error('[savePreferences] rpc error:', error);
       if ('username' in patch) {
         const msg = String(error.message || '');
@@ -383,9 +448,17 @@ function rollbackLocalWorkoutEntry(localId: string) {
 function dispatchProgressionAction(action: string, payload: Record<string, unknown> = {}) {
   if (!isSupabaseConfigured() || !globalUserId) return;
   const uidAtCall = globalUserId;
+  if (missingDispatchRpc) {
+    writeScopedFallbackState(uidAtCall, globalState);
+    return;
+  }
   const todayKey = todayStr();
   cloudQueue = cloudQueue.then(async () => {
     if (uidAtCall !== globalUserId) return;
+    if (missingDispatchRpc) {
+      writeScopedFallbackState(uidAtCall, globalState);
+      return;
+    }
     await flushPreferencesInternal();
     try {
       const { data, error } = await supabase.rpc('dispatch_stryven_action', {
@@ -394,6 +467,14 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
         p_today_key: todayKey,
       });
       if (error) {
+        if (isMissingRpcError(error, 'dispatch_stryven_action')) {
+          if (!missingDispatchRpc) {
+            missingDispatchRpc = true;
+            console.warn('[STRYVEN] Cloud progression RPC (dispatch_stryven_action) awaits database migration; using local session state.');
+          }
+          writeScopedFallbackState(uidAtCall, globalState);
+          return;
+        }
         console.error(`[dispatch:${action}] rpc error:`, error);
         if (action === 'save_workout_session') {
           const meta = payload.metadata as Record<string, unknown> | undefined;
@@ -450,8 +531,18 @@ async function syncLeaderboardInternal(state: AppState): Promise<boolean> {
       }
       return true;
     }
+    if (missingLeaderboardSyncRpc) {
+      return false;
+    }
     const { data, error } = await supabase.rpc('sync_my_leaderboard_entry', { p_today_key: todayStr() });
     if (error) {
+      if (isMissingRpcError(error, 'sync_my_leaderboard_entry')) {
+        if (!missingLeaderboardSyncRpc) {
+          missingLeaderboardSyncRpc = true;
+          console.warn('[STRYVEN] Leaderboard sync RPC (sync_my_leaderboard_entry) awaits database migration.');
+        }
+        return false;
+      }
       console.error('[syncLeaderboard] rpc error:', error);
       return false;
     }
@@ -520,6 +611,8 @@ function doDailyReset() {
       bestStreak: streakCheck.bestStreak,
       lastActiveDate: streakCheck.lastActiveDate,
       streakShield: streakCheck.streakShield,
+      studyDailyXpDate: today,
+      dailyStudyXp: 0,
       secretDungeonAvailable: false,
       secretDungeonId: null,
       secretDungeonExpiresAt: null,
@@ -1358,12 +1451,14 @@ function resetAll() {
     notifications: prev.notifications,
     accessibility: prev.accessibility,
     privacy: prev.privacy,
+    studyGoals: normalizeStudyGoals(prev.studyGoals),
   };
   if (!isSupabaseConfigured()) writeOfflineState(globalState);
   try {
     localStorage.removeItem('stryven-workout-history-v1');
     localStorage.removeItem('stryven-story-workout-events-v1');
     localStorage.removeItem('stryven-active-workout-session-v1');
+    localStorage.removeItem(STUDY_ACTIVE_TIMER_STORAGE_KEY);
     window.dispatchEvent(new Event('stryven-workout-history-updated'));
   } catch {
     /* Ignore storage errors in restricted browsing contexts */
@@ -1833,6 +1928,145 @@ function claimRankReward(rankId: string): boolean {
   return claimed;
 }
 
+function claimAllRankRewards(): string[] {
+  const claimable = getClaimableRankIds(globalState.xp, globalState.rankRewardsClaimed);
+  const claimedIds: string[] = [];
+  for (const rankId of claimable) {
+    if (claimRankReward(rankId)) {
+      claimedIds.push(rankId);
+    }
+  }
+  return claimedIds;
+}
+
+function updateStudyGoals(patch: Partial<StudyGoals>) {
+  setState((s) => {
+    const nextGoals = normalizeStudyGoals({
+      ...(s.studyGoals ?? DEFAULT_STUDY_GOALS),
+      ...patch,
+    });
+    return { ...s, studyGoals: nextGoals };
+  });
+  const nextGoals = globalState.studyGoals;
+  queuePreferencePatch({ studyGoals: nextGoals });
+  if (isSupabaseConfigured() && globalUserId && nextGoals && !missingStudyCloudSchema) {
+    void supabase
+      .from('study_goals')
+      .upsert(
+        {
+          user_id: globalUserId,
+          daily_target_minutes: nextGoals.dailyTargetMinutes,
+          weekly_target_minutes: nextGoals.weeklyTargetMinutes,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      )
+      .then(({ error }) => {
+        if (error) {
+          if (isMissingSchemaError(error, 'study_goals')) {
+            missingStudyCloudSchema = true;
+          } else {
+            console.warn('[updateStudyGoals] cloud table sync skipped:', error);
+          }
+        }
+      });
+  }
+}
+
+function completeStudySession(input: {
+  subjectId: string | null;
+  subjectTitle: string;
+  subjectColor?: string;
+  durationSeconds: number;
+  startedAt: number;
+  endedAt?: number;
+  notes?: string;
+  localId?: string;
+}): { recorded: boolean; xpAwarded: number; session: StudySession | null } {
+  const safeDuration = Math.max(
+    1,
+    Math.min(MAX_STUDY_SESSION_SECONDS, Math.floor(Number.isFinite(input.durationSeconds) ? input.durationSeconds : 1)),
+  );
+  const localId = typeof input.localId === 'string' && input.localId.trim() ? input.localId.trim().slice(0, 80) : uid();
+  if (hasCompletedStudyLocalId(globalState.studySessions ?? [], localId)) {
+    return { recorded: false, xpAwarded: 0, session: null };
+  }
+
+  const today = todayStr();
+  const cleanSubjectTitle = input.subjectTitle.trim().slice(0, 60) || 'Unassigned Focus';
+  const cleanSubjectColor = sanitizeStudyColor(input.subjectColor);
+  const cleanNotes = typeof input.notes === 'string' ? input.notes.trim().slice(0, 500) : '';
+  const endedAtMs =
+    typeof input.endedAt === 'number' && Number.isFinite(input.endedAt) ? input.endedAt : Date.now();
+  const startedAtMs =
+    typeof input.startedAt === 'number' && Number.isFinite(input.startedAt)
+      ? input.startedAt
+      : endedAtMs - safeDuration * 1000;
+
+  let createdSession: StudySession | null = null;
+  let awardedXp = 0;
+
+  setState((s) => {
+    if (hasCompletedStudyLocalId(s.studySessions ?? [], localId)) return s;
+    const currentStudyDailyXp = s.studyDailyXpDate === today ? (s.dailyStudyXp ?? 0) : 0;
+    const xpResult = calculateStudySessionXp({
+      durationSeconds: safeDuration,
+      todayStudyXp: currentStudyDailyXp,
+      todayTotalXp: s.dailyXp,
+      dailyTotalXpCap: s.dailyCap,
+    });
+    const xpPreview = xpResult.xpAwarded;
+    const session: StudySession = {
+      id: localId,
+      localId,
+      subjectId: input.subjectId,
+      subjectTitle: cleanSubjectTitle,
+      subjectColor: cleanSubjectColor,
+      durationSeconds: safeDuration,
+      startedAt: startedAtMs,
+      endedAt: endedAtMs,
+      dateKey: today,
+      xpAwarded: xpPreview,
+      notes: cleanNotes,
+    };
+    createdSession = session;
+    awardedXp = xpPreview;
+
+    let next: AppState = {
+      ...s,
+      studySessions: [session, ...(s.studySessions ?? [])].slice(0, 500),
+      totalStudySeconds: (s.totalStudySeconds ?? 0) + safeDuration,
+      studyDailyXpDate: today,
+      dailyStudyXp: currentStudyDailyXp + xpPreview,
+    };
+    if (safeDuration >= 300) {
+      next = markDailyTaskActivity(next);
+    }
+    if (xpPreview > 0) {
+      next = addPoints(next, xpPreview, xpPreview);
+    }
+    return next;
+  });
+
+  if (!createdSession) {
+    return { recorded: false, xpAwarded: 0, session: null };
+  }
+
+  dispatchProgressionAction('complete_study_session', {
+    subjectId: input.subjectId,
+    subjectTitle: cleanSubjectTitle,
+    subjectColor: cleanSubjectColor,
+    durationSeconds: safeDuration,
+    startedAt: new Date(startedAtMs).toISOString(),
+    endedAt: new Date(endedAtMs).toISOString(),
+    notes: cleanNotes,
+    localId,
+  });
+  playSound(awardedXp > 0 ? 'reward' : 'task');
+
+  return { recorded: true, xpAwarded: awardedXp, session: createdSession };
+}
+
 async function loadFromCloud(userId: string, preferredUsername?: string) {
   const generation = ++cloudLoadGeneration;
   globalUserId = userId;
@@ -1840,6 +2074,10 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
   dailyResetDone = false;
   pendingPrefPatch = {};
   cloudQueue = Promise.resolve();
+  missingDispatchRpc = false;
+  missingPreferencesRpc = false;
+  missingLeaderboardSyncRpc = false;
+  missingStudyCloudSchema = false;
 
   if (!isSupabaseConfigured()) {
     const offline = readOfflineState();
@@ -1880,7 +2118,15 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
       notify();
     } else {
       const fallbackName = canonicalProfileName || preferredUsername?.trim().slice(0, 20);
-      globalState = fallbackName ? { ...createDefaultState(), username: fallbackName } : createDefaultState();
+      const scopedLocal = readScopedFallbackState(userId);
+      if (scopedLocal) {
+        globalState =
+          fallbackName && scopedLocal.username !== fallbackName
+            ? { ...scopedLocal, username: fallbackName }
+            : scopedLocal;
+      } else {
+        globalState = fallbackName ? { ...createDefaultState(), username: fallbackName } : createDefaultState();
+      }
       notify();
       void savePreferencesRpcInternal(!canonicalProfileName && fallbackName ? { username: fallbackName } : {});
     }
@@ -1904,6 +2150,65 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
           completedAt: new Date(sess.completed_at).getTime(),
         })),
         totalWorkoutSeconds: sessions.reduce((acc: number, sess: WorkoutSessionRow) => acc + sess.duration_seconds, 0),
+      };
+      notify();
+    }
+
+    const [studySessRes, studyGoalRes] = await Promise.all([
+      supabase
+        .from('study_sessions')
+        .select('id, subject_id, local_id, subject_title, subject_color, duration_seconds, started_at, ended_at, date_key, xp_awarded, notes')
+        .eq('user_id', userId)
+        .order('ended_at', { ascending: false })
+        .limit(500),
+      supabase
+        .from('study_goals')
+        .select('daily_target_minutes, weekly_target_minutes')
+        .eq('user_id', userId)
+        .maybeSingle(),
+    ]);
+    if (generation !== cloudLoadGeneration || globalUserId !== userId) return;
+
+    if (studySessRes.error && isMissingSchemaError(studySessRes.error, 'study_sessions')) {
+      missingStudyCloudSchema = true;
+    }
+    if (studyGoalRes.error && isMissingSchemaError(studyGoalRes.error, 'study_goals')) {
+      missingStudyCloudSchema = true;
+    }
+    if (!studySessRes.error && Array.isArray(studySessRes.data)) {
+      const mappedStudy: StudySession[] = studySessRes.data.map((row: StudySessionRow) => {
+        const startedMs = new Date(row.started_at).getTime();
+        const endedMs = new Date(row.ended_at).getTime();
+        return {
+          id: row.id,
+          localId: row.local_id ?? row.id,
+          subjectId: row.subject_id,
+          subjectTitle: row.subject_title || 'Unassigned Focus',
+          subjectColor: sanitizeStudyColor(row.subject_color),
+          durationSeconds: Math.max(1, Number(row.duration_seconds) || 1),
+          startedAt: Number.isFinite(startedMs) ? startedMs : Date.now(),
+          endedAt: Number.isFinite(endedMs) ? endedMs : Date.now(),
+          dateKey: row.date_key || todayStr(),
+          xpAwarded: Math.max(0, Number(row.xp_awarded) || 0),
+          notes: row.notes || '',
+        };
+      });
+      if (mappedStudy.length > 0) {
+        globalState = {
+          ...globalState,
+          studySessions: mappedStudy,
+          totalStudySeconds: mappedStudy.reduce((acc, item) => acc + item.durationSeconds, 0),
+        };
+        notify();
+      }
+    }
+    if (!studyGoalRes.error && studyGoalRes.data) {
+      globalState = {
+        ...globalState,
+        studyGoals: normalizeStudyGoals({
+          dailyTargetMinutes: studyGoalRes.data.daily_target_minutes,
+          weeklyTargetMinutes: studyGoalRes.data.weekly_target_minutes,
+        }),
       };
       notify();
     }
@@ -1944,6 +2249,10 @@ function setUserId(userId: string | null) {
       globalCloudError = null;
       dailyResetDone = false;
       pendingPrefPatch = {};
+      missingDispatchRpc = false;
+      missingPreferencesRpc = false;
+      missingLeaderboardSyncRpc = false;
+      missingStudyCloudSchema = false;
       globalState = createDefaultState();
       notify();
     }
@@ -1963,6 +2272,10 @@ function setUserId(userId: string | null) {
     globalCloudLoaded = false;
     globalCloudError = null;
     dailyResetDone = false;
+    missingDispatchRpc = false;
+    missingPreferencesRpc = false;
+    missingLeaderboardSyncRpc = false;
+    missingStudyCloudSchema = false;
     globalState = createDefaultState();
     notify();
   }
@@ -1973,6 +2286,20 @@ interface WorkoutSessionRow {
   workout_type: WorkoutSessionRecord['type'];
   duration_seconds: number;
   completed_at: string;
+}
+
+interface StudySessionRow {
+  id: string;
+  subject_id: string | null;
+  local_id: string | null;
+  subject_title: string;
+  subject_color: string;
+  duration_seconds: number;
+  started_at: string;
+  ended_at: string;
+  date_key: string;
+  xp_awarded: number;
+  notes: string;
 }
 
 export interface StoreActions {
@@ -2087,6 +2414,18 @@ export interface StoreActions {
     metadata?: Record<string, unknown>,
   ) => void;
   claimRankReward: (rankId: string) => boolean;
+  claimAllRankRewards: () => string[];
+  updateStudyGoals: (patch: Partial<StudyGoals>) => void;
+  completeStudySession: (input: {
+    subjectId: string | null;
+    subjectTitle: string;
+    subjectColor?: string;
+    durationSeconds: number;
+    startedAt: number;
+    endedAt?: number;
+    notes?: string;
+    localId?: string;
+  }) => { recorded: boolean; xpAwarded: number; session: StudySession | null };
   loadFromCloud: (userId: string, preferredUsername?: string) => Promise<void>;
   saveToCloud: (userId: string) => Promise<boolean>;
   setUserId: (userId: string | null) => void;
@@ -2169,6 +2508,9 @@ const STATIC_ACTIONS = {
   syncLeaderboard,
   saveWorkoutSession,
   claimRankReward,
+  claimAllRankRewards,
+  updateStudyGoals,
+  completeStudySession,
   loadFromCloud,
   saveToCloud,
   setUserId,

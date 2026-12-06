@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -68,7 +68,10 @@ export function Missions() {
     label: string;
   } | null>(null);
 
-  const essential = [...state.mainTasks].filter((task) => task.enabled).sort((a, b) => a.order - b.order);
+  const essential = useMemo(
+    () => [...state.mainTasks].filter((task) => task.enabled).sort((a, b) => a.order - b.order),
+    [state.mainTasks],
+  );
   const done = essential.filter((task) => Boolean(state.coreCompleted[task.id])).length;
   const total = essential.length;
   const progress = total ? Math.round((done / total) * 100) : 0;
@@ -78,6 +81,21 @@ export function Missions() {
 
   const visibleEssential = essential.filter((t) => filterMatch(Boolean(state.coreCompleted[t.id])));
   const mainSlotsFull = state.mainTasks.length >= MAX_MAIN_TASKS;
+
+  const categorySummary = useMemo(
+    () =>
+      (['body', 'mind', 'spirit', 'work'] as TaskCategory[]).map((cat) => {
+        const items = essential.filter((t) => t.category === cat);
+        const completed = items.filter((t) => Boolean(state.coreCompleted[t.id])).length;
+        return {
+          cat,
+          ...CATEGORY_META[cat],
+          total: items.length,
+          completed,
+        };
+      }),
+    [essential, state.coreCompleted],
+  );
 
   function addEssential(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -137,7 +155,7 @@ export function Missions() {
         title="Quests"
         description="Confirm your core daily Main Quests. Each quest awards verified XP once per calendar day."
         right={
-          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
+          <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
             <Zap size={16} className="text-accent-400" />
             <span className="font-bold text-ink-100">
               {done}/{total} Confirmed
@@ -146,41 +164,62 @@ export function Missions() {
         }
       />
 
-      {/* Execution Telemetry Strip & Filter Controls */}
-      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className="eyebrow-label text-accent-400">Daily Execution Window</span>
-            <p className="mt-1 text-sm text-ink-200 tabular-nums">
-              {done} of {total} Main Quests confirmed ({progress}%)
-            </p>
+      {/* Execution Telemetry Strip & Category Breakdown */}
+      <section className="sv-monolith overflow-hidden">
+        <div className="p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="eyebrow-label text-accent-400">Daily Execution Window</span>
+              <p className="mt-1 text-sm text-ink-200 tabular-nums">
+                {done} of {total} Main Quests confirmed ({progress}%)
+              </p>
+            </div>
+            <SegmentedTabs
+              ariaLabel="Filter quests"
+              value={filter}
+              onChange={setFilter}
+              items={[
+                { id: 'all', label: 'All', badge: total },
+                { id: 'pending', label: 'Pending', badge: total - done },
+                { id: 'completed', label: 'Completed', badge: done },
+              ]}
+            />
           </div>
-          <SegmentedTabs
-            ariaLabel="Filter quests"
-            value={filter}
-            onChange={setFilter}
-            items={[
-              { id: 'all', label: 'All', badge: total },
-              { id: 'pending', label: 'Pending', badge: total - done },
-              { id: 'completed', label: 'Completed', badge: done },
-            ]}
-          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-white/[0.08]">
+            <ProgressBar value={progress} label="Quest Completion" valueText={`${progress}%`} tone="accent" />
+            <ProgressBar
+              value={state.dailyXp}
+              max={10000}
+              label="Daily XP Cap"
+              valueText={`${state.dailyXp.toLocaleString()} / 10,000 XP`}
+              tone="emerald"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-white/[0.08]">
-          <ProgressBar value={progress} label="Quest Completion" valueText={`${progress}%`} tone="accent" />
-          <ProgressBar
-            value={state.dailyXp}
-            max={10000}
-            label="Daily XP Cap"
-            valueText={`${state.dailyXp.toLocaleString()} / 10,000 XP`}
-            tone="emerald"
-          />
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/55">
+          {categorySummary.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.cat} className="px-4 py-3 flex items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-ink-950 text-accent-sec-400">
+                  <Icon size={15} />
+                </div>
+                <div className="min-w-0">
+                  <span className="eyebrow-label block">{item.label}</span>
+                  <strong className="font-mono text-xs tabular-nums text-ink-100">
+                    {item.completed}/{item.total} done
+                  </strong>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
       {/* Main Quests Ledger */}
-      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+      <section className="sv-panel overflow-hidden">
         <div className="p-5 sm:p-6 flex items-center justify-between gap-3 border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-accent-400">Core Protocol</p>
@@ -216,7 +255,7 @@ export function Missions() {
                     disabled={complete}
                     aria-label={complete ? `${task.label} completed` : `Complete ${task.label}`}
                     onClick={() => toggleCoreTask(task.id)}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition ${
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
                       complete
                         ? 'text-emerald-400 cursor-default'
                         : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
@@ -225,7 +264,7 @@ export function Missions() {
                     {complete ? <CheckCircle2 size={21} /> : <Circle size={21} />}
                   </button>
 
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-ink-950/60 text-accent-sec-400">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-ink-950/60 text-accent-sec-400">
                     <CatIcon size={16} />
                   </div>
 
@@ -241,7 +280,7 @@ export function Missions() {
 
                   <div className="flex flex-wrap items-center gap-1 ml-auto">
                     {complete && (
-                      <span className="font-mono text-xs font-semibold text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10">
+                      <span className="font-mono text-xs font-semibold text-emerald-400 px-2 py-0.5 rounded-[4px] bg-emerald-500/10 border border-emerald-500/20">
                         Claimed
                       </span>
                     )}
@@ -253,7 +292,7 @@ export function Missions() {
                       disabled={isFirst}
                       aria-label={`Move ${task.label} up`}
                       onClick={() => reorderMainTask(task.id, 'up')}
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 disabled:opacity-30 disabled:pointer-events-none transition"
+                      className="flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 disabled:opacity-30 disabled:pointer-events-none transition"
                     >
                       <ArrowUp size={15} />
                     </button>
@@ -262,7 +301,7 @@ export function Missions() {
                       disabled={isLast}
                       aria-label={`Move ${task.label} down`}
                       onClick={() => reorderMainTask(task.id, 'down')}
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 disabled:opacity-30 disabled:pointer-events-none transition"
+                      className="flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 disabled:opacity-30 disabled:pointer-events-none transition"
                     >
                       <ArrowDown size={15} />
                     </button>
@@ -278,7 +317,7 @@ export function Missions() {
                           description: task.description ?? '',
                         })
                       }
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
+                      className="flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
                     >
                       <Pencil size={15} />
                     </button>
@@ -286,7 +325,7 @@ export function Missions() {
                       type="button"
                       aria-label={`Delete ${task.label}`}
                       onClick={() => setDeleteTarget({ id: task.id, label: task.label })}
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-danger-500/15 hover:text-danger-400 transition"
+                      className="flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:bg-danger-500/15 hover:text-danger-400 transition"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -305,7 +344,7 @@ export function Missions() {
           </div>
         )}
 
-        <form onSubmit={addEssential} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-4 sm:p-5 border-t border-white/[0.08] bg-ink-950/45">
+        <form onSubmit={addEssential} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-4 sm:p-5 border-t border-white/[0.08] bg-ink-950/55">
           <input
             className="input sm:col-span-5"
             value={essentialLabel}

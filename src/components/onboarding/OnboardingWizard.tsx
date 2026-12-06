@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Dumbbell, Shield, Target } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Dumbbell, Shield, Target } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import type { SiteTheme } from '../../store/types';
 import type { ViewId } from '../../lib/navigation';
@@ -67,7 +67,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
             <div className="space-y-2.5 pt-2 sv-divider">
               <span className="eyebrow-label text-ink-300 block">Console Theme</span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 border border-white/[0.1] rounded-md overflow-hidden divide-x divide-y sm:divide-y-0 divide-white/[0.08]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 border border-white/[0.1] rounded-[4px] overflow-hidden divide-x divide-y sm:divide-y-0 divide-white/[0.08]">
                 {STARTER_THEMES.map((t) => {
                   const active = state.theme === t.id;
                   return (
@@ -139,11 +139,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             <div className="flex items-center gap-3.5 border-y border-white/[0.08] py-4">
               <Shield size={22} className="text-accent-400 shrink-0" />
               <div className="text-xs text-ink-300 leading-relaxed">
-                Calibration ready. Choose where you want to start today—your streak advances as soon as you complete your first quest or logged workout.
+                Calibration ready. Launch any core workspace below—your streak advances as soon as you complete a quest, training session, or study focus block.
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button type="button" onClick={() => onComplete('dashboard')} className="btn-primary text-xs">
                 <span>Enter Dashboard</span>
               </button>
@@ -154,6 +154,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               <button type="button" onClick={() => onComplete('workout')} className="btn-ghost text-xs">
                 <Dumbbell size={15} className="text-accent-sec-400" />
                 <span>Start Training</span>
+              </button>
+              <button type="button" onClick={() => onComplete('study')} className="btn-ghost text-xs">
+                <BookOpen size={15} className="text-accent-400" />
+                <span>Open Study Focus</span>
               </button>
             </div>
 

@@ -258,3 +258,30 @@ export function clampSetsCount(value: unknown, fallback = 3): number {
   if (!Number.isFinite(num)) return fallback;
   return Math.max(1, Math.min(50, Math.floor(num)));
 }
+
+export function isMissingRpcError(error: unknown, fnName?: string): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as { code?: unknown; message?: unknown; details?: unknown };
+  const code = typeof err.code === 'string' ? err.code.toLowerCase() : '';
+  const text = `${code} ${typeof err.message === 'string' ? err.message : ''} ${typeof err.details === 'string' ? err.details : ''}`.toLowerCase();
+  if (code === 'pgrst202' || code === '42883') return true;
+  if (text.includes('pgrst202') || text.includes('42883')) return true;
+  if (text.includes('could not find the function') && text.includes('schema cache')) {
+    return fnName ? text.includes(fnName.toLowerCase()) : true;
+  }
+  return false;
+}
+
+export function isMissingSchemaError(error: unknown, relationName?: string): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as { code?: unknown; message?: unknown; details?: unknown };
+  const code = typeof err.code === 'string' ? err.code.toLowerCase() : '';
+  const text = `${code} ${typeof err.message === 'string' ? err.message : ''} ${typeof err.details === 'string' ? err.details : ''}`.toLowerCase();
+  if (code === 'pgrst205' || code === '42p01') return true;
+  if (text.includes('pgrst205') || text.includes('42p01')) return true;
+  if (text.includes('does not exist') || text.includes('schema cache')) {
+    return relationName ? text.includes(relationName.toLowerCase()) : true;
+  }
+  return false;
+}
+

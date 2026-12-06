@@ -2,18 +2,18 @@
 [data-theme='void'] {
   --site-bg: 5 6 10;
   --bg-canvas: 5 6 10;
-  --bg-elevated-1: 11 13 20;
-  --bg-elevated-2: 18 21 31;
+  --bg-elevated-1: 11 13 21;
+  --bg-elevated-2: 18 22 33;
   --ink-950: 5 6 10;
-  --ink-900: 11 13 20;
-  --ink-800: 18 21 31;
-  --ink-700: 32 37 52;
-  --ink-600: 58 66 86;
-  --ink-500: 98 108 130;
-  --ink-400: 148 158 180;
-  --ink-300: 198 206 222;
-  --ink-200: 230 234 244;
-  --ink-100: 248 249 253;
+  --ink-900: 11 13 21;
+  --ink-800: 18 22 33;
+  --ink-700: 33 39 56;
+  --ink-600: 60 69 92;
+  --ink-500: 102 114 140;
+  --ink-400: 152 163 186;
+  --ink-300: 202 210 226;
+  --ink-200: 232 236 246;
+  --ink-100: 249 250 254;
   --accent-400: 196 181 253;
   --accent-500: 124 58 237;
   --accent-600: 91 33 182;
@@ -29,16 +29,16 @@
   --gold-400: 250 204 21;
   --gold-500: 217 155 24;
   --gold-600: 161 98 7;
-  --theme-surface: 11 13 20;
-  --theme-surface-2: 18 21 31;
+  --theme-surface: 11 13 21;
+  --theme-surface-2: 18 22 33;
   --theme-line: 218 224 238;
   --line-hairline: 218 224 238;
   --line-subtle: 164 174 196;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 124 58 237;
   --theme-background-overlay:
-    radial-gradient(ellipse 68% 42% at 82% -6%, rgb(124 58 237 / 0.14), transparent 56%),
-    radial-gradient(ellipse 52% 38% at 10% 94%, rgb(34 211 238 / 0.06), transparent 52%);
+    radial-gradient(ellipse 68% 42% at 84% -8%, rgb(124 58 237 / 0.16), transparent 56%),
+    radial-gradient(ellipse 52% 38% at 10% 96%, rgb(34 211 238 / 0.06), transparent 52%);
 }
 
 [data-theme='nexus'] {
@@ -76,11 +76,11 @@
   --theme-line: 148 210 232;
   --line-hairline: 148 210 232;
   --line-subtle: 90 175 212;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 6 182 212;
   --theme-background-overlay:
-    radial-gradient(ellipse 75% 45% at 80% -5%, rgb(6 182 212 / 0.15), transparent 54%),
-    radial-gradient(ellipse 55% 40% at 15% 88%, rgb(59 130 246 / 0.07), transparent 50%);
+    radial-gradient(ellipse 75% 45% at 80% -5%, rgb(6 182 212 / 0.16), transparent 54%),
+    radial-gradient(ellipse 55% 40% at 15% 88%, rgb(59 130 246 / 0.08), transparent 50%);
 }
 
 [data-theme='eclipse'] {
@@ -118,11 +118,11 @@
   --theme-line: 204 170 246;
   --line-hairline: 204 170 246;
   --line-subtle: 168 85 247;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 147 51 234;
   --theme-background-overlay:
     radial-gradient(ellipse 70% 45% at 50% -8%, rgb(147 51 234 / 0.16), transparent 52%),
-    radial-gradient(ellipse 50% 38% at 85% 90%, rgb(236 72 153 / 0.07), transparent 48%);
+    radial-gradient(ellipse 50% 38% at 85% 90%, rgb(236 72 153 / 0.08), transparent 48%);
 }
 
 [data-theme='titan'] {
@@ -160,10 +160,10 @@
   --theme-line: 234 198 106;
   --line-hairline: 234 198 106;
   --line-subtle: 217 119 6;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 234 179 8;
   --theme-background-overlay:
-    radial-gradient(ellipse 70% 45% at 65% -6%, rgb(234 179 8 / 0.14), transparent 52%),
+    radial-gradient(ellipse 70% 45% at 65% -6%, rgb(234 179 8 / 0.15), transparent 52%),
     radial-gradient(ellipse 50% 40% at 10% 90%, rgb(245 158 11 / 0.06), transparent 48%);
 }
 
@@ -202,11 +202,11 @@
   --theme-line: 238 168 112;
   --line-hairline: 238 168 112;
   --line-subtle: 234 88 12;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 249 115 22;
   --theme-background-overlay:
-    radial-gradient(ellipse 70% 45% at 75% 92%, rgb(249 115 22 / 0.14), transparent 52%),
-    radial-gradient(ellipse 50% 40% at 18% 10%, rgb(239 68 68 / 0.07), transparent 48%);
+    radial-gradient(ellipse 70% 45% at 75% 92%, rgb(249 115 22 / 0.15), transparent 52%),
+    radial-gradient(ellipse 50% 40% at 18% 10%, rgb(239 68 68 / 0.08), transparent 48%);
 }
 
 [data-theme='shogun'] {
@@ -244,7 +244,7 @@
   --theme-line: 244 138 158;
   --line-hairline: 244 138 158;
   --line-subtle: 225 29 72;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 244 63 94;
   --theme-background-overlay:
     radial-gradient(ellipse 70% 45% at 85% 6%, rgb(244 63 94 / 0.16), transparent 52%),
@@ -286,10 +286,10 @@
   --theme-line: 110 218 172;
   --line-hairline: 110 218 172;
   --line-subtle: 16 185 129;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 16 185 129;
   --theme-background-overlay:
-    radial-gradient(ellipse 70% 45% at 20% 85%, rgb(16 185 129 / 0.14), transparent 52%),
+    radial-gradient(ellipse 70% 45% at 20% 85%, rgb(16 185 129 / 0.15), transparent 52%),
     radial-gradient(ellipse 50% 40% at 82% 8%, rgb(132 204 22 / 0.06), transparent 48%);
 }
 
@@ -328,7 +328,7 @@
   --theme-line: 147 197 253;
   --line-hairline: 147 197 253;
   --line-subtle: 59 130 246;
-  --theme-radius: 6px;
+  --theme-radius: 4px;
   --theme-glow: 59 130 246;
   --theme-background-overlay:
     radial-gradient(ellipse 70% 45% at 85% 12%, rgb(59 130 246 / 0.16), transparent 52%),
@@ -341,8 +341,8 @@
   pointer-events: none;
   z-index: 1;
   background-image:
-    linear-gradient(rgb(var(--theme-line) / 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--theme-line) / 0.028) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.56), transparent 82%);
+    linear-gradient(rgb(var(--theme-line) / 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--theme-line) / 0.032) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.52), transparent 85%);
 }

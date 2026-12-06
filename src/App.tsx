@@ -18,7 +18,7 @@ import { isSupabaseConfigured } from './lib/supabase';
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Missions = lazy(() => import('./views/Missions').then((m) => ({ default: m.Missions })));
 const SixDayWorkout = lazy(() => import('./components/SixDayWorkout').then((m) => ({ default: m.SixDayWorkout })));
-const Evolution = lazy(() => import('./views/Evolution').then((m) => ({ default: m.Evolution })));
+const Study = lazy(() => import('./views/Study').then((m) => ({ default: m.Study })));
 const Leaderboard = lazy(() => import('./views/Leaderboard').then((m) => ({ default: m.Leaderboard })));
 const Profile = lazy(() => import('./views/Profile').then((m) => ({ default: m.Profile })));
 const Settings = lazy(() => import('./views/Settings').then((m) => ({ default: m.Settings })));
@@ -30,7 +30,7 @@ const VALID_VIEWS = new Set<ViewId>([
   'dashboard',
   'quests',
   'workout',
-  'evolution',
+  'study',
   'leaderboard',
   'profile',
   'settings',
@@ -39,8 +39,7 @@ const VALID_VIEWS = new Set<ViewId>([
 const VIEW_ALIASES: Record<string, ViewId> = {
   missions: 'quests',
   training: 'workout',
-  analytics: 'evolution',
-  progress: 'evolution',
+  focus: 'study',
   ranks: 'leaderboard',
   rankings: 'leaderboard',
 };
@@ -344,7 +343,7 @@ function AppContent() {
               )}
               {view === 'quests' && <Missions />}
               {view === 'workout' && <SixDayWorkout />}
-              {view === 'evolution' && <Evolution />}
+              {view === 'study' && <Study />}
               {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
               {view === 'profile' && <Profile />}
               {view === 'settings' && <Settings />}

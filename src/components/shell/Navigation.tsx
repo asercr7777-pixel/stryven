@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogOut, PanelLeftClose, PanelLeftOpen, Menu, Shield } from 'lucide-react';
+import { LogOut, PanelLeftClose, PanelLeftOpen, Menu, Shield, ChevronRight } from 'lucide-react';
 import { playSound } from '../../lib/sound';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
@@ -10,7 +10,7 @@ import { Drawer } from '../ui/Drawer';
 
 export type { ViewId };
 
-const MOBILE_PRIMARY = new Set<ViewId>(['dashboard', 'quests', 'workout', 'evolution']);
+const MOBILE_PRIMARY = new Set<ViewId>(['dashboard', 'quests', 'workout', 'study']);
 
 interface NavigationProps {
   current: ViewId;
@@ -54,25 +54,26 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
         aria-current={active ? 'page' : undefined}
         title={collapsed ? item.label : undefined}
         aria-label={item.label}
-        className={`group relative flex w-full items-center gap-3 rounded-md px-3 min-h-[44px] text-sm font-medium transition-colors ${
+        className={`group relative flex w-full items-center gap-3 rounded-[4px] px-3 min-h-[44px] text-sm font-medium transition-colors ${
           collapsed ? 'justify-center px-0' : ''
         } ${
           active
-            ? 'bg-accent-500/[0.11] text-ink-100 font-semibold'
-            : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100'
+            ? 'bg-accent-500/[0.13] text-ink-100 font-semibold border border-accent-400/25'
+            : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100 border border-transparent'
         }`}
       >
         {active && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-accent-400"
+            className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] bg-accent-400"
           />
         )}
         <Icon
           size={17}
           className={`shrink-0 ${active ? 'text-accent-400' : 'text-ink-400 group-hover:text-ink-200'}`}
         />
-        {!collapsed && <span className="truncate">{item.label}</span>}
+        {!collapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
+        {!collapsed && active && <ChevronRight size={14} className="text-accent-400/75 shrink-0" />}
       </button>
     );
   };
@@ -82,7 +83,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
       {/* Desktop Collapsible Obsidian Rail (>= 1024px) */}
       <aside
         aria-label="STRYVEN primary sidebar"
-        className={`hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-white/[0.1] bg-ink-950/95 backdrop-blur-xl transition-[width] duration-200 ${
+        className={`hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-white/[0.1] bg-ink-950/96 backdrop-blur-xl transition-[width] duration-200 ${
           collapsed ? 'w-[74px]' : 'w-[244px]'
         }`}
       >
@@ -93,13 +94,18 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             className="flex items-center gap-2.5 min-w-0 min-h-[44px] text-left focus-visible:outline-none"
             aria-label="STRYVEN Dashboard"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-accent-400/35 bg-accent-500/12 text-accent-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-accent-400/40 bg-accent-500/14 text-accent-400">
               <Shield size={16} />
             </div>
             {!collapsed && (
-              <span className="font-display text-base font-bold tracking-[0.2em] text-ink-100 whitespace-nowrap">
-                STRYVEN
-              </span>
+              <div className="min-w-0">
+                <span className="block font-display text-base font-bold tracking-[0.2em] text-ink-100 whitespace-nowrap leading-none">
+                  STRYVEN
+                </span>
+                <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-ink-500 mt-0.5">
+                  Personal OS
+                </span>
+              </div>
             )}
           </button>
 
@@ -108,34 +114,38 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.05] hover:text-ink-100 transition"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] text-ink-400 hover:bg-white/[0.05] hover:text-ink-100 transition"
           >
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5" aria-label="Main navigation">
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {!collapsed && (
-              <p className="px-3 pb-1.5 font-mono text-xs uppercase tracking-[0.16em] text-ink-500">Command</p>
+              <p className="px-3 pb-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-500">
+                Execution
+              </p>
             )}
             {primaryNav.map(renderNavButton)}
           </div>
 
-          <div className="pt-4 border-t border-white/[0.08] space-y-0.5">
+          <div className="pt-4 border-t border-white/[0.08] space-y-1">
             {!collapsed && (
-              <p className="px-3 pb-1.5 font-mono text-xs uppercase tracking-[0.16em] text-ink-500">Arena &amp; System</p>
+              <p className="px-3 pb-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-500">
+                Arena &amp; System
+              </p>
             )}
             {secondaryNav.map(renderNavButton)}
           </div>
         </nav>
 
-        <div className="border-t border-white/[0.1] p-3 space-y-2 bg-elevated1/40">
+        <div className="border-t border-white/[0.1] p-3 space-y-2 bg-elevated1/45">
           {!collapsed && (
             <button
               type="button"
               onClick={() => handleNav('profile')}
-              className="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/[0.04] transition min-h-[44px] space-y-2"
+              className="w-full text-left px-2.5 py-2 rounded-[4px] border border-white/[0.08] bg-ink-950/60 hover:border-white/[0.18] transition min-h-[44px] space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -162,7 +172,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             onClick={() => void handleSignOut()}
             title="Sign out"
             aria-label="Sign Out"
-            className={`flex w-full items-center gap-2.5 rounded-md px-3 min-h-[44px] text-xs font-semibold text-ink-400 hover:bg-danger-500/12 hover:text-danger-400 transition ${
+            className={`flex w-full items-center gap-2.5 rounded-[4px] px-3 min-h-[44px] text-xs font-semibold text-ink-400 hover:bg-danger-500/12 hover:text-danger-400 transition ${
               collapsed ? 'justify-center px-0' : ''
             }`}
           >
@@ -180,7 +190,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           className="flex items-center gap-2 min-h-[44px] min-w-0 text-left"
           aria-label="STRYVEN Dashboard"
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-accent-400/35 bg-accent-500/12 text-accent-400">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-accent-400/35 bg-accent-500/14 text-accent-400">
             <Shield size={14} />
           </div>
           <span className="font-display text-sm font-bold tracking-[0.16em] text-ink-100">STRYVEN</span>
@@ -193,7 +203,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           onClick={() => setMoreOpen(true)}
           aria-label="Open navigation menu"
           aria-expanded={moreOpen}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-200 hover:bg-white/[0.06]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] text-ink-200 hover:bg-white/[0.06]"
         >
           <Menu size={19} />
         </button>
@@ -216,7 +226,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
                 type="button"
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center gap-3 rounded-md px-3.5 min-h-[46px] text-sm font-medium transition ${
+                className={`relative flex items-center gap-3 rounded-[4px] px-3.5 min-h-[46px] text-sm font-medium transition ${
                   active
                     ? 'bg-accent-500/14 text-ink-100 font-semibold'
                     : 'text-ink-300 hover:bg-white/[0.05]'
@@ -233,7 +243,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-3 px-3.5 min-h-[46px] text-sm font-semibold text-danger-400 hover:bg-danger-500/10 rounded-md"
+            className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-3 px-3.5 min-h-[46px] text-sm font-semibold text-danger-400 hover:bg-danger-500/10 rounded-[4px]"
           >
             <LogOut size={18} />
             <span>Sign Out</span>
@@ -256,7 +266,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
               type="button"
               onClick={() => handleNav(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-md transition ${
+              className={`relative flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-[4px] transition ${
                 active ? 'text-ink-100' : 'text-ink-400 hover:text-ink-200'
               }`}
             >
@@ -273,7 +283,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
           onClick={() => setMoreOpen(true)}
           aria-label="More pages"
           aria-expanded={moreOpen}
-          className={`flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-md transition ${
+          className={`flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-[4px] transition ${
             !MOBILE_PRIMARY.has(current) ? 'text-accent-400' : 'text-ink-400 hover:text-ink-200'
           }`}
         >

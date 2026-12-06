@@ -1,5 +1,6 @@
 import type { RankId } from '../data/ranks';
 import type { Rarity } from '../data/collections';
+import type { StudyGoals, StudySession } from '../lib/study';
 
 export interface CustomTask { id: string; label: string; emoji: string; points: number; createdAt: number; }
 export interface MainTask { id: string; label: string; emoji: string; points: number; description?: string; category: 'body' | 'mind' | 'spirit' | 'work'; enabled: boolean; order: number; }
@@ -24,6 +25,7 @@ export interface AppState {
   coreCompleted: Record<string, boolean>; customCompleted: Record<string, boolean>; dailyXp: number; dailyPoints: number; dailyCap: number; lastDailyResetDate: string | null;
   mainTasks: MainTask[]; customTasks: CustomTask[];
   workouts: Record<'push' | 'pull' | 'leg', ExerciseEntry[]>; workoutsCompletedToday: number; workoutRewardsClaimedToday: Record<'push' | 'pull' | 'leg', boolean>; lastWorkoutDate: string | null; workoutSessions: WorkoutSessionRecord[]; totalWorkoutSeconds: number;
+  studyGoals?: StudyGoals; studySessions?: StudySession[]; totalStudySeconds?: number; studyDailyXpDate?: string | null; dailyStudyXp?: number;
   schedule: ScheduleSlot[];
   dungeonClearedToday: boolean; lastDungeonDate: string | null; dungeonsCleared: number; secretDungeonAvailable: boolean; secretDungeonId: string | null; secretDungeonExpiresAt: number | null;
   lastLoginClaimDate: string | null; loginStreak: number; lastSpinDate: string | null; lastSpinRewardId: string | null;

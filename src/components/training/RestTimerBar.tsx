@@ -30,7 +30,7 @@ export function RestTimerBar({
         </strong>
       </div>
 
-      <div className="border border-white/[0.1] rounded-md grid grid-cols-4 divide-x divide-white/[0.08] overflow-hidden bg-ink-950/60">
+      <div className="border border-white/[0.1] rounded-[4px] grid grid-cols-4 divide-x divide-white/[0.08] overflow-hidden bg-ink-950/60">
         {[30, 60, 90, 120].map((seconds) => (
           <button
             key={seconds}

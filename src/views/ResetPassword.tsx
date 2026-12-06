@@ -58,7 +58,7 @@ export function ResetPassword() {
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-ink-950/65"
         />
         <div className="relative z-10 inline-flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md border border-white/[0.18] bg-elevated2 text-accent-400">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-white/[0.18] bg-elevated2 text-accent-400">
             <Shield size={18} />
           </span>
           <span className="font-display text-lg font-bold tracking-[0.18em] text-ink-100">STRYVEN</span>
@@ -81,7 +81,7 @@ export function ResetPassword() {
         <div className="w-full max-w-md space-y-6">
           <div className="pb-5 border-b border-white/[0.1] space-y-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-accent-400/35 bg-accent-500/12">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-accent-400/35 bg-accent-500/12">
                 <ShieldCheck className="text-accent-400" size={20} />
               </div>
               <div>
@@ -95,14 +95,14 @@ export function ResetPassword() {
           </div>
 
           {errorMessage && (
-            <div role="alert" className="rounded-md border border-danger-500/40 bg-danger-500/12 px-3.5 py-2.5 text-xs text-danger-400">
+            <div role="alert" className="rounded-[4px] border border-danger-500/40 bg-danger-500/12 px-3.5 py-2.5 text-xs text-danger-400">
               {errorMessage}
             </div>
           )}
 
           {done ? (
             <div className="space-y-4">
-              <div role="status" className="rounded-md border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2.5 text-xs text-emerald-300">
+              <div role="status" className="rounded-[4px] border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2.5 text-xs text-emerald-300">
                 Your new password is active. You can enter STRYVEN now.
               </div>
               <button type="button" onClick={enter} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">
@@ -132,7 +132,7 @@ export function ResetPassword() {
                     type="button"
                     aria-label={show ? 'Hide password' : 'Show password'}
                     onClick={() => setShow(!show)}
-                    className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:text-ink-100 transition-colors"
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:text-ink-100 transition-colors"
                   >
                     {show ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>

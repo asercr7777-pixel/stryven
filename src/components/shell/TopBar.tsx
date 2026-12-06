@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, Settings, UserRound } from 'lucide-react';
+import { CalendarClock, Flame, Settings, UserRound, Zap } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { getRankByXp } from '../../data/ranks';
@@ -36,16 +36,28 @@ export function TopBar({ current, onNavigate }: TopBarProps) {
   return (
     <header
       aria-label="Workspace header"
-      className="hidden lg:flex h-14 items-center justify-between gap-4 border-b border-white/[0.1] bg-canvas/92 px-6 backdrop-blur-xl sticky top-0 z-30"
+      className="hidden lg:flex h-14 items-center justify-between gap-4 border-b border-white/[0.1] bg-canvas/94 px-6 backdrop-blur-xl sticky top-0 z-30"
     >
       <div className="flex items-center gap-2.5 text-xs font-mono text-ink-400">
         <span className="font-semibold text-ink-200 tracking-[0.16em]">STRYVEN</span>
-        <span aria-hidden="true" className="text-ink-600">/</span>
-        <span className="text-ink-100 font-semibold">{activeLabel}</span>
+        <span aria-hidden="true" className="text-ink-600">//</span>
+        <span className="text-ink-100 font-semibold uppercase tracking-[0.1em]">{activeLabel}</span>
       </div>
 
       <div className="flex items-center divide-x divide-white/[0.1]">
-        <div className="flex items-center gap-2 pr-4 text-xs font-mono tabular-nums text-ink-300">
+        <div className="flex items-center gap-4 pr-4 text-xs font-mono tabular-nums text-ink-300">
+          <span className="flex items-center gap-1.5" title="Today's XP">
+            <Zap size={13} className="text-accent-400 shrink-0" />
+            <strong className="text-ink-100">{state.dailyXp.toLocaleString()}</strong>
+            <span className="text-ink-500">XP today</span>
+          </span>
+          <span className="flex items-center gap-1.5" title="Current Streak">
+            <Flame size={13} className="text-gold-400 shrink-0" />
+            <strong className="text-ink-100">{state.streak}d</strong>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 px-4 text-xs font-mono tabular-nums text-ink-300">
           <CalendarClock size={14} className="text-accent-sec-400 shrink-0" />
           <span>{date}</span>
           <span className="text-ink-600" aria-hidden="true">·</span>

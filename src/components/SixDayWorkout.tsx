@@ -683,7 +683,7 @@ export function SixDayWorkout() {
         title="Training"
         description="Build your custom 6-day training split, log sets and reps live, and track every completed session."
         right={
-          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
+          <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
             <Dumbbell size={16} className="text-accent-sec-400" />
             <span className="font-bold text-ink-100">
               {todayHistory.length} session{todayHistory.length === 1 ? '' : 's'} today
@@ -778,7 +778,7 @@ export function SixDayWorkout() {
                     <h2 className="font-display text-2xl font-bold text-ink-100">{current.name}</h2>
                     <button
                       type="button"
-                      className="flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
+                      className="flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:bg-white/[0.06] hover:text-ink-100 transition"
                       aria-label="Edit day name"
                       onClick={() => {
                         setDayName(current.name);
@@ -798,7 +798,7 @@ export function SixDayWorkout() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <div
-                className="border border-white/[0.12] rounded-md inline-flex items-stretch divide-x divide-white/[0.08] overflow-hidden bg-ink-950/60"
+                className="border border-white/[0.12] rounded-[4px] inline-flex items-stretch divide-x divide-white/[0.08] overflow-hidden bg-ink-950/70"
                 role="group"
                 aria-label="Workout day navigation"
               >
@@ -874,7 +874,7 @@ export function SixDayWorkout() {
       </div>
 
       {/* Unified 3-Phase Workout Ledger */}
-      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 divide-y divide-white/[0.1] overflow-hidden">
+      <div className="sv-panel divide-y divide-white/[0.1] overflow-hidden">
         {(['stretching', 'main', 'plyometric'] as Section[]).map((section) => {
           const items = current.exercises.filter((e) => e.section === section);
           return (

@@ -8,7 +8,6 @@ interface AuthContextValue {
   loading: boolean;
   signIn: (email: string, password: string, remember?: boolean) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, username: string) => Promise<{ error: string | null; needsEmailConfirmation?: boolean; assignedUsername?: string }>;
-  signInWithGoogle: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -171,21 +170,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null, needsEmailConfirmation: Boolean(data.user && !data.session), assignedUsername };
   };
 
-  const signInWithGoogle = async () => {
-    if (!isSupabaseConfigured()) {
-      return signIn('hunter@system.com', 'offline');
-    }
-    const origin = window.location.origin;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: origin,
-        queryParams: { access_type: 'offline', prompt: 'consent' },
-      },
-    });
-    return { error: error ? authErrorMessage(error.message, 'login') : null };
-  };
-
   const signOut = async () => {
     localStorage.removeItem('stryven-offline-user');
     sessionStorage.removeItem('stryven-offline-user');
@@ -198,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user: session?.user ?? null, session, loading, signIn, signUp, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user: session?.user ?? null, session, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

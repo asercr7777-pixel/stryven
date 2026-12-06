@@ -1,6 +1,6 @@
 export interface EcosystemModule {
   number: string;
-  id: 'dashboard' | 'quests' | 'workout' | 'evolution' | 'profile' | 'settings' | 'leaderboard';
+  id: 'dashboard' | 'quests' | 'workout' | 'study' | 'profile' | 'settings' | 'leaderboard';
   title: string;
   headline: string;
   description: string;
@@ -12,105 +12,106 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     number: '01',
     id: 'dashboard',
     title: 'Dashboard',
-    headline: 'Your Command Center',
+    headline: 'Unified Command Overview',
     description:
-      'Your central control panel. See your current rank, XP, daily progress, active quests, training overview, development statistics, and streak status in one place.',
+      'Your daily operational overview: active rank progress, today’s XP balance, daily mission checklist, physical training status, study focus targets, and verified streak state.',
     capabilities: [
-      'Hunter Rank & Level progress',
-      'Total XP & 10,000 Daily XP cap meter',
+      'Hunter Rank & Level progression meters',
+      '10,000 Daily XP guardrail tracker',
       'Main Quests quick-confirm & reset countdown',
-      'Training Chamber overview & latest session',
-      '7 / 14 / 30-day development graph',
-      'Current Streak status, active state & recent logs',
+      'Study Focus daily minutes & weekly progress',
+      '6-Day Training summary & latest session log',
+      '7 / 14 / 30-day execution trajectory curve',
     ],
   },
   {
     number: '02',
     id: 'quests',
     title: 'Quests',
-    headline: 'Turn Responsibilities Into Progress',
+    headline: 'Daily Commitments Ledger',
     description:
-      'Organize your core daily responsibilities through structured Main Quests. Complete meaningful tasks and earn verified XP once per calendar day.',
+      'Turn essential daily non-negotiables into structured Main Quests. Confirm completion once per calendar day to earn verified XP and retain streak momentum.',
     capabilities: [
-      'Customizable foundational Main Quests ledger',
-      'Reorder, edit category & configure XP (0–200 XP)',
-      'One confirmation per quest per calendar day',
-      'Verified daily XP awards with Coin drops',
-      'Filter across All, Pending, and Completed states',
+      'Customizable Main Quests ledger (up to 20)',
+      'Reorder priority, edit categories & configure XP (0–200)',
+      'Single confirmation per quest per calendar day',
+      'Verified XP & Coin rewards synced across devices',
+      'Filter cleanly by All, Pending, and Completed',
     ],
   },
   {
     number: '03',
     id: 'workout',
     title: 'Training',
-    headline: 'Build Your Physical Strength',
+    headline: 'Six-Day Strength Program',
     description:
-      'Follow and customize a structured six-day training program. Track your exercises, sets, repetitions, workout duration, rest periods, and training history.',
+      'Execute and customize a structured six-day training split. Track exercises, sets, repetitions, active workout elapsed time, rest periods, and session history.',
     capabilities: [
-      'Structured 6-day training split (Push / Pull / Legs / Custom)',
-      'Editable exercises, sets, reps & stretching/main/plyo sections',
-      'Live session stopwatch & adjustable rest timer',
-      'Completed sets tracking & per-session duration logs',
-      'Full workout history with cloud & local persistence',
+      'Full 6-day training split with adjacent day navigation',
+      'Editable Stretching, Main & Plyometric exercise blocks',
+      'Refresh-resilient session timer & rest countdown alerts',
+      'Per-set & exercise completion logging',
+      'Permanent workout history with 150 XP daily bonus',
     ],
   },
   {
     number: '04',
-    id: 'evolution',
-    title: 'Evolution',
-    headline: 'See How Far You Have Come',
+    id: 'study',
+    title: 'Study',
+    headline: 'Deep Work & Learning Analytics',
     description:
-      'Track your personal development through progress graphs, historical statistics, and attribute progression.',
+      'Dedicated academic & skill acquisition workspace. Organize study subjects, run resilient focus sessions, track daily/weekly hour targets, and earn deterministic Study XP.',
     capabilities: [
-      'Multi-series charts for XP, Quests, Workouts & Minutes',
-      'Date-by-date Daily Log Inspector & personal notes',
-      'Real-world Attributes & unlockable Skill Tree',
-      '28-Day Consistency Calendar & chronological timeline',
+      'Custom Study Subjects with color tags & weekly targets',
+      'Refresh-safe Focus Timer (start, pause, resume, notes)',
+      'Daily & weekly study minute goals & streaks',
+      '14-day focus bar chart & subject breakdown',
+      '3 XP/min after 5m (max 180 XP/session · 600 XP/day)',
     ],
   },
   {
     number: '05',
-    id: 'profile',
-    title: 'Hunter Profile',
-    headline: 'Your Identity. Your Progression.',
+    id: 'leaderboard',
+    title: 'Leaderboard',
+    headline: 'Verified Global Standings',
     description:
-      'Your personal Hunter identity. Monitor your rank, progression, profile customization, achievements already supported by the application, and consistency statistics.',
+      'Compare progression against real participating STRYVEN accounts worldwide across All-Time XP, Weekly ISO Rankings, and Streak Leaders.',
     capabilities: [
-      'Current Rank, Level & XP progression bar',
-      'Custom banner colors & portrait image upload',
-      'Equip earned Titles, Avatar Frames & Auras',
-      'Rank reward claims & full honor badge archive',
-      'Current Streak, Longest Streak & daily log summaries',
+      'Real All-Time XP standings table & top-3 podium',
+      'ISO-week Weekly Rankings & Streak Leaders',
+      '10-row pagination & Current Hunter rank bar',
+      'Canonical Hunter Rank calculation from XP',
+      'Instant public row removal via Privacy settings',
     ],
   },
   {
     number: '06',
-    id: 'settings',
-    title: 'Settings',
-    headline: 'Make STRYVEN Your Own',
+    id: 'profile',
+    title: 'Hunter Profile',
+    headline: 'Identity, Gear & Rank Roadmap',
     description:
-      'Customize your application experience and manage your account and privacy preferences.',
+      'Your Hunter dossier: portrait & banner customization, collectible gear loadout, Study & Training records, honors archive, and the complete 20-rank reward roadmap.',
     capabilities: [
-      '8 visual themes (Void, Nexus, Eclipse, Titan, Forge, Shogun, Rogue, Overdrive)',
-      'Custom image/video backdrop, blur, darken & brightness',
-      'Account password recovery & manual cloud synchronization',
-      'Global Leaderboard visibility privacy switch',
-      'Reduced Motion, High Contrast, Compact Density & audio toggles',
+      '20-Rank Roadmap showing Auras, Weapons, Shields & Titles',
+      'Individual Claim & Claim All rank reward unlocking',
+      'Equipped Gear Loadout & favorite collectibles vault',
+      'Integrated Study hours, Training count & streak stats',
+      'Achievement & Honor Badge archive',
     ],
   },
   {
     number: '07',
-    id: 'leaderboard',
-    title: 'Leaderboard',
-    headline: 'Compete With Hunters Worldwide',
+    id: 'settings',
+    title: 'Settings',
+    headline: 'Precision System Calibration',
     description:
-      'Compare your progression with other participating STRYVEN users around the world through real global rankings.',
+      'Configure every visual theme, backdrop layer, alert preference, privacy boundary, accessibility option, and account data tool across seven structured sections.',
     capabilities: [
-      'Global All-Time XP rankings',
-      'ISO-week Weekly Rankings & Streak Leaders',
-      'Top three podium spotlight & 10-per-page table',
-      'Dedicated Current Hunter standing summary',
-      'Instant opt-out deletion via Privacy Settings',
+      '8 live themes (Void, Forge, Nexus, Shogun, Titan, Rogue, Eclipse, Overdrive)',
+      'Custom image/video backdrop with blur, darken & brightness',
+      'Account codename edits, password reset & cloud sync',
+      'Leaderboard privacy toggle & visibility control',
+      'Reduced Motion, High Contrast & Compact Density modes',
     ],
   },
 ];
@@ -125,22 +126,22 @@ export const XP_RULES: XpSourceRule[] = [
   {
     source: 'Main Quests',
     reward: 'Up to 200 XP / quest',
-    rule: 'Awarded once per day upon confirming completion. Core defaults span 40–100 XP.',
+    rule: 'Awarded once per calendar day upon confirming completion. Foundational defaults span 40–100 XP.',
   },
   {
     source: 'Qualifying Training Session',
     reward: '150 XP / day',
-    rule: 'Granted once per calendar day for your first logged session of at least 30 seconds (or completing a full split day).',
+    rule: 'Granted once per calendar day for your first logged session of at least 30 seconds (or full split completion).',
   },
   {
-    source: 'Rank Thresholds & Milestones',
-    reward: 'Collectible Rewards',
-    rule: 'Reaching cumulative XP thresholds unlocks Hunter Ranks, Auras, Titles, Weapons, Shields, and profile badges.',
+    source: 'Deep Study Sessions',
+    reward: '3 XP / min · 600 XP / day cap',
+    rule: 'Sessions of 5+ minutes earn 3 XP per minute up to 180 XP per block, bounded to 600 Study XP daily.',
   },
   {
-    source: 'Daily XP Cap Guardrail',
+    source: 'System Daily XP Guardrail',
     reward: '10,000 XP / day max',
-    rule: 'A strict 10,000 daily XP ceiling preserves fair progression integrity across all accounts.',
+    rule: 'A hard daily ceiling across all activities protects leaderboard fairness and long-term rank integrity.',
   },
 ];
 
@@ -151,11 +152,11 @@ export interface TrackedAttributeInfo {
 }
 
 export const TRACKED_ATTRIBUTES: TrackedAttributeInfo[] = [
-  { name: 'Strength', source: 'Total logged workout sessions', status: 'Tracked Live' },
-  { name: 'Endurance', source: 'Cumulative recorded training duration', status: 'Tracked Live' },
-  { name: 'Discipline', source: 'Daily quest completion percentage across history', status: 'Tracked Live' },
-  { name: 'Consistency', source: 'Active streak days & 28-day activity calendar', status: 'Tracked Live' },
-  { name: 'Mobility & Focus', source: 'Honored explicitly as Untracked until dedicated drills are logged', status: 'Session-Based' },
+  { name: 'Strength', source: 'Total logged training sessions', status: 'Tracked Live' },
+  { name: 'Endurance', source: 'Cumulative training duration', status: 'Tracked Live' },
+  { name: 'Intellect', source: 'Focused Study minutes & subject targets', status: 'Tracked Live' },
+  { name: 'Discipline', source: 'Daily Main Quest completion rate', status: 'Tracked Live' },
+  { name: 'Consistency', source: 'Active calendar streak & streak shields', status: 'Tracked Live' },
 ];
 
 export interface WorkflowStep {
@@ -166,46 +167,46 @@ export interface WorkflowStep {
 
 export const WORKFLOW_STEPS: WorkflowStep[] = [
   {
-    step: 'Step 01',
-    title: 'Take Action',
-    description: 'Start with your daily responsibilities, Main Quests, and training inside your command center.',
+    step: 'Phase 01',
+    title: 'Lock Core Quests',
+    description: 'Configure your daily non-negotiables in Quests and confirm them cleanly once each day.',
   },
   {
-    step: 'Step 02',
-    title: 'Build Consistency',
-    description: 'Complete meaningful activities, develop stronger habits, and maintain your daily streak.',
+    step: 'Phase 02',
+    title: 'Train & Study Focused',
+    description: 'Execute your 6-day strength split and timed Study blocks using persistent session timers.',
   },
   {
-    step: 'Step 03',
-    title: 'Track Your Evolution',
-    description: 'Earn XP, progress through Hunter Ranks, review your development, and push your standards further.',
+    step: 'Phase 03',
+    title: 'Climb 20 Ranks',
+    description: 'Earn verified XP, preserve your calendar streak, and claim Auras, Weapons, Shields, and Titles.',
   },
 ];
 
 export const VALUE_PILLARS = [
   {
-    title: 'Structured Daily Progression',
-    detail: 'Daily execution centers on high-signal Main Quests so core non-negotiables stay unmistakable.',
+    title: 'Deterministic Execution',
+    detail: 'Daily work centers on repeatable Main Quests—zero clutter or inflated vanity counters.',
   },
   {
-    title: 'Physical Training Organization',
-    detail: 'Manage a customizable six-day workout split with built-in timers, rest periods, and set tracking.',
+    title: 'Six-Day Strength Architecture',
+    detail: 'Navigate across all six training days with editable drills, rest alerts, and refresh-safe timers.',
   },
   {
-    title: 'Measurable Personal Development',
-    detail: 'Inspect 7, 14, and 30-day charts alongside daily notes without inflated vanity metrics.',
+    title: 'Focused Study Telemetry',
+    detail: 'Manage subjects, focus timers, notes, and weekly hour targets inside a dedicated Study workspace.',
   },
   {
-    title: 'Real Activity History',
-    detail: 'Every XP gain, completed quest, and timed workout writes to your chronological history log.',
+    title: 'Calendar-Accurate Streaks',
+    detail: 'Streaks advance solely from verified daily completion and guard single missed days via Streak Shields.',
   },
   {
-    title: 'Consistency Tracking',
-    detail: 'Calendar-accurate streak rules paired with optional Streak Shields and a 28-day visual calendar.',
+    title: 'Full 20-Rank Arsenal',
+    detail: 'Every rank unlocks named cosmetic gear—Weapons, Shields, Auras, and Titles—claimable directly in Profile.',
   },
   {
-    title: 'Competitive Global Rankings',
-    detail: 'Opt in to share verified All-Time XP, Weekly XP, and Streak standings with participating Hunters.',
+    title: 'Verified Global Standings',
+    detail: 'Real accounts only, server-enforced rules, and one-toggle Leaderboard privacy visibility.',
   },
 ];
 
@@ -218,66 +219,41 @@ export const LANDING_FAQS: FaqItem[] = [
   {
     question: 'What is STRYVEN?',
     answer:
-      'STRYVEN is a structured personal operating system that turns daily responsibilities, six-day physical training, and consistency streaks into measurable XP and Hunter Rank progression.',
+      'STRYVEN is a structured personal operating system that unifies daily Main Quests, six-day physical training, focused study sessions, and calendar streaks into measurable XP and 20 Hunter Ranks.',
   },
   {
     question: 'Is STRYVEN free to use?',
     answer:
-      'Yes. All seven modules inside STRYVEN—including Dashboard, Quests, Six-Day Training, Evolution Analytics, Hunter Profile customization, Settings, and Global Leaderboard access—are available without paid subscription tiers.',
+      'Yes. All seven modules inside STRYVEN—Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile, and Settings—are included without paid tiers.',
   },
   {
-    question: 'How do I get started?',
+    question: 'How do I create an account?',
     answer:
-      'Select Get Started or Start Your Journey, create an account with a Hunter Codename, email, and password (or Google sign-in where enabled), and you will enter your Dashboard with default Main Quests and a customizable 6-day training split ready.',
+      'Select Enter System or Create Account, choose your Hunter Codename, email address, and an 8+ character password. You will enter your workspace with core quests, a 6-day workout split, and starter Study subjects ready.',
   },
   {
-    question: 'How does the XP system work?',
+    question: 'How does the Study system calculate XP?',
     answer:
-      'You earn XP once per day when you confirm a Main Quest (capped at 0–200 XP per task) or log your first qualifying training session of at least 30 seconds (150 XP)—bounded by a strict 10,000 daily XP cap.',
+      'Focused Study sessions under 5 minutes log full duration to your analytics without XP farming. Sessions of 5 minutes or longer award 3 XP per minute, capped at 180 XP per session and 600 XP per calendar day inside the 10,000 daily system ceiling.',
   },
   {
-    question: 'What are Hunter Ranks?',
+    question: 'What are Hunter Ranks and Rank Rewards?',
     answer:
-      'Hunter Ranks are 20 progression tiers from E-Rank (0 XP) through S-Rank (8,500 XP), Shadow Hunter (23,500 XP), Shadow Monarch (28,500 XP), and The System Overlord (75,000 XP). Reaching new ranks unlocks matching collectible Auras, Titles, Weapons, and Shields.',
+      'Hunter Ranks span 20 progressive tiers from E-Rank (0 XP) up to The System Overlord (75,000 XP). Unlocking each threshold lets you claim Weapons, Shields, Auras, and Titles directly from the Rank Roadmap in Hunter Profile.',
   },
   {
-    question: 'How do Main Quests work?',
+    question: 'How does the six-day Training split work?',
     answer:
-      'Main Quests represent your core daily non-negotiables (such as sleep, training, hydration, focused work, prayer, and reading). You can customize, reorder, toggle, add up to 20 Main Quests, and filter across All, Pending, and Completed states.',
-  },
-  {
-    question: 'How does the six-day Training System work?',
-    answer:
-      'Training organizes your week into six distinct workout days divided into Stretching, Main, and Plyometric sections. During a session, you run the live workout timer, trigger rest countdowns, check off exercises and sets, and save the finished session directly to your workout history.',
-  },
-  {
-    question: 'Can I customize my training program?',
-    answer:
-      'Yes. You can rename any of the six training days, add new exercises with custom sets and repetition targets, edit existing drills, reorder or remove exercises, and save notes across sessions.',
+      'Training provides six customizable split days organized into Stretching, Main, and Plyometric sections with Previous/Next/Direct day controls, a live session stopwatch that survives refreshes, rest timers, and full workout history.',
   },
   {
     question: 'How does the Streak System work?',
     answer:
-      'Your Current Streak increases by 1 when you complete at least one qualifying activity (confirming a quest or saving a workout) on a new calendar day. Merely opening the application does not extend your streak. Holding a Streak Shield automatically protects a single missed calendar day.',
+      'Your Current Streak increments by 1 on a new calendar day when you complete a qualifying quest, training session, or study block. Simply opening the site does not advance streaks, and Streak Shields protect a single missed day automatically.',
   },
   {
-    question: 'What is the Global Leaderboard?',
+    question: 'Are Leaderboard entries real?',
     answer:
-      'The Global Leaderboard ranks participating STRYVEN accounts across three views: Global All-Time XP, Weekly Rankings (resetting by ISO calendar week), and Streak Leaders. Ranks are displayed 10 per page alongside your personal standing.',
-  },
-  {
-    question: 'Is my progress saved?',
-    answer:
-      'Yes. When connected to Supabase cloud sync, your progression, quests, workout sessions, notes, and leaderboard profile persist across sessions and devices. In offline browser mode, progress is preserved locally in your browser storage.',
-  },
-  {
-    question: 'Can I customize my profile?',
-    answer:
-      'Yes. You can choose from eight themes (including Void, Nexus, Eclipse, Titan, Forge, Shogun, Rogue, and Overdrive), upload a custom portrait and background image/video, set banner colors, and equip earned Titles, Frames, and Auras.',
-  },
-  {
-    question: 'Can I control my privacy settings?',
-    answer:
-      'Yes. Inside Settings (Privacy & Security) or directly on the Leaderboard page, you can turn Leaderboard visibility on or off at any time. Hiding your profile removes your public ranking row from the leaderboard.',
+      'Yes. The Global Leaderboard displays only real participating STRYVEN accounts with opt-in visibility. You can hide your account from global standings at any time in Privacy settings.',
   },
 ];

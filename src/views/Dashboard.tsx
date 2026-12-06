@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
+  BookOpen,
   CheckCircle2,
   Circle,
   Clock3,
@@ -10,7 +11,6 @@ import {
   Quote,
   RefreshCw,
   Target,
-  TrendingUp,
   Zap,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -23,6 +23,15 @@ import {
 } from '../lib/progression';
 import { formatDuration } from '../lib/format';
 import { getDailyQuote } from '../lib/quotes';
+import { useAuth } from '../lib/auth';
+import {
+  computeStudyAnalytics,
+  computeStudyElapsedSeconds,
+  DEFAULT_STUDY_GOALS,
+  formatStudyDuration,
+  loadActiveStudyTimer,
+  readLocalStudySubjects,
+} from '../lib/study';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { XpBar } from '../components/ui/XpBar';
@@ -76,7 +85,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
   const safeIndex = Math.min(Math.max(0, activeIndex), Math.max(0, data.length - 1));
 
   const width = 760;
-  const height = 220;
+  const height = 215;
   const padX = 44;
   const padTop = 18;
   const padBottom = 34;
@@ -104,7 +113,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
         <span className="text-ink-400">Select or hover a point to inspect daily XP</span>
         {activePoint && (
-          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-3 py-1.5 flex items-center gap-2 text-ink-100 tabular-nums">
+          <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/75 px-3 py-1.5 flex items-center gap-2 text-ink-100 tabular-nums">
             <span className="text-ink-400">{activePoint.label}:</span>
             <strong className="text-accent-400">+{activePoint.xp.toLocaleString()} XP</strong>
           </div>
@@ -114,7 +123,7 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
       <div className="w-full overflow-hidden">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-[220px] select-none"
+          className="w-full h-[215px] select-none"
           role="img"
           aria-label="XP earned trajectory chart"
         >
@@ -210,9 +219,11 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
 }
 
 export function Dashboard({ onNavigate }: DashboardProps) {
+  const { user } = useAuth();
   const { state, toggleCoreTask } = useStore();
   const [range, setRange] = useState<ChartRange>('14');
   const [quoteOffset, setQuoteOffset] = useState(0);
+  const [activeStudyTimer] = useState(() => loadActiveStudyTimer());
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
@@ -250,6 +261,29 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const dailyQuote = useMemo(() => getDailyQuote(todayStrKey, quoteOffset), [todayStrKey, quoteOffset]);
   const historyMap = useMemo(() => new Map(state.history.map((d) => [d.date, d])), [state.history]);
 
+  const studySubjects = useMemo(
+    () => readLocalStudySubjects(user?.id ?? 'offline-hunter'),
+    [user?.id],
+  );
+  const studyGoals = state.studyGoals ?? DEFAULT_STUDY_GOALS;
+  const studySessions = useMemo(() => state.studySessions ?? [], [state.studySessions]);
+  const studyAnalytics = useMemo(
+    () =>
+      computeStudyAnalytics({
+        subjects: studySubjects,
+        sessions: studySessions,
+        goals: studyGoals,
+        todayKey: todayStrKey,
+      }),
+    [studySubjects, studySessions, studyGoals, todayStrKey],
+  );
+  const studyDailyPct = studyAnalytics.dailyGoalPercent;
+  const studyWeeklyPct = studyAnalytics.weeklyGoalPercent;
+  const activeStudySeconds = activeStudyTimer ? computeStudyElapsedSeconds(activeStudyTimer) : 0;
+  const activeStudySubjectTitle = activeStudyTimer?.subjectId
+    ? studySubjects.find((sub) => sub.id === activeStudyTimer.subjectId)?.title ?? 'Active Study'
+    : 'Unassigned Focus';
+
   const numericRange = Number(range);
   const chartData = useMemo(() => {
     const rows: TrajectoryPoint[] = [];
@@ -279,6 +313,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       at: s.completedAt,
       kind: 'training' as const,
     }));
+    const studyEvents = studySessions.map((s) => ({
+      id: `st-${s.id}`,
+      title: `${s.subjectTitle} Study`,
+      detail: `${formatStudyDuration(s.durationSeconds)}${s.xpAwarded > 0 ? ` · +${s.xpAwarded} XP` : ''}`,
+      at: s.endedAt,
+      kind: 'study' as const,
+    }));
     const dayEvents = state.history.map((h) => ({
       id: `d-${h.date}`,
       title: h.allMainDone ? 'All Main Quests Completed' : 'Daily Activity Saved',
@@ -286,11 +327,11 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       at: new Date(`${h.date}T20:00:00`).getTime(),
       kind: 'daily' as const,
     }));
-    return [...workoutEvents, ...dayEvents].sort((a, b) => b.at - a.at).slice(0, 5);
-  }, [state.workoutSessions, state.history]);
+    return [...studyEvents, ...workoutEvents, ...dayEvents].sort((a, b) => b.at - a.at).slice(0, 5);
+  }, [state.workoutSessions, state.history, studySessions]);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {/* 1. Architectural Command Overview Stage */}
       <section className="sv-monolith overflow-hidden" aria-label="Command Overview">
         <div className="h-[2px] w-full bg-gradient-to-r from-accent-500/90 via-accent-sec-400/70 to-transparent" />
@@ -336,13 +377,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 <span>Start Training</span>
                 <ArrowUpRight size={15} />
               </button>
-              <button type="button" onClick={() => onNavigate('quests')} className="btn-ghost">
-                <Target size={16} />
-                <span>Open Quests</span>
+              <button type="button" onClick={() => onNavigate('study')} className="btn-ghost">
+                <BookOpen size={16} className="text-accent-sec-400" />
+                <span>{activeStudyTimer ? 'Resume Study' : 'Start Study'}</span>
               </button>
-              <button type="button" onClick={() => onNavigate('evolution')} className="btn-ghost">
-                <TrendingUp size={16} />
-                <span>Evolution</span>
+              <button type="button" onClick={() => onNavigate('quests')} className="btn-ghost">
+                <Target size={16} className="text-accent-400" />
+                <span>Open Quests</span>
               </button>
             </div>
           </div>
@@ -385,7 +426,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
         {/* Bottom 4-Cell Telemetry Bar */}
         <div
-          className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/60"
+          className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/65"
           aria-label="Key metrics"
         >
           <TelemetryCell
@@ -393,7 +434,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             icon={<Zap size={16} />}
             label="Total XP"
             value={state.xp.toLocaleString()}
-            detail={`Level ${state.level}`}
+            detail={`Level ${state.level} · +${state.dailyXp.toLocaleString()} today`}
           />
           <TelemetryCell
             icon={<CheckCircle2 size={16} />}
@@ -402,110 +443,201 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             detail={`${completedToday}/${missions.length} confirmed today`}
           />
           <TelemetryCell
-            icon={<Dumbbell size={16} />}
-            label="Training Sessions"
-            value={String(state.workoutSessions.length)}
-            detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
+            icon={<BookOpen size={16} />}
+            label="Study Focus"
+            value={`${studyAnalytics.todayMinutes}m`}
+            detail={`${studyAnalytics.weeklyMinutes}m / ${studyGoals.weeklyTargetMinutes}m this week`}
           />
           <TelemetryCell
             icon={<Flame size={16} />}
             label="Current Streak"
             value={`${state.streak} ${state.streak === 1 ? 'day' : 'days'}`}
-            detail={`Best: ${state.bestStreak}d · ${state.lastActiveDate === todayStrKey ? 'Active today' : 'Pending today'}${
-              state.streakShield > 0 ? ` · ${state.streakShield} shield${state.streakShield > 1 ? 's' : ''}` : ''
-            }`}
+            detail={`Best: ${state.bestStreak}d · ${state.lastActiveDate === todayStrKey ? 'Active today' : 'Pending today'}`}
           />
         </div>
       </section>
 
-      {/* 2. Primary Workspace: Mission Ledger (Left 7 Cols) + Training Readiness & Principle (Right 5 Cols) */}
+      {/* 2. Primary Workspace: Mission Ledger + Study & Training Readiness */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-7 border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
-          <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
-            <div>
-              <p className="eyebrow-label text-accent-400">
-                Daily Quests · Resets in <ResetCountdown />
-              </p>
-              <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Today&apos;s Mission Ledger</h2>
-              <p className="text-xs text-ink-400 mt-0.5 tabular-nums">
-                {completedToday} of {missions.length} quests confirmed today
-              </p>
+        <div className="lg:col-span-7 space-y-6">
+          <section className="sv-panel overflow-hidden">
+            <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
+              <div>
+                <p className="eyebrow-label text-accent-400">
+                  Daily Quests · Resets in <ResetCountdown />
+                </p>
+                <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Today&apos;s Mission Ledger</h2>
+                <p className="text-xs text-ink-400 mt-0.5 tabular-nums">
+                  {completedToday} of {missions.length} quests confirmed today
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <MetricRing percent={missionPct} size={60} strokeWidth={5} valueLabel={`${missionPct}%`} />
+                <button type="button" onClick={() => onNavigate('quests')} className="btn-ghost text-xs">
+                  <span>All Quests</span>
+                  <ArrowUpRight size={14} />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <MetricRing percent={missionPct} size={60} strokeWidth={5} valueLabel={`${missionPct}%`} />
-              <button type="button" onClick={() => onNavigate('quests')} className="btn-ghost text-xs">
-                <span>All Quests</span>
-                <ArrowUpRight size={14} />
-              </button>
-            </div>
-          </div>
 
-          {missions.length > 0 ? (
-            <div className="divide-y divide-white/[0.08]">
-              {missions.slice(0, 6).map((mission) => (
-                <div
-                  key={mission.id}
-                  className={`flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors ${
-                    mission.done ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    disabled={mission.done}
-                    onClick={() => toggleCoreTask(mission.id)}
-                    aria-label={mission.done ? `${mission.label} completed` : `Complete ${mission.label}`}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition ${
-                      mission.done
-                        ? 'text-emerald-400 cursor-default'
-                        : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
+            {missions.length > 0 ? (
+              <div className="divide-y divide-white/[0.08]">
+                {missions.slice(0, 6).map((mission) => (
+                  <div
+                    key={mission.id}
+                    className={`flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors ${
+                      mission.done ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
                     }`}
                   >
-                    {mission.done ? <CheckCircle2 size={21} /> : <Circle size={21} />}
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-medium truncate ${mission.done ? 'line-through text-ink-400' : 'text-ink-100'}`}>
-                      {mission.label}
-                    </p>
-                    <p className="text-xs font-mono text-ink-400">Main Quest</p>
+                    <button
+                      type="button"
+                      disabled={mission.done}
+                      onClick={() => toggleCoreTask(mission.id)}
+                      aria-label={mission.done ? `${mission.label} completed` : `Complete ${mission.label}`}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
+                        mission.done
+                          ? 'text-emerald-400 cursor-default'
+                          : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
+                      }`}
+                    >
+                      {mission.done ? <CheckCircle2 size={21} /> : <Circle size={21} />}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm font-medium truncate ${mission.done ? 'line-through text-ink-400' : 'text-ink-100'}`}>
+                        {mission.label}
+                      </p>
+                      <p className="text-xs font-mono text-ink-400">Main Quest</p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold tabular-nums text-accent-400 shrink-0">
+                      +{mission.xp} XP
+                    </span>
                   </div>
-                  <span className="font-mono text-xs font-semibold tabular-nums text-accent-400 shrink-0">
-                    +{mission.xp} XP
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="p-6">
-              <EmptyState
-                icon={<Target size={20} />}
-                title="No active quests"
-                description="Create your first daily quest in Quests to begin tracking XP."
-                action={
-                  <button type="button" onClick={() => onNavigate('quests')} className="btn-primary text-xs">
-                    Add Quests
-                  </button>
-                }
+                ))}
+              </div>
+            ) : (
+              <div className="p-6">
+                <EmptyState
+                  icon={<Target size={20} />}
+                  title="No active quests"
+                  description="Create your first daily quest in Quests to begin tracking XP."
+                  action={
+                    <button type="button" onClick={() => onNavigate('quests')} className="btn-primary text-xs">
+                      Add Quests
+                    </button>
+                  }
+                />
+              </div>
+            )}
+          </section>
+
+          {/* Progress Trajectory Chart */}
+          <section className="sv-panel p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="eyebrow-label text-accent-400">Progress Trajectory</p>
+                <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Weekly Development</h2>
+                <p className="text-xs text-ink-400 mt-0.5 tabular-nums">
+                  {chartXpSum.toLocaleString()} XP recorded across the selected {numericRange}-day window
+                </p>
+              </div>
+              <SegmentedTabs
+                ariaLabel="Development window"
+                value={range}
+                onChange={setRange}
+                items={[
+                  { id: '7', label: '7D' },
+                  { id: '14', label: '14D' },
+                  { id: '30', label: '30D' },
+                ]}
               />
             </div>
-          )}
-        </section>
+
+            {hasAnyHistory ? (
+              <XpTrajectoryChart data={chartData} />
+            ) : (
+              <EmptyState
+                icon={<BarChart3 size={20} />}
+                title="No daily history recorded yet"
+                description="Complete a quest, workout, or study session today to populate your curve."
+              />
+            )}
+          </section>
+        </div>
 
         <div className="lg:col-span-5 space-y-6">
-          {/* Integrated Training Chamber Readiness */}
-          <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          {/* Integrated Study Overview Card */}
+          <section className="sv-panel overflow-hidden">
             <div className="p-5 sm:p-6 flex items-start justify-between gap-3 border-b border-white/[0.08]">
               <div>
-                <p className="eyebrow-label text-accent-sec-400">Physical Split</p>
+                <p className="eyebrow-label text-accent-sec-400">Study Engine</p>
+                <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Focus &amp; Goals</h2>
+                <p className="text-xs text-ink-400 mt-0.5">
+                  {activeStudyTimer
+                    ? `Active timer (${activeStudySubjectTitle}) · ${formatStudyDuration(activeStudySeconds)}`
+                    : 'Deep study blocks earn up to 600 XP daily.'}
+                </p>
+              </div>
+              <BookOpen size={19} className="text-accent-sec-400 shrink-0 mt-1" />
+            </div>
+
+            <div className="p-5 sm:px-6 space-y-4">
+              <ProgressBar
+                value={studyDailyPct}
+                label="Daily Study Target"
+                valueText={`${studyAnalytics.todayMinutes} / ${studyGoals.dailyTargetMinutes} min`}
+                tone="accent"
+              />
+              <ProgressBar
+                value={studyWeeklyPct}
+                label="Weekly Study Target"
+                valueText={`${studyAnalytics.weeklyMinutes} / ${studyGoals.weeklyTargetMinutes} min`}
+                tone="emerald"
+              />
+
+              <div className="grid grid-cols-3 divide-x divide-white/[0.08] border border-white/[0.08] rounded-[4px] bg-ink-950/50">
+                <div className="p-3 text-center">
+                  <span className="eyebrow-label block">Sessions</span>
+                  <strong className="mt-1 block font-display text-base font-bold tabular-nums text-ink-100">
+                    {studySessions.length}
+                  </strong>
+                </div>
+                <div className="p-3 text-center">
+                  <span className="eyebrow-label block">Study Streak</span>
+                  <strong className="mt-1 block font-display text-base font-bold tabular-nums text-ink-100">
+                    {studyAnalytics.studyStreak}d
+                  </strong>
+                </div>
+                <div className="p-3 text-center">
+                  <span className="eyebrow-label block">Total Time</span>
+                  <strong className="mt-1 block font-display text-base font-bold tabular-nums text-ink-100">
+                    {formatStudyDuration(studyAnalytics.totalMinutes * 60)}
+                  </strong>
+                </div>
+              </div>
+
+              <button type="button" onClick={() => onNavigate('study')} className="btn-ghost w-full">
+                <BookOpen size={16} className="text-accent-sec-400" />
+                <span>{activeStudyTimer ? 'Open Active Timer' : 'Open Study Workspace'}</span>
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          </section>
+
+          {/* Integrated Training Chamber Readiness */}
+          <section className="sv-panel overflow-hidden">
+            <div className="p-5 sm:p-6 flex items-start justify-between gap-3 border-b border-white/[0.08]">
+              <div>
+                <p className="eyebrow-label text-accent-400">Physical Split</p>
                 <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Training Chamber</h2>
                 <p className="text-xs text-ink-400 mt-0.5">6-day split with live session &amp; rest timers.</p>
               </div>
-              <Dumbbell size={19} className="text-accent-sec-400 shrink-0 mt-1" />
+              <Dumbbell size={19} className="text-accent-400 shrink-0 mt-1" />
             </div>
 
             <div className="px-5 sm:px-6 py-4 border-b border-white/[0.08]">
               {lastSession ? (
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-500/15 text-accent-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-accent-500/15 text-accent-400">
                     <Clock3 size={18} />
                   </div>
                   <div className="min-w-0">
@@ -561,10 +693,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </div>
           </section>
 
-          {/* Editorial Daily Hunter Principle (Clean Typographic Panel without Accent Border-Left Cliché) */}
+          {/* Editorial Daily Principle */}
           <section
             aria-label="Daily Hunter quote"
-            className="border border-white/[0.09] rounded-md bg-ink-950/60 p-5 space-y-3"
+            className="border border-white/[0.09] rounded-[4px] bg-ink-950/60 p-5 space-y-3"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 text-accent-sec-400 font-mono">
@@ -575,7 +707,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 type="button"
                 onClick={() => setQuoteOffset((prev) => prev + 1)}
                 aria-label="Rotate daily Hunter quote"
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-md text-xs text-ink-300 hover:bg-white/[0.05] hover:text-ink-100 transition"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-[4px] text-xs text-ink-300 hover:bg-white/[0.05] hover:text-ink-100 transition"
               >
                 <RefreshCw size={13} />
                 <span>Next</span>
@@ -594,58 +726,26 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         </div>
       </div>
 
-      {/* 3. Full-Width SVG Weekly Development Graph */}
-      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="eyebrow-label text-accent-400">Progress Trajectory</p>
-            <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Weekly Development</h2>
-            <p className="text-xs text-ink-400 mt-0.5 tabular-nums">
-              {chartXpSum.toLocaleString()} XP recorded across the selected {numericRange}-day window
-            </p>
-          </div>
-          <SegmentedTabs
-            ariaLabel="Development window"
-            value={range}
-            onChange={setRange}
-            items={[
-              { id: '7', label: '7D' },
-              { id: '14', label: '14D' },
-              { id: '30', label: '30D' },
-            ]}
-          />
-        </div>
-
-        {hasAnyHistory ? (
-          <XpTrajectoryChart data={chartData} />
-        ) : (
-          <EmptyState
-            icon={<BarChart3 size={20} />}
-            title="No daily history recorded yet"
-            description="Complete a quest or workout session today to populate your development curve."
-          />
-        )}
-      </section>
-
-      {/* 4. Unified 2-Column Hairline Telemetry Directory (Attributes | Activity) */}
-      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
+      {/* 3. Unified 2-Column Hairline Telemetry Directory (Attributes | Activity) */}
+      <div className="sv-panel grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
         <section className="p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="eyebrow-label text-accent-sec-400">Attribute Summary</p>
+              <p className="eyebrow-label text-accent-sec-400">Performance Pillars</p>
               <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Tracked Metrics</h2>
             </div>
-            <button type="button" onClick={() => onNavigate('evolution')} className="btn-ghost px-3 text-xs">
-              Details
+            <button type="button" onClick={() => onNavigate('profile')} className="btn-ghost px-3 text-xs">
+              <span>View Dossier</span>
+              <ArrowUpRight size={14} />
             </button>
           </div>
-          <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md bg-ink-950/50">
+          <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-[4px] bg-ink-950/50">
             <AttrCell label="Strength" value={`${state.workoutSessions.length} sessions`} />
             <AttrCell label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} />
+            <AttrCell label="Intellect" value={formatStudyDuration(studyAnalytics.totalMinutes * 60)} />
             <AttrCell label="Discipline" value={disciplineAverage === null ? 'Not tracked' : `${disciplineAverage}%`} />
             <AttrCell label="Consistency" value={`${state.streak}d streak`} />
-            <AttrCell label="Mobility" value="Not tracked" />
-            <AttrCell label="Focus" value="Not tracked" />
+            <AttrCell label="Study Streak" value={`${studyAnalytics.studyStreak}d streak`} />
           </div>
         </section>
 
@@ -662,8 +762,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   key={item.id}
                   className="flex items-center gap-3 py-2.5"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-accent-sec-400">
-                    {item.kind === 'training' ? <Dumbbell size={15} /> : <CheckCircle2 size={15} />}
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-white/[0.04] text-accent-sec-400">
+                    {item.kind === 'training' ? (
+                      <Dumbbell size={15} />
+                    ) : item.kind === 'study' ? (
+                      <BookOpen size={15} />
+                    ) : (
+                      <CheckCircle2 size={15} />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-ink-100 truncate">{item.title}</p>
@@ -676,7 +782,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <EmptyState
               icon={<Clock3 size={18} />}
               title="No recent activity"
-              description="Saved quests and workouts appear here chronologically."
+              description="Saved quests, study blocks, and workouts appear here chronologically."
             />
           )}
         </section>
@@ -688,6 +794,9 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 tabular-nums">
           <span>
             <strong className="text-ink-100">{completedToday}/{missions.length}</strong> Quests
+          </span>
+          <span>
+            <strong className="text-ink-100">{studyAnalytics.todayMinutes}m</strong> Studied
           </span>
           <span>
             <strong className="text-ink-100">{state.dailyXp.toLocaleString()}</strong> / 10,000 Daily XP
@@ -717,7 +826,7 @@ function TelemetryCell({
   accent?: boolean;
 }) {
   return (
-    <div className={`px-4 py-4 sm:px-6 ${accent ? 'bg-accent-500/[0.07]' : ''}`}>
+    <div className={`px-4 py-4 sm:px-6 ${accent ? 'bg-accent-500/[0.08]' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="eyebrow-label">{label}</span>
         <span className="text-accent-400">{icon}</span>

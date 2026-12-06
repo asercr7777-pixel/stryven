@@ -92,7 +92,7 @@ export function AppearancePanel({
                 key={item.id}
                 type="button"
                 onClick={() => onChooseTheme(item.id)}
-                className={`relative rounded-md border p-3.5 text-left transition min-h-[84px] ${
+                className={`relative rounded-[4px] border p-3.5 text-left transition min-h-[84px] ${
                   selected
                     ? 'border-accent-400 bg-accent-500/[0.12]'
                     : 'border-white/[0.1] bg-ink-950/60 hover:border-white/25'
@@ -139,14 +139,14 @@ export function AppearancePanel({
               aria-label={`Backdrop color ${color}`}
               onClick={() => onChooseSiteColor(color)}
               style={{ background: color }}
-              className={`h-11 w-11 rounded-md border-2 transition ${
+              className={`h-11 w-11 rounded-[4px] border-2 transition ${
                 customSiteColor.toLowerCase() === color.toLowerCase()
                   ? 'scale-105 border-accent-sec-400'
                   : 'border-white/20 hover:border-white/40'
               }`}
             />
           ))}
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-white/15 bg-ink-950/75 px-3.5 min-h-[44px] text-xs text-ink-200 hover:border-white/30">
+          <label className="flex cursor-pointer items-center gap-2 rounded-[4px] border border-white/15 bg-ink-950/75 px-3.5 min-h-[44px] text-xs text-ink-200 hover:border-white/30">
             <input
               type="color"
               aria-label="Pick custom backdrop color"
@@ -194,7 +194,7 @@ export function AppearancePanel({
         </div>
 
         {/* Clean Hairline Upload Columns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border border-white/[0.08] rounded-md bg-ink-950/50">
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border border-white/[0.08] rounded-[4px] bg-ink-950/50">
           <div className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="eyebrow-label text-ink-300">Image Backdrop</span>
@@ -209,7 +209,7 @@ export function AppearancePanel({
               )}
             </div>
             {safeBgImagePreview && (
-              <img src={safeBgImagePreview} alt="Custom background preview" className="h-24 w-full rounded-md object-cover border border-white/[0.1]" />
+              <img src={safeBgImagePreview} alt="Custom background preview" className="h-24 w-full rounded-[4px] object-cover border border-white/[0.1]" />
             )}
             <button type="button" disabled={uploading} onClick={() => imageRef.current?.click()} className="btn-ghost w-full text-xs">
               <Upload size={14} />
@@ -232,7 +232,7 @@ export function AppearancePanel({
               )}
             </div>
             {safeBgVideoPreview && (
-              <video src={safeBgVideoPreview} muted loop playsInline autoPlay className="h-24 w-full rounded-md object-cover border border-white/[0.1]" />
+              <video src={safeBgVideoPreview} muted loop playsInline autoPlay className="h-24 w-full rounded-[4px] object-cover border border-white/[0.1]" />
             )}
             <button type="button" disabled={uploading} onClick={() => videoRef.current?.click()} className="btn-ghost w-full text-xs">
               <Upload size={14} />
@@ -253,7 +253,7 @@ export function AppearancePanel({
                   type="button"
                   onClick={() => onSelectPreset(bg.id)}
                   style={{ background: bg.css }}
-                  className={`relative flex h-16 flex-col justify-end rounded-md border p-2.5 text-left transition ${
+                  className={`relative flex h-16 flex-col justify-end rounded-[4px] border p-2.5 text-left transition ${
                     selected ? 'border-accent-sec-400 ring-2 ring-accent-sec-400/40' : 'border-white/15 hover:border-white/30'
                   }`}
                 >

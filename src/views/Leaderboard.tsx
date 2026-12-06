@@ -77,7 +77,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       const extendedQuery = await supabase
         .from('leaderboard')
         .select(
-          'user_id, device_id, username, avatar, xp, weekly_xp, week_key, level, total_points, streak, best_streak, discipline_score, tasks_completed, rank_id, rank_name, rank_emoji, aura_color, updated_at',
+          'user_id, username, avatar, xp, weekly_xp, week_key, level, total_points, streak, best_streak, discipline_score, tasks_completed, rank_id, rank_name, rank_emoji, aura_color, updated_at',
         )
         .limit(200);
 
@@ -91,7 +91,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         const baseQuery = await supabase
           .from('leaderboard')
           .select(
-            'user_id, device_id, username, avatar, xp, level, total_points, streak, discipline_score, tasks_completed, rank_id, rank_name, rank_emoji, aura_color, updated_at',
+            'user_id, username, avatar, xp, level, total_points, streak, discipline_score, tasks_completed, rank_id, rank_name, rank_emoji, aura_color, updated_at',
           )
           .limit(200);
 
@@ -239,7 +239,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         description="Compare Hunter progression across all-time XP, weekly momentum, and verified daily streaks."
         right={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-3.5 py-2 flex items-center gap-2 text-xs font-mono tabular-nums text-ink-300">
+            <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-3.5 py-2 flex items-center gap-2 text-xs font-mono tabular-nums text-ink-300">
               <Medal size={15} className="text-gold-400 shrink-0" />
               <span>{weekKey}</span>
             </div>
@@ -282,7 +282,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       />
 
       {!cloudConfigured && (
-        <div className="border border-gold-500/35 rounded-md bg-gold-500/[0.06] p-4 flex items-start gap-3">
+        <div className="border border-gold-500/35 rounded-[4px] bg-gold-500/[0.06] p-4 flex items-start gap-3">
           <WifiOff size={18} className="text-gold-400 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink-100">Offline Local Mode Active</p>
@@ -294,14 +294,14 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       )}
 
       {schemaNotice && (
-        <div className="border border-gold-500/30 rounded-md bg-ink-950/60 px-4 py-3 flex items-center gap-2.5 text-xs text-gold-400">
+        <div className="border border-gold-500/30 rounded-[4px] bg-ink-950/60 px-4 py-3 flex items-center gap-2.5 text-xs text-gold-400">
           <Info size={15} className="shrink-0" />
           <span>{schemaNotice}</span>
         </div>
       )}
 
       {/* Personal Standing Bar */}
-      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="sv-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <UserAvatar avatar={state.avatar} rank={getRankByXp(state.xp)} size="md" />
           <div className="min-w-0">
@@ -358,12 +358,12 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       </section>
 
       {loading && rows.length === 0 ? (
-        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-10 flex flex-col items-center justify-center gap-3 text-ink-400" role="status">
+        <section className="sv-panel p-10 flex flex-col items-center justify-center gap-3 text-ink-400" role="status">
           <Loader2 size={28} className="animate-spin text-accent-400" />
           <p className="text-xs font-mono uppercase tracking-wider">Loading Hunter rankings…</p>
         </section>
       ) : error ? (
-        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-6">
+        <section className="sv-panel p-6">
           <EmptyState
             icon={<Shield size={20} />}
             title="Could not load rankings"
@@ -377,7 +377,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
           />
         </section>
       ) : sortedEntries.length === 0 ? (
-        <section className="border border-white/[0.1] rounded-md bg-elevated1/65 p-6">
+        <section className="sv-panel p-6">
           <EmptyState
             icon={<Trophy size={20} />}
             title={showOnLeaderboard ? 'No synced Hunters yet' : 'Leaderboard hidden by privacy settings'}
@@ -456,7 +456,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
           )}
 
           {/* Standings Ledger Table */}
-          <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+          <section className="sv-panel overflow-hidden">
             <div className="p-5 sm:px-6 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08]">
               <div>
                 <p className="eyebrow-label text-accent-400">{metricLabel}</p>

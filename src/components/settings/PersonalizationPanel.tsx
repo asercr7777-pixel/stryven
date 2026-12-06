@@ -49,12 +49,12 @@ export function PersonalizationPanel({
         </div>
 
         <div
-          className="rounded-md border border-white/[0.1] p-4 flex items-center gap-4"
+          className="rounded-[4px] border border-white/[0.1] p-4 flex items-center gap-4"
           style={{
             background: `linear-gradient(120deg, ${safeBanner}99, rgb(var(--bg-canvas)))`,
           }}
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-md border border-white/20 bg-ink-950/75 text-2xl shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-[4px] border border-white/20 bg-ink-950/75 text-2xl shrink-0">
             {avatar.startsWith('http') || avatar.startsWith('data:') ? '🛡️' : avatar || '🐺'}
           </div>
           <div className="min-w-0">
@@ -117,7 +117,7 @@ export function PersonalizationPanel({
               type="button"
               aria-label={`Avatar ${item}`}
               onClick={() => onSelectAvatar(item)}
-              className={`flex h-11 items-center justify-center rounded-md text-xl transition ${
+              className={`flex h-11 items-center justify-center rounded-[4px] text-xl transition ${
                 avatar === item
                   ? 'border-2 border-accent-sec-400 bg-accent-500/20'
                   : 'border border-white/[0.1] bg-ink-950/60 hover:border-white/30'
@@ -141,7 +141,7 @@ export function PersonalizationPanel({
                 aria-label={`Name color ${color}`}
                 onClick={() => onSelectNameColor(color)}
                 style={{ background: color }}
-                className={`h-11 w-11 rounded-md border-2 transition ${nameColor === color ? 'scale-105 border-white' : 'border-transparent hover:scale-105'}`}
+                className={`h-11 w-11 rounded-[4px] border-2 transition ${nameColor === color ? 'scale-105 border-white' : 'border-transparent hover:scale-105'}`}
               />
             ))}
           </div>
@@ -157,7 +157,7 @@ export function PersonalizationPanel({
                 aria-label={`Banner color ${color}`}
                 onClick={() => onSelectBannerColor(color)}
                 style={{ background: color }}
-                className={`h-11 w-11 rounded-md border-2 transition ${bannerColor === color ? 'scale-105 border-white' : 'border-transparent hover:scale-105'}`}
+                className={`h-11 w-11 rounded-[4px] border-2 transition ${bannerColor === color ? 'scale-105 border-white' : 'border-transparent hover:scale-105'}`}
               />
             ))}
           </div>

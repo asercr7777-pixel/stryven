@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
   Dumbbell,
   Flame,
+  Layers,
   Menu,
   Shield,
   Target,
-  TrendingUp,
   Zap,
 } from 'lucide-react';
 import heroHunterImg from '../assets/images/stryven_hero_hunter.webp';
-import evolutionMonolithImg from '../assets/images/stryven_evolution_monolith.webp';
 import { RANKS } from '../data/ranks';
 import {
   ECOSYSTEM_MODULES,
@@ -33,7 +33,7 @@ interface LandingPageProps {
 }
 
 const NAV_LINKS = [
-  { href: '#about', label: 'System' },
+  { href: '#about', label: 'Architecture' },
   { href: '#preview', label: 'Console' },
   { href: '#ecosystem', label: 'Modules' },
   { href: '#progression', label: 'Progression' },
@@ -44,7 +44,6 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [monolithImgFailed, setMonolithImgFailed] = useState(false);
 
   const scrollToSection = (href: string) => {
     setMobileMenuOpen(false);
@@ -57,7 +56,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
   return (
     <div id="top" className="relative z-10 min-h-[100dvh] bg-canvas text-ink-100">
-      {/* Sticky 3-Zone Obsidian Navigation Header */}
+      {/* Sticky Obsidian Command Bar */}
       <header className="sticky top-0 z-40 h-16 border-b border-white/[0.09] bg-canvas/94 backdrop-blur-xl">
         <div className="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-8 px-4 sm:px-6 lg:px-10">
           <a
@@ -68,10 +67,10 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
             }}
             className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 text-ink-100 hover:opacity-90 transition"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.18] bg-elevated2 text-accent-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-accent-400/40 bg-accent-500/14 text-accent-400">
               <Shield size={16} />
             </span>
-            <span className="font-display text-lg font-bold tracking-[0.18em]">STRYVEN</span>
+            <span className="font-display text-lg font-bold tracking-[0.2em]">STRYVEN</span>
           </a>
 
           <nav aria-label="Public page navigation" className="hidden lg:flex items-center gap-8">
@@ -110,7 +109,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden flex h-11 w-11 items-center justify-center rounded-md border border-white/[0.14] text-ink-200 hover:bg-white/[0.05]"
+              className="lg:hidden flex h-11 w-11 items-center justify-center rounded-[4px] border border-white/[0.14] text-ink-200 hover:bg-white/[0.05]"
             >
               <Menu size={18} />
             </button>
@@ -128,7 +127,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                 e.preventDefault();
                 scrollToSection(link.href);
               }}
-              className="flex items-center min-h-[44px] rounded-md px-3 text-sm font-medium text-ink-200 hover:bg-white/[0.05] hover:text-ink-100"
+              className="flex items-center min-h-[44px] rounded-[4px] px-3 text-sm font-medium text-ink-200 hover:bg-white/[0.05] hover:text-ink-100"
             >
               {link.label}
             </a>
@@ -158,19 +157,18 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
         </div>
       </Drawer>
 
-      {/* CHAPTER 1: FULL-BLEED OBSIDIAN HERO STAGE (No Floating Box Container) */}
+      {/* CHAPTER 1: FULL-BLEED OBSIDIAN HERO STAGE */}
       <section aria-labelledby="hero-heading" className="relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
-        {/* Background Atmospheric Artwork Bleed (Desktop Right Half, Blended Seamless Scrim) */}
         <div className="pointer-events-none absolute inset-0 lg:left-[38%]">
           {!heroImgFailed ? (
             <img
               src={heroHunterImg}
-              alt="Lone disciplined athlete standing inside STRYVEN dark obsidian training chamber"
+              alt="Disciplined athlete inside dark obsidian training chamber"
               width={1200}
               height={670}
               decoding="async"
               onError={() => setHeroImgFailed(true)}
-              className="h-full w-full object-cover object-center opacity-50 lg:opacity-90"
+              className="h-full w-full object-cover object-center opacity-45 lg:opacity-90"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-ink-900">
@@ -179,11 +177,11 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           )}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/80 to-ink-950/25"
+            className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/82 to-ink-950/30"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-ink-950/55"
+            className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-ink-950/60"
           />
         </div>
 
@@ -197,14 +195,14 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
               <h1
                 id="hero-heading"
-                className="font-display font-bold tracking-[-0.025em] text-ink-100 leading-[1.02] text-balance"
-                style={{ fontSize: 'clamp(2.4rem, 4.6vw, 4.1rem)' }}
+                className="font-display font-bold tracking-[-0.025em] text-ink-100 leading-[1.01] text-balance"
+                style={{ fontSize: 'clamp(2.4rem, 4.7vw, 4.25rem)' }}
               >
-                Structure your discipline. Measure every ascent.
+                Execute daily. Train hard. Master deep focus.
               </h1>
 
               <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-ink-300 max-w-xl">
-                STRYVEN transforms daily non-negotiables, structured six-day strength splits, and calendar-verified streaks into deterministic XP and twenty Hunter Ranks.
+                STRYVEN unifies non-negotiable daily quests, six-day strength splits, timed Study blocks, and calendar-verified streaks into deterministic XP and twenty Hunter Ranks.
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -227,13 +225,16 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
             </div>
 
             <div className="lg:col-span-5 flex lg:justify-end">
-              <div className="border-l-2 border-accent-400/70 pl-4 py-1 space-y-2 max-w-xs">
-                <RankBadge rank={RANKS[0]} size="sm" />
-                <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-300">
+              <div className="sv-monolith p-5 space-y-3 max-w-xs w-full">
+                <div className="flex items-center justify-between gap-2">
+                  <RankBadge rank={RANKS[0]} size="sm" />
+                  <span className="font-mono text-xs text-ink-400">Tier 01 / 20</span>
+                </div>
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-200">
                   E-Rank to System Overlord
                 </p>
                 <p className="text-xs text-ink-400 leading-relaxed">
-                  Server-verified XP guardrails · Cloud &amp; offline PWA continuity.
+                  Collect Weapons, Shields, Auras &amp; Titles at every threshold. Cloud &amp; offline PWA ready.
                 </p>
               </div>
             </div>
@@ -241,38 +242,79 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
         </div>
 
         {/* Continuous Full-Bleed Architectural Spec Strip */}
-        <div className="relative border-t border-white/[0.1] bg-ink-950/88 backdrop-blur-sm">
+        <div className="relative border-t border-white/[0.1] bg-ink-950/90 backdrop-blur-sm">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
             <SpecCell label="Progression Ladder" value="20 Ranks" detail="E-Rank to System Overlord" />
-            <SpecCell label="Workspace" value="7 Modules" detail="Unified command operating system" />
-            <SpecCell label="Training Split" value="6-Day Plan" detail="Live timers, sets, reps & history" />
-            <SpecCell label="XP Guardrail" value="10,000 XP" detail="Hard daily progression ceiling" />
+            <SpecCell label="Operating Modules" value="7 Workspaces" detail="Dashboard, Quests, Training & Study" />
+            <SpecCell label="Training Program" value="6-Day Split" detail="Live timers, rest clocks & history" />
+            <SpecCell label="Study Focus Engine" value="3 XP / min" detail="Subjects, goals & 14-day analytics" />
           </div>
         </div>
       </section>
 
       <main>
-        {/* CHAPTER 2: ARCHITECTURAL PLATFORM BRIEF + 3-STEP HORIZONTAL SEQUENCE */}
+        {/* CHAPTER 2: ARCHITECTURAL BLUEPRINT + 3-PHASE SEQUENCE */}
         <section id="about" aria-labelledby="about-heading" className="scroll-mt-20 border-b border-white/[0.08] bg-elevated1/35">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
-              <div className="lg:col-span-5 relative aspect-[4/3] rounded-md overflow-hidden border border-white/[0.1] bg-ink-950">
-                {!monolithImgFailed ? (
-                  <img
-                    src={evolutionMonolithImg}
-                    alt="Sculpted obsidian progression prism and metallic training rings on slate stone"
-                    width={1000}
-                    height={747}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => setMonolithImgFailed(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-ink-900">
-                    <Target size={36} className="text-accent-400" />
-                  </div>
-                )}
+              {/* Architectural Loop Telemetry Schematic */}
+              <div className="lg:col-span-5 sv-monolith p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                  <span className="eyebrow-label text-accent-sec-400">Daily Execution Loop</span>
+                  <Layers size={16} className="text-accent-400" />
+                </div>
+
+                <div className="space-y-3">
+                  {[
+                    {
+                      icon: Target,
+                      title: 'Main Quests',
+                      meta: 'Up to 200 XP / quest',
+                      desc: 'Confirm core commitments once daily.',
+                      color: 'text-accent-400',
+                    },
+                    {
+                      icon: Dumbbell,
+                      title: 'Six-Day Training',
+                      meta: '150 XP / qualifying day',
+                      desc: 'Run split drills & save timed sessions.',
+                      color: 'text-accent-sec-400',
+                    },
+                    {
+                      icon: BookOpen,
+                      title: 'Deep Study Blocks',
+                      meta: '3 XP / min · 600 XP cap',
+                      desc: 'Focus on subjects with refresh-safe timers.',
+                      color: 'text-emerald-400',
+                    },
+                  ].map((node, index) => {
+                    const Icon = node.icon;
+                    return (
+                      <div
+                        key={node.title}
+                        className="flex items-start gap-3.5 rounded-[4px] border border-white/[0.08] bg-ink-950/65 p-3.5"
+                      >
+                        <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.1] bg-elevated2 ${node.color}`}>
+                          <Icon size={15} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <strong className="text-xs font-bold text-ink-100">
+                              0{index + 1}. {node.title}
+                            </strong>
+                            <span className="font-mono text-[11px] text-ink-400 tabular-nums">{node.meta}</span>
+                          </div>
+                          <p className="text-xs text-ink-400 mt-0.5">{node.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-white/[0.08] pt-3 flex items-center justify-between text-xs font-mono text-ink-400">
+                  <span>Daily System Guardrail</span>
+                  <strong className="text-ink-100">10,000 XP Ceiling</strong>
+                </div>
               </div>
 
               <div className="lg:col-span-7 space-y-6">
@@ -282,21 +324,21 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                     id="about-heading"
                     className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-ink-100 text-balance"
                   >
-                    More than a habit checklist. A structured progression engine.
+                    Built for people who measure habits, lifts, and deep work together.
                   </h2>
                   <p className="text-sm sm:text-base leading-relaxed text-ink-300 max-w-2xl">
-                    STRYVEN replaces fleeting motivation with repeatable daily execution: lock commitments once per calendar day, log timed strength splits, and audit long-term analytics across real streak history.
+                    STRYVEN replaces fleeting motivation with a structured daily ledger: lock core habits once per calendar day, train across a repeatable six-day split, log focused Study blocks, and unlock twenty collectible rank tiers.
                   </p>
                 </div>
 
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 pt-5 border-t border-white/[0.08]">
                   {[
-                    'Build discipline through daily quests',
-                    'Develop strength via a 6-day split',
-                    'Protect streaks with calendar logic',
-                    'Inspect real 7 / 14 / 30-day metrics',
-                    'Climb 20 deterministic Hunter Ranks',
-                    'Compete cleanly on verified standings',
+                    'Build discipline with daily Main Quests',
+                    'Execute a customizable 6-day strength split',
+                    'Track timed Study subjects & focus goals',
+                    'Protect momentum with calendar Streak Shields',
+                    'Unlock Weapons, Shields, Auras & Titles',
+                    'Compete transparently on global standings',
                   ].map((goal) => (
                     <li key={goal} className="flex items-start gap-2.5 text-xs sm:text-sm text-ink-200">
                       <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
@@ -334,7 +376,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               </h2>
             </div>
             <p className="text-sm text-ink-400 max-w-md">
-              Switch through all seven authenticated sections directly using real rank tables, quests, and split templates.
+              Switch across Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile, and Settings.
             </p>
           </div>
           <LandingPreview />
@@ -350,15 +392,15 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   id="ecosystem-heading"
                   className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-ink-100 text-balance"
                 >
-                  Focused surfaces built for one clear purpose.
+                  Focused surfaces built for execution.
                 </h2>
               </div>
               <p className="text-sm text-ink-400 max-w-md leading-relaxed">
-                Zero duplicate panels or empty telemetry walls—every module earns its place.
+                Zero bloat or filler telemetry walls—every module earns its place.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 border border-white/[0.08] rounded-md bg-ink-950/60">
+            <div className="grid grid-cols-1 md:grid-cols-2 border border-white/[0.08] rounded-[4px] bg-ink-950/60">
               {ECOSYSTEM_MODULES.map((mod, idx) => {
                 const isLastOdd = idx === ECOSYSTEM_MODULES.length - 1 && ECOSYSTEM_MODULES.length % 2 === 1;
                 const hasBottomBorder = idx < ECOSYSTEM_MODULES.length - 1;
@@ -404,7 +446,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           </div>
         </section>
 
-        {/* CHAPTER 5: DETERMINISTIC PROGRESSION, STREAKS, 20-RANK ATLAS & ATTRIBUTES */}
+        {/* CHAPTER 5: DETERMINISTIC PROGRESSION, STREAKS, 20-RANK ATLAS & PILLARS */}
         <section id="progression" aria-labelledby="progression-heading" className="scroll-mt-20 mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-10">
           <div className="max-w-3xl space-y-2">
             <p className="eyebrow-label text-accent-400">Deterministic Progression</p>
@@ -412,14 +454,14 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               id="progression-heading"
               className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-ink-100 text-balance"
             >
-              Transparent formulas across XP, streaks, and ranks.
+              Transparent formulas across XP, streaks, study, and ranks.
             </h2>
             <p className="text-sm sm:text-base text-ink-300 leading-relaxed">
-              Every gain is enforced by strict daily ceilings, calendar verification, and canonical thresholds.
+              Every gain is bounded by daily ceilings, calendar verification, and canonical rank thresholds.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 border border-white/[0.1] rounded-md bg-elevated1/45 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.09]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 border border-white/[0.1] rounded-[4px] bg-elevated1/45 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.09]">
             <article className="lg:col-span-7 p-6 sm:p-7 space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -454,7 +496,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   <Flame size={19} className="text-accent-400 shrink-0" />
                 </div>
                 <p className="text-xs sm:text-sm text-ink-300 leading-relaxed">
-                  Consistency grows strictly from completed qualifying activity—simply opening the app never advances your streak.
+                  Consistency grows strictly from completed qualifying activity—merely opening the site never extends streaks.
                 </p>
 
                 <dl className="divide-y divide-white/[0.08] border-t border-white/[0.08] text-xs">
@@ -485,10 +527,10 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           <article className="border-y border-white/[0.09] py-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="eyebrow-label text-accent-sec-400">Hunter Attributes</span>
-                <h3 className="mt-1 font-display text-xl font-bold text-ink-100">Five Measured Performance Pillars</h3>
+                <span className="eyebrow-label text-accent-sec-400">Measured Attributes</span>
+                <h3 className="mt-1 font-display text-xl font-bold text-ink-100">Five Live Performance Pillars</h3>
               </div>
-              <TrendingUp size={19} className="text-accent-sec-400 shrink-0" />
+              <BookOpen size={19} className="text-accent-sec-400 shrink-0" />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] border-t border-white/[0.08]">
@@ -505,7 +547,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           </article>
         </section>
 
-        {/* CHAPTER 6: EDITORIAL FAQ ACCORDION + FULL-WIDTH CLOSING CONVERSION BAND */}
+        {/* CHAPTER 6: EDITORIAL FAQ ACCORDION + CLOSING CTA */}
         <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 border-t border-white/[0.08] bg-elevated1/30">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-4 space-y-3">
@@ -517,7 +559,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                 Clear answers about how STRYVEN operates.
               </h2>
               <p className="text-xs sm:text-sm text-ink-400 leading-relaxed">
-                Straightforward documentation covering XP caps, streak shields, six-day training splits, and cloud privacy.
+                Straightforward documentation covering Study XP caps, streak shields, six-day training splits, and cloud privacy.
               </p>
             </div>
 
@@ -552,7 +594,6 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Full-Bleed Closing Conversion Band */}
         <section
           aria-labelledby="final-cta-heading"
           className="border-t border-white/[0.1] bg-gradient-to-b from-elevated1/60 to-ink-950 py-16 sm:py-24 px-4 sm:px-6 text-center"
@@ -563,10 +604,10 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               id="final-cta-heading"
               className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-ink-100 text-balance"
             >
-              Your next evolution starts with day one.
+              Start day one with measurable standards.
             </h2>
             <p className="text-sm sm:text-base text-ink-300 leading-relaxed">
-              Establish non-negotiable daily discipline, follow a real six-day strength schedule, and track every milestone.
+              Lock in daily Main Quests, follow a six-day strength schedule, and track every hour of deep Study.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
               <button

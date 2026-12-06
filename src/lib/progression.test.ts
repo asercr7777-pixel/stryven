@@ -22,9 +22,10 @@ import {
   MAX_CUSTOM_TASK_XP,
   MAX_WORKOUT_SESSION_SECONDS,
   computeElapsedSeconds,
+  isMissingRpcError,
+  isMissingSchemaError,
   type ProgressionSnapshot,
 } from './progression.ts';
-import { SKILL_NODES } from '../data/skillTree.ts';
 import { BOSS_CHALLENGES } from '../data/challenges.ts';
 import { DAILY_CHALLENGES, recentHistory } from '../data/tasks.ts';
 
@@ -115,11 +116,9 @@ describe('evaluateRequirement for Skill Tree and Boss Challenges', () => {
     fullClearDays: 0,
   };
 
-  it('keeps all Skill Tree and Boss Challenge nodes locked when snapshot is zero', () => {
-    for (const node of SKILL_NODES) {
-      const res = evaluateRequirement(node.requirement, zeroSnap);
-      assert.equal(res.unlocked, false, `${node.id} should start locked`);
-    }
+  it('keeps multi-condition Boss Challenge and progression requirements locked when snapshot is zero', () => {
+    assert.equal(evaluateRequirement({ minXp: 500 }, zeroSnap).unlocked, false);
+    assert.equal(evaluateRequirement({ minStreak: 7 }, zeroSnap).unlocked, false);
     for (const boss of BOSS_CHALLENGES) {
       const res = evaluateRequirement(boss.requirement, zeroSnap);
       assert.equal(res.unlocked, false, `${boss.id} should start locked`);
@@ -306,3 +305,35 @@ describe('custom XP cap, canonical core task lock, challenge parity, and weekly 
     );
   });
 });
+
+describe('isMissingRpcError and isMissingSchemaError', () => {
+  it('identifies PostgREST PGRST202 / 42883 missing RPC errors and ignores real server rejections', () => {
+    assert.equal(
+      isMissingRpcError({
+        code: 'PGRST202',
+        message: 'Could not find the function public.dispatch_stryven_action(p_action, p_payload, p_today_key) in the schema cache',
+      }),
+      true,
+    );
+    assert.equal(
+      isMissingRpcError(
+        {
+          message: 'Could not find the function public.sync_my_leaderboard_entry(p_today_key) in the schema cache',
+        },
+        'sync_my_leaderboard_entry',
+      ),
+      true,
+    );
+    assert.equal(isMissingRpcError({ code: '42883', message: 'function does not exist' }), true);
+    assert.equal(isMissingRpcError({ code: 'P0001', message: 'Daily XP cap exceeded' }), false);
+    assert.equal(isMissingRpcError({ code: '23505', message: 'duplicate key value' }), false);
+    assert.equal(isMissingRpcError(null), false);
+  });
+
+  it('identifies PostgREST PGRST205 / 42P01 missing relation errors and ignores permission denials', () => {
+    assert.equal(isMissingSchemaError({ code: 'PGRST205', message: 'Could not find table public.study_goals in the schema cache' }), true);
+    assert.equal(isMissingSchemaError({ code: '42P01', message: 'relation "public.study_sessions" does not exist' }), true);
+    assert.equal(isMissingSchemaError({ code: '42501', message: 'new row violates row-level security policy' }), false);
+  });
+});
+

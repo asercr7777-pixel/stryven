@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { cleanSupabaseUrl } from '../lib/progression';
 import heroHunterImg from '../assets/images/stryven_hero_hunter.webp';
 import { toast } from '../components/ui/Toast';
 import { Dialog } from '../components/ui/Dialog';
@@ -43,7 +42,7 @@ function isValidEmail(email: string): boolean {
 }
 
 export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,8 +51,6 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   const [remember, setRemember] = useState(true);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [oauthLoading, setOauthLoading] = useState(false);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -77,32 +74,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
     password.length >= minPasswordLength &&
     passwordsMatch &&
     usernameValid &&
-    !loading &&
-    !oauthLoading;
-
-  useEffect(() => {
-    if (!cloudReady) {
-      setGoogleEnabled(false);
-      return;
-    }
-    const baseUrl = cleanSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined);
-    const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
-    if (!baseUrl || !anonKey) return;
-
-    const controller = new AbortController();
-    fetch(`${baseUrl}/auth/v1/settings`, {
-      headers: { apikey: anonKey },
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { external?: { google?: boolean } } | null) => {
-        setGoogleEnabled(Boolean(data?.external?.google));
-      })
-      .catch(() => {
-        setGoogleEnabled(false);
-      });
-    return () => controller.abort();
-  }, [cloudReady]);
+    !loading;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,25 +121,6 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
     }
   };
 
-  const handleGoogle = async () => {
-    if (loading || oauthLoading || !googleEnabled) return;
-    setOauthLoading(true);
-    setFormError(null);
-    try {
-      const { error } = await signInWithGoogle();
-      if (error) {
-        setFormError(error);
-        toast({ title: 'Google sign-in failed', message: error, type: 'error' });
-      }
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Could not start Google sign-in.';
-      setFormError(msg);
-      toast({ title: 'Google sign-in failed', message: msg, type: 'error' });
-    } finally {
-      setOauthLoading(false);
-    }
-  };
-
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidEmail(forgotEmail) || forgotSending) return;
@@ -196,7 +149,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   return (
     <div className="relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
       {/* Left Column: Full-Viewport Atmospheric Obsidian Monolith */}
-      <aside className="lg:col-span-6 relative min-h-[260px] lg:min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-r border-white/[0.1] overflow-hidden">
+      <aside className="lg:col-span-6 relative min-h-[250px] lg:min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-r border-white/[0.1] overflow-hidden">
         <img
           src={heroHunterImg}
           alt=""
@@ -208,22 +161,22 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/75 to-ink-950/60"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/78 to-ink-950/62"
         />
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <div className="inline-flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md border border-white/[0.18] bg-elevated2 text-accent-400">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-accent-400/40 bg-accent-500/14 text-accent-400">
               <Shield size={18} />
             </span>
-            <span className="font-display text-lg font-bold tracking-[0.18em] text-ink-100">STRYVEN</span>
+            <span className="font-display text-lg font-bold tracking-[0.2em] text-ink-100">STRYVEN</span>
           </div>
 
           {onBackToLanding && (
             <button
               type="button"
               onClick={onBackToLanding}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-md text-xs font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-ink-100 transition"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[4px] text-xs font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-ink-100 transition"
             >
               <ArrowLeft size={15} />
               <span>Overview</span>
@@ -237,21 +190,21 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
             Enter the command system for daily discipline.
           </h1>
           <p className="text-sm sm:text-base text-ink-300 leading-relaxed">
-            Sync your six-day workout split, verify calendar streaks, and progress across all twenty Hunter Ranks from any device.
+            Execute daily quests, train across a 6-day split, log deep Study sessions, and rise across twenty Hunter Ranks.
           </p>
 
           <ul className="space-y-3 text-xs sm:text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-              <span>All 7 workspace modules unlocked immediately upon sign-in</span>
+              <span>All 7 modules—including Study &amp; 6-Day Training—ready on sign-in</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-              <span>Server-verified daily XP caps and calendar streak continuity</span>
+              <span>Deterministic daily XP caps and calendar streak continuity</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-              <span>Instant privacy controls to show or hide leaderboard visibility</span>
+              <span>Direct email &amp; password security with recovery support</span>
             </li>
           </ul>
         </div>
@@ -263,7 +216,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
         </div>
       </aside>
 
-      {/* Right Column: Clean Unboxed Authentication Console */}
+      {/* Right Column: Clean Email/Password Authentication Console */}
       <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-16">
         <div className="w-full max-w-md space-y-6">
           <div className="space-y-1.5">
@@ -276,7 +229,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
           </div>
 
           {!cloudReady && (
-            <div className="flex items-start gap-2.5 rounded-md border border-gold-500/35 bg-gold-500/10 px-3.5 py-2.5 text-xs text-gold-400">
+            <div className="flex items-start gap-2.5 rounded-[4px] border border-gold-500/35 bg-gold-500/10 px-3.5 py-2.5 text-xs text-gold-400">
               <WifiOff size={15} className="mt-0.5 shrink-0" />
               <span>Offline Local Mode active — progress saves locally in this browser.</span>
             </div>
@@ -320,7 +273,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div role="alert" className="rounded-md border border-danger-500/40 bg-danger-500/10 px-3.5 py-2.5 text-xs text-danger-400">
+              <div role="alert" className="rounded-[4px] border border-danger-500/40 bg-danger-500/10 px-3.5 py-2.5 text-xs text-danger-400">
                 {formError}
               </div>
             )}
@@ -393,7 +346,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   type="button"
                   aria-label={showPw ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPw(!showPw)}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-md text-ink-400 hover:text-ink-100"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:text-ink-100"
                 >
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -470,29 +423,6 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
               {!loading && <ArrowRight size={15} />}
             </button>
           </form>
-
-          {cloudReady && googleEnabled && (
-            <>
-              <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink-500">
-                <span className="h-px flex-1 bg-white/10" />
-                <span>OR</span>
-                <span className="h-px flex-1 bg-white/10" />
-              </div>
-              <button
-                type="button"
-                onClick={() => void handleGoogle()}
-                disabled={loading || oauthLoading}
-                className="btn-ghost w-full text-xs"
-              >
-                {oauthLoading ? (
-                  <Loader2 size={15} className="animate-spin" />
-                ) : (
-                  <Shield size={15} className="text-accent-sec-400" />
-                )}
-                <span>Continue with Google</span>
-              </button>
-            </>
-          )}
 
           <p className="pt-2 border-t border-white/[0.08] text-center text-xs text-ink-400">
             {mode === 'login' ? 'New to STRYVEN? ' : 'Already have an account? '}

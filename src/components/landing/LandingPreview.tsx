@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Award,
+  BookOpen,
   CheckCircle2,
   Circle,
   Clock3,
@@ -12,7 +13,6 @@ import {
   Shield,
   Sliders,
   Target,
-  TrendingUp,
   UserRound,
 } from 'lucide-react';
 import { RANKS } from '../../data/ranks';
@@ -24,18 +24,18 @@ type PreviewTabId =
   | 'dashboard'
   | 'quests'
   | 'training'
-  | 'evolution'
+  | 'study'
+  | 'leaderboard'
   | 'profile'
-  | 'settings'
-  | 'leaderboard';
+  | 'settings';
 
 const PREVIEW_TABS: { id: PreviewTabId; label: string; scope: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', scope: 'Command Deck', icon: LayoutDashboard },
   { id: 'quests', label: 'Quests', scope: 'Daily Ledger', icon: Target },
   { id: 'training', label: 'Training', scope: '6-Day Split', icon: Dumbbell },
-  { id: 'evolution', label: 'Evolution', scope: 'Analytics & Tree', icon: TrendingUp },
-  { id: 'leaderboard', label: 'Leaderboard', scope: 'Standings', icon: Medal },
-  { id: 'profile', label: 'Hunter Profile', scope: 'Gear & Honors', icon: UserRound },
+  { id: 'study', label: 'Study', scope: 'Focus & Subjects', icon: BookOpen },
+  { id: 'leaderboard', label: 'Leaderboard', scope: 'Global Standings', icon: Medal },
+  { id: 'profile', label: 'Hunter Profile', scope: 'Armory & 20 Ranks', icon: UserRound },
   { id: 'settings', label: 'Settings', scope: '7 Categories', icon: Settings },
 ];
 
@@ -51,33 +51,31 @@ export function LandingPreview() {
   };
 
   return (
-    <div className="border border-white/[0.12] rounded-md bg-ink-950/90 overflow-hidden">
-      {/* Workstation Chrome Strip */}
+    <div className="sv-monolith overflow-hidden">
+      <div className="h-[2px] w-full bg-gradient-to-r from-accent-500 via-accent-sec-400 to-transparent" />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.1] bg-elevated1/90 px-5 py-3">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-            <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-            <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-accent-400/70" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-white/20" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-white/20" />
           </div>
           <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink-200">
             STRYVEN // {currentMeta.label}
           </span>
         </div>
         <span className="font-mono text-xs text-ink-400">
-          7 Modules · Interactive Live Preview
+          7 Core Modules · Interactive Architecture Preview
         </span>
       </div>
 
-      {/* Multi-Pane Desktop Workstation Frame (Left Rail + Main Stage) */}
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Module Index Rail (Horizontal scroll strip on mobile, dedicated vertical rail on desktop) */}
         <aside
           aria-label="Workstation modules"
-          className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/[0.1] bg-elevated1/45"
+          className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/[0.1] bg-elevated1/50"
         >
           <div className="hidden lg:block px-4 py-3 border-b border-white/[0.08]">
-            <span className="eyebrow-label text-ink-400">Workspace Modules</span>
+            <span className="eyebrow-label text-ink-400">Workspace Index</span>
           </div>
           <div
             role="tablist"
@@ -96,14 +94,14 @@ export function LandingPreview() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative flex items-center gap-3 px-4 py-3.5 text-left min-h-[48px] whitespace-nowrap lg:whitespace-normal shrink-0 transition-colors ${
                     selected
-                      ? 'bg-accent-500/[0.09] text-ink-100'
+                      ? 'bg-accent-500/[0.11] text-ink-100'
                       : 'text-ink-400 hover:bg-white/[0.03] hover:text-ink-200'
                   }`}
                 >
                   {selected && (
                     <span
                       aria-hidden="true"
-                      className="hidden lg:block absolute left-0 top-2 bottom-2 w-[2px] bg-accent-400"
+                      className="hidden lg:block absolute left-0 top-2 bottom-2 w-[2.5px] bg-accent-400"
                     />
                   )}
                   <Icon size={16} className={selected ? 'text-accent-400 shrink-0' : 'text-ink-500 shrink-0'} />
@@ -117,15 +115,14 @@ export function LandingPreview() {
           </div>
         </aside>
 
-        {/* Open Architectural Canvas (Zero stacked box walls) */}
-        <div className="lg:col-span-9 p-5 sm:p-7 min-h-[360px] flex flex-col justify-between gap-6">
+        <div className="lg:col-span-9 p-5 sm:p-7 min-h-[370px] flex flex-col justify-between gap-6">
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
                 <div className="space-y-1">
                   <span className="eyebrow-label text-accent-400">Command Deck · Live Rank &amp; Execution</span>
                   <h4 className="font-display text-xl font-bold text-ink-100">
-                    Deterministic XP, Active Streak &amp; Daily Commitments
+                    Deterministic XP, Active Streak &amp; Daily Execution
                   </h4>
                 </div>
                 <RankBadge rank={sampleRank} size="sm" />
@@ -166,11 +163,11 @@ export function LandingPreview() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md self-start">
+                <div className="lg:col-span-5 grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-[4px] self-start">
                   <PreviewMetric label="Starter Tier" value={starterRank.name} />
                   <PreviewMetric label="Daily Guard" value="10,000 XP" />
                   <PreviewMetric label="Core Quests" value={`${CORE_TASKS.length} Active`} />
-                  <PreviewMetric label="Streak Rule" value="1 Action / Day" />
+                  <PreviewMetric label="Study Budget" value="600 XP / day" />
                 </div>
               </div>
             </div>
@@ -234,50 +231,55 @@ export function LandingPreview() {
                 ))}
               </div>
               <p className="text-xs text-ink-400">
-                Supports keyboard day navigation, custom day names, exercise editing, Focus Mode, rest alerts, and full calendar history logs (150 XP / qualifying day).
+                Supports Previous/Next/Direct day navigation across all 6 days, custom day names, exercise editing, Focus Mode, rest alerts, and full calendar history logs (150 XP / qualifying day).
               </p>
             </div>
           )}
 
-          {activeTab === 'evolution' && (
+          {activeTab === 'study' && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              <div className="md:col-span-6 space-y-4">
-                <div>
-                  <span className="eyebrow-label text-accent-400">Analytics &amp; Skill Tree</span>
-                  <p className="mt-1.5 text-xs text-ink-300 leading-relaxed">
-                    7, 14, and 30-day charts across XP Earned, Quests Completed, Sessions, and Minutes—plus an interactive 4-branch skill tree.
-                  </p>
+              <div className="md:col-span-7 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                  <div>
+                    <span className="eyebrow-label text-accent-400">Study Focus Deck</span>
+                    <h4 className="font-display text-lg font-bold text-ink-100 mt-0.5">
+                      Deep Work Timer, Subjects &amp; Analytics
+                    </h4>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-accent-sec-400 tabular-nums">01:15:00</span>
                 </div>
-                <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md">
-                  <PreviewMetric label="Strength" value="Session Count" />
-                  <PreviewMetric label="Endurance" value="Logged Hours" />
-                  <PreviewMetric label="Discipline" value="Quest Avg %" />
-                  <PreviewMetric label="Consistency" value="Streak Days" />
+                <p className="text-xs text-ink-300 leading-relaxed">
+                  Create color-coded Subjects with weekly hour targets, run a refresh-resilient Focus Timer with session notes, and track 14-day focus distributions.
+                </p>
+                <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-[4px]">
+                  <PreviewMetric label="Earn Rate" value="3 XP / min" />
+                  <PreviewMetric label="Minimum Block" value="5 Minutes" />
+                  <PreviewMetric label="Session Ceiling" value="180 XP Max" />
+                  <PreviewMetric label="Daily Budget" value="600 XP / day" />
                 </div>
               </div>
-              <div className="md:col-span-6 space-y-3 border-t md:border-t-0 md:border-l border-white/[0.08] pt-4 md:pt-0 md:pl-6">
-                <span className="eyebrow-label text-accent-sec-400">28-Day Rolling Streak Grid</span>
-                <p className="text-xs text-ink-400">
-                  Visualizes active execution days and Full-Clear milestones next to all 20 rank thresholds.
-                </p>
-                <div className="grid grid-cols-7 gap-1.5" aria-hidden="true">
-                  {Array.from({ length: 14 }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className={`h-8 rounded-md border text-xs font-mono flex items-center justify-center ${
-                        idx % 3 === 0 || idx === 13
-                          ? 'border-accent-400/50 bg-accent-500/15 text-ink-100'
-                          : 'border-white/10 bg-elevated1/60 text-ink-500'
-                      }`}
-                    >
-                      {idx + 1}
+              <div className="md:col-span-5 space-y-3 border-t md:border-t-0 md:border-l border-white/[0.08] pt-4 md:pt-0 md:pl-6">
+                <span className="eyebrow-label text-accent-sec-400">Subject Allocation Preview</span>
+                <div className="space-y-3 pt-1">
+                  {[
+                    { name: 'Mathematics', pct: 82, mins: '195m / 240m', color: '#8b5cf6' },
+                    { name: 'Systems Architecture', pct: 64, mins: '115m / 180m', color: '#06b6d4' },
+                    { name: 'Languages & Reading', pct: 50, mins: '60m / 120m', color: '#10b981' },
+                  ].map((subj) => (
+                    <div key={subj.name} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-ink-100">{subj.name}</span>
+                        <span className="font-mono text-ink-400 tabular-nums">{subj.mins}</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-white/[0.07] rounded-full overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${subj.pct}%`, backgroundColor: subj.color }} />
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
           )}
-
 
           {activeTab === 'leaderboard' && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -315,15 +317,15 @@ export function LandingPreview() {
               <div className="flex flex-wrap items-center gap-4 pb-5 border-b border-white/[0.08]">
                 <RankBadge rank={sampleRank} size="md" />
                 <div className="space-y-1">
-                  <span className="eyebrow-label text-gold-400">Hunter Identity &amp; Armory</span>
-                  <h4 className="font-display text-lg font-bold text-ink-100">Custom Portrait, Banner &amp; Gear Loadout</h4>
+                  <span className="eyebrow-label text-gold-400">Hunter Dossier &amp; Rank Roadmap</span>
+                  <h4 className="font-display text-lg font-bold text-ink-100">All 20 Ranks, Gear Vault &amp; Study Stats</h4>
                   <p className="text-xs text-ink-400">
-                    Claim rank rewards at threshold milestones and equip Titles, Avatar Frames, Auras, Weapons, and Shields.
+                    Claim Weapons, Shields, Auras, and Titles at threshold milestones—individually or via Claim All.
                   </p>
                 </div>
               </div>
               <p className="text-xs text-ink-300 leading-relaxed">
-                Includes inline name/banner calibration, verified Current &amp; Longest Streak metrics, discipline rates, and permanent honor badge archives.
+                Combines portrait customization, equipped loadout, Study Progress hours &amp; streaks, verified Training totals, and the permanent Honor Badge archive.
               </p>
             </div>
           )}
@@ -347,7 +349,7 @@ export function LandingPreview() {
                   ].map((t) => (
                     <div
                       key={t.name}
-                      className="border border-white/10 rounded-md px-2.5 py-2 flex items-center gap-2 text-xs text-ink-200"
+                      className="border border-white/10 rounded-[4px] px-2.5 py-2 flex items-center gap-2 text-xs text-ink-200"
                     >
                       <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: t.hex }} />
                       <span className="truncate">{t.name}</span>

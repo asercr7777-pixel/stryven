@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   Award,
+  BookOpen,
   CalendarDays,
   Check,
   CheckCircle2,
   Clock3,
   Crown,
   Dumbbell,
+  Lock,
   Pencil,
   Shield,
   Sparkles,
@@ -19,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
-import { RANKS, getRankByXp, getNextRank } from '../data/ranks';
+import { getRankByXp, getNextRank } from '../data/ranks';
 import { AURAS, BADGES, FRAMES, SHIELDS, TITLES, WEAPONS } from '../data/collections';
 import {
   calculateAverageDiscipline,
@@ -28,12 +30,21 @@ import {
   formatStreakDays,
   sanitizeCssHexColor,
 } from '../lib/progression';
+import { buildRankRewardRoadmap } from '../lib/rankRewards';
+import {
+  computeStudyAnalytics,
+  DEFAULT_STUDY_GOALS,
+  formatStudyDuration,
+  readLocalStudySubjects,
+} from '../lib/study';
 import { formatDuration } from '../lib/format';
 import { getLocalDateKey } from '../lib/streak';
 import { XpBar } from '../components/ui/XpBar';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { PageHeader } from '../components/ui/PageHeader';
+import { ProgressBar } from '../components/ui/ProgressBar';
+import { SegmentedTabs } from '../components/ui/SegmentedTabs';
 import { EmptyState } from '../components/ui/EmptyState';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -43,13 +54,16 @@ const EMBLEMS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡
 const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
 const BANNER_PRESETS = ['#1e1b4b', '#0c4a6e', '#14532d', '#4c1d95', '#0f172a', '#7f1d1d', '#78350f', '#831843'];
 
+type RoadmapFilter = 'all' | 'claimable' | 'claimed';
+
 export function Profile() {
-  const { state, updateProfile, equipItem, unequipItem, claimRankReward } = useStore();
+  const { state, updateProfile, equipItem, unequipItem, claimRankReward, claimAllRankRewards } = useStore();
   const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [editingIdentity, setEditingIdentity] = useState(false);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
+  const [roadmapFilter, setRoadmapFilter] = useState<RoadmapFilter>('all');
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
@@ -59,6 +73,23 @@ export function Profile() {
   const completedQuests = countTotalCompletedQuests(state);
   const fullClearDays = countFullClearDays(state);
   const disciplineAverage = calculateAverageDiscipline(state);
+
+  const studySubjects = useMemo(
+    () => readLocalStudySubjects(user?.id ?? 'offline-hunter'),
+    [user?.id],
+  );
+  const studyGoals = state.studyGoals ?? DEFAULT_STUDY_GOALS;
+  const studySessions = useMemo(() => state.studySessions ?? [], [state.studySessions]);
+  const studyAnalytics = useMemo(
+    () =>
+      computeStudyAnalytics({
+        subjects: studySubjects,
+        sessions: studySessions,
+        goals: studyGoals,
+        todayKey,
+      }),
+    [studySubjects, studySessions, studyGoals, todayKey],
+  );
 
   const equippedTitle = TITLES.find((item) => item.id === state.equipped.title);
   const equippedAura = AURAS.find((item) => item.id === state.equipped.aura);
@@ -107,9 +138,28 @@ export function Profile() {
     [state.inventory],
   );
 
-  const claimableRanks = useMemo(
-    () => RANKS.filter((r) => state.xp >= r.xpRequired && !state.rankRewardsClaimed.includes(r.id)),
+  const roadmapRows = useMemo(
+    () => buildRankRewardRoadmap(state.xp, state.rankRewardsClaimed),
     [state.xp, state.rankRewardsClaimed],
+  );
+  const claimableRows = useMemo(
+    () => roadmapRows.filter((row) => row.status === 'claimable'),
+    [roadmapRows],
+  );
+  const claimedCount = useMemo(
+    () => roadmapRows.filter((row) => row.status === 'claimed').length,
+    [roadmapRows],
+  );
+  const visibleRoadmap = useMemo(
+    () =>
+      roadmapRows.filter((row) =>
+        roadmapFilter === 'all'
+          ? true
+          : roadmapFilter === 'claimable'
+            ? row.status === 'claimable'
+            : row.status === 'claimed',
+      ),
+    [roadmapRows, roadmapFilter],
   );
 
   const recentRecord = useMemo(
@@ -126,6 +176,16 @@ export function Profile() {
     updateProfile({ username: clean });
     setEditingIdentity(false);
     toast({ title: 'Codename updated', message: `Active Hunter codename: ${clean}`, type: 'success' });
+  };
+
+  const handleClaimAll = () => {
+    const claimed = claimAllRankRewards();
+    if (claimed.length === 0) return;
+    toast({
+      title: `Claimed ${claimed.length} Rank ${claimed.length === 1 ? 'Reward' : 'Rewards'}`,
+      message: 'All unlocked auras, weapons, shields, and titles added to your Profile Loadout.',
+      type: 'reward',
+    });
   };
 
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -169,16 +229,16 @@ export function Profile() {
       <PageHeader
         eyebrow="Hunter Dossier"
         title="Hunter Profile"
-        description="Identity dossier, live customization, verified progression stats, and unlocked equipment loadout."
+        description="Identity dossier, rank reward roadmap across all 20 tiers, study & training stats, and equipped loadout."
         right={
-          <div className="border border-white/[0.12] rounded-md bg-ink-950/75 px-4 py-2 flex items-center gap-2.5 text-xs font-mono">
+          <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-4 py-2 flex items-center gap-2.5 text-xs font-mono">
             <span style={{ color: rank.color }}>{rank.emoji}</span>
             <strong style={{ color: rank.color }}>{rank.name}</strong>
           </div>
         }
       />
 
-      {/* Identity Hero Monolith */}
+      {/* 1. Identity Hero Monolith */}
       <section className="sv-monolith overflow-hidden">
         <div
           className="h-24 w-full border-b border-white/[0.1]"
@@ -197,7 +257,7 @@ export function Profile() {
                   disabled={uploading}
                   aria-label="Upload profile image"
                   title="Upload custom portrait"
-                  className="absolute -bottom-2 -right-2 flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-elevated1 text-ink-100 shadow-lg hover:border-accent-400 transition"
+                  className="absolute -bottom-2 -right-2 flex h-11 w-11 items-center justify-center rounded-[4px] border border-white/20 bg-elevated1 text-ink-100 shadow-lg hover:border-accent-400 transition"
                 >
                   <Upload size={15} />
                 </button>
@@ -292,7 +352,7 @@ export function Profile() {
                         type="button"
                         aria-label={`Select emblem ${emblem}`}
                         onClick={() => updateProfile({ avatar: emblem })}
-                        className={`flex h-11 items-center justify-center rounded-md text-lg border transition ${
+                        className={`flex h-11 items-center justify-center rounded-[4px] text-lg border transition ${
                           state.avatar === emblem
                             ? 'border-accent-400 bg-accent-500/20'
                             : 'border-white/[0.1] bg-ink-950/60 hover:border-white/30'
@@ -314,7 +374,7 @@ export function Profile() {
                         aria-label={`Set name color ${color}`}
                         onClick={() => updateProfile({ nameColor: color })}
                         style={{ background: color }}
-                        className={`h-11 w-11 rounded-md border-2 transition ${
+                        className={`h-11 w-11 rounded-[4px] border-2 transition ${
                           state.nameColor === color ? 'border-white scale-105' : 'border-transparent hover:scale-105'
                         }`}
                       />
@@ -347,75 +407,221 @@ export function Profile() {
             detail={`${fullClearDays} full-clear days`}
           />
           <ProfileStatCell
-            icon={<Dumbbell size={16} />}
-            label="Training Sessions"
-            value={String(state.workoutSessions.length)}
-            detail={`${formatDuration(state.totalWorkoutSeconds)} logged`}
+            icon={<BookOpen size={16} />}
+            label="Study Focus"
+            value={`${studyAnalytics.totalHours}h`}
+            detail={`${studyAnalytics.totalSessions} blocks · ${studyAnalytics.studyStreak}d streak`}
           />
           <ProfileStatCell
-            icon={<Shield size={16} />}
-            label="Current Streak"
+            icon={<Dumbbell size={16} />}
+            label="Training & Streak"
             value={formatStreakDays(state.streak)}
-            detail={`Best: ${formatStreakDays(state.bestStreak)} · ${
-              state.lastActiveDate === todayKey ? 'Active today' : 'Pending today'
-            }`}
+            detail={`${state.workoutSessions.length} workouts · Best ${formatStreakDays(state.bestStreak)}`}
           />
         </div>
       </section>
 
-      {/* Claimable Rank Rewards */}
-      {claimableRanks.length > 0 && (
-        <section className="border border-gold-500/35 rounded-md bg-gold-500/[0.06] overflow-hidden">
-          <div className="p-5 sm:px-6 flex items-center justify-between gap-2 border-b border-gold-500/20">
-            <div>
-              <p className="eyebrow-label text-gold-400">Rank Milestones Unlocked</p>
-              <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Claim Rank Rewards</h2>
-            </div>
-            <Sparkles size={18} className="text-gold-400" />
+      {/* 2. Repaired 20-Rank Reward Roadmap & Claim Engine */}
+      <section className="sv-panel overflow-hidden" aria-label="Rank reward progression roadmap">
+        <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
+          <div>
+            <p className="eyebrow-label text-gold-400">Rank Progression Vault · {claimedCount}/20 Claimed</p>
+            <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Rank Rewards Roadmap</h2>
+            <p className="text-xs text-ink-400 mt-0.5">
+              Unlock Auras, Weapons, Shields, and Titles across every Hunter tier from E-Rank to System Overlord.
+            </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gold-500/15">
-            {claimableRanks.map((r) => (
-              <div key={r.id} className="p-5 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-bold" style={{ color: r.color }}>
-                    {r.emoji} {r.name}
-                  </p>
-                  <p className="text-xs text-ink-300 truncate mt-0.5">
-                    {r.rewards
-                      .filter((rw) => rw.type === 'aura' || rw.type === 'title')
-                      .map((rw) => rw.label)
-                      .join(' · ')}
-                  </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {claimableRows.length > 0 && (
+              <button type="button" onClick={handleClaimAll} className="btn-primary text-xs">
+                <Sparkles size={15} />
+                <span>Claim All Available ({claimableRows.length})</span>
+              </button>
+            )}
+            <SegmentedTabs
+              ariaLabel="Filter rank rewards"
+              value={roadmapFilter}
+              onChange={setRoadmapFilter}
+              items={[
+                { id: 'all', label: 'All 20', badge: roadmapRows.length },
+                { id: 'claimable', label: 'Claimable', badge: claimableRows.length },
+                { id: 'claimed', label: 'Claimed', badge: claimedCount },
+              ]}
+            />
+          </div>
+        </div>
+
+        {visibleRoadmap.length > 0 ? (
+          <div className="divide-y divide-white/[0.08] max-h-[540px] overflow-y-auto">
+            {visibleRoadmap.map((row) => (
+              <div
+                key={row.rank.id}
+                className={`p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 ${
+                  row.status === 'claimable'
+                    ? 'bg-gold-500/[0.07]'
+                    : row.status === 'claimed'
+                      ? 'bg-emerald-500/[0.03]'
+                      : ''
+                }`}
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-display text-sm font-bold" style={{ color: row.rank.color }}>
+                      {row.rank.emoji} {row.rank.name}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-ink-400">
+                      {row.rank.xpRequired.toLocaleString()} XP
+                    </span>
+                    {row.status === 'locked' && (
+                      <span className="font-mono text-[11px] tabular-nums text-ink-500 inline-flex items-center gap-1">
+                        <Lock size={11} />
+                        <span>{row.xpRemaining.toLocaleString()} XP remaining</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {row.rewards.map((rw) => (
+                      <div
+                        key={`${row.rank.id}-${rw.type}-${rw.itemId}`}
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-white/[0.1] bg-ink-950/70 px-2.5 py-1 text-xs"
+                      >
+                        <RewardTypeIcon type={rw.type} />
+                        <span className="font-medium text-ink-100">{rw.name}</span>
+                        <span className="font-mono text-[10px] uppercase" style={{ color: rw.rarityColor }}>
+                          {rw.type}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (claimRankReward(r.id)) {
-                      toast({
-                        title: `${r.name} rewards claimed`,
-                        message: 'Added to your profile customization.',
-                        type: 'reward',
-                      });
-                    }
-                  }}
-                  className="btn-primary px-3 text-xs shrink-0"
-                >
-                  Claim
-                </button>
+
+                <div className="shrink-0">
+                  {row.status === 'claimable' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (claimRankReward(row.rank.id)) {
+                          toast({
+                            title: `${row.rank.name} rewards claimed`,
+                            message: 'Added to your Profile Loadout below.',
+                            type: 'reward',
+                          });
+                        }
+                      }}
+                      className="btn-primary px-3.5 text-xs"
+                    >
+                      <Sparkles size={14} />
+                      <span>Claim</span>
+                    </button>
+                  ) : row.status === 'claimed' ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-400">
+                      <CheckCircle2 size={14} />
+                      <span>Claimed</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/[0.08] bg-ink-950/50 px-3 py-1.5 font-mono text-xs text-ink-500">
+                      <Lock size={13} />
+                      <span>Locked</span>
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="p-6">
+            <EmptyState
+              icon={<Sparkles size={19} />}
+              title="No ranks in this filter"
+              description="Earn XP across Quests, Training, and Study to unlock higher Rank rewards."
+            />
+          </div>
+        )}
+      </section>
 
-      {/* Unified Equipment Locker */}
-      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+      {/* 3. Integrated Study Progress Overview */}
+      <section className="sv-panel overflow-hidden" aria-label="Study mastery profile metrics">
+        <div className="p-5 sm:p-6 flex items-center justify-between border-b border-white/[0.08]">
+          <div>
+            <p className="eyebrow-label text-accent-sec-400">Study Telemetry</p>
+            <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Study Progress &amp; Focus Habits</h2>
+          </div>
+          <BookOpen size={19} className="text-accent-sec-400" />
+        </div>
+
+        <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-6 space-y-4">
+            <ProgressBar
+              value={studyAnalytics.dailyGoalPercent}
+              label="Daily Study Goal"
+              valueText={`${studyAnalytics.todayMinutes} / ${studyGoals.dailyTargetMinutes} min (${studyAnalytics.dailyGoalPercent}%)`}
+              tone="accent"
+            />
+            <ProgressBar
+              value={studyAnalytics.weeklyGoalPercent}
+              label="Weekly Study Goal"
+              valueText={`${studyAnalytics.weeklyMinutes} / ${studyGoals.weeklyTargetMinutes} min (${studyAnalytics.weeklyGoalPercent}%)`}
+              tone="emerald"
+            />
+            <div className="grid grid-cols-3 divide-x divide-white/[0.08] border border-white/[0.08] rounded-[4px] bg-ink-950/55">
+              <div className="p-3 text-center">
+                <span className="eyebrow-label block">Study Streak</span>
+                <strong className="mt-1 block font-mono text-sm font-bold text-ink-100">
+                  {studyAnalytics.studyStreak}d
+                </strong>
+              </div>
+              <div className="p-3 text-center">
+                <span className="eyebrow-label block">14D Active</span>
+                <strong className="mt-1 block font-mono text-sm font-bold text-ink-100">
+                  {studyAnalytics.consistency14dPercent}%
+                </strong>
+              </div>
+              <div className="p-3 text-center">
+                <span className="eyebrow-label block">Total Hours</span>
+                <strong className="mt-1 block font-mono text-sm font-bold text-ink-100">
+                  {studyAnalytics.totalHours}h
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 space-y-3">
+            <span className="eyebrow-label text-ink-400 block">Top Focus Subjects</span>
+            {studyAnalytics.subjectBreakdown.some((s) => s.totalMinutes > 0) ? (
+              <div className="divide-y divide-white/[0.08] border border-white/[0.08] rounded-[4px] bg-ink-950/55">
+                {studyAnalytics.subjectBreakdown
+                  .filter((s) => s.totalMinutes > 0)
+                  .slice(0, 4)
+                  .map((item) => (
+                    <div key={item.subjectId ?? item.title} className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="h-2.5 w-2.5 rounded-[2px] shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="font-semibold text-ink-100 truncate">{item.title}</span>
+                      </div>
+                      <span className="font-mono tabular-nums text-ink-300 shrink-0">
+                        {item.totalMinutes}m ({item.sharePercent}%)
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <p className="text-xs text-ink-400 border border-white/[0.08] rounded-[4px] bg-ink-950/45 p-4">
+                No study sessions recorded yet. Visit the Study tab to track your first subject block.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Unified Equipment Locker */}
+      <section className="sv-panel overflow-hidden">
         <div className="p-5 sm:p-6 flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-accent-400">Earned Equipment Locker</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Profile Loadout</h2>
             <p className="text-xs text-ink-400 mt-0.5">
-              Titles, Frames, Auras, Weapons, and Shields unlock by reaching Ranks and Progression Milestones.
+              Equip claimed Titles, Frames, Auras, Weapons, and Shields onto your Hunter Dossier.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -428,7 +634,7 @@ export function Profile() {
                   aria-label={`Set banner color ${color}`}
                   onClick={() => updateProfile({ bannerColor: color })}
                   style={{ background: color }}
-                  className={`h-11 w-11 rounded-md border-2 transition ${
+                  className={`h-11 w-11 rounded-[4px] border-2 transition ${
                     state.bannerColor === color ? 'border-white scale-105' : 'border-transparent hover:scale-105'
                   }`}
                 />
@@ -443,7 +649,7 @@ export function Profile() {
             toneClass="text-gold-400"
             hasEquipped={Boolean(state.equipped.title)}
             onClear={() => unequipItem('title')}
-            emptyCopy="Advance Ranks and career milestones to unlock titles."
+            emptyCopy="Claim Rank Rewards above to unlock Hunter titles."
           >
             {unlockedTitles.map((t) => {
               const active = state.equipped.title === t.id;
@@ -452,7 +658,7 @@ export function Profile() {
                   key={t.id}
                   type="button"
                   onClick={() => (active ? unequipItem('title') : equipItem('title', t.id))}
-                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold transition ${
+                  className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition ${
                     active
                       ? 'border-gold-400 bg-gold-500/20 text-gold-400'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -478,13 +684,13 @@ export function Profile() {
                   key={f.id}
                   type="button"
                   onClick={() => (active ? unequipItem('frame') : equipItem('frame', f.id))}
-                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-2 transition ${
+                  className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center gap-2 transition ${
                     active
                       ? 'border-accent-sec-400 bg-accent-sec-500/15 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
                   }`}
                 >
-                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: f.color }} />
+                  <span className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: f.color }} />
                   <span>{f.name}</span>
                 </button>
               );
@@ -505,13 +711,13 @@ export function Profile() {
                   key={a.id}
                   type="button"
                   onClick={() => (active ? unequipItem('aura') : equipItem('aura', a.id))}
-                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-2 transition ${
+                  className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center gap-2 transition ${
                     active
                       ? 'border-accent-400 bg-accent-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
                   }`}
                 >
-                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: a.color }} />
+                  <span className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: a.color }} />
                   <span>{a.name}</span>
                 </button>
               );
@@ -523,7 +729,7 @@ export function Profile() {
             toneClass="text-danger-400"
             hasEquipped={Boolean(state.equipped.weapon)}
             onClear={() => unequipItem('weapon')}
-            emptyCopy="Advance Ranks and progression milestones to unlock weapons."
+            emptyCopy="Claim Rank Rewards above to unlock weapons."
           >
             {unlockedWeapons.map((w) => {
               const active = state.equipped.weapon === w.id;
@@ -532,7 +738,7 @@ export function Profile() {
                   key={w.id}
                   type="button"
                   onClick={() => (active ? unequipItem('weapon') : equipItem('weapon', w.id))}
-                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition ${
+                  className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center gap-1.5 transition ${
                     active
                       ? 'border-danger-400 bg-danger-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -550,7 +756,7 @@ export function Profile() {
             toneClass="text-emerald-400"
             hasEquipped={Boolean(state.equipped.shield)}
             onClear={() => unequipItem('shield')}
-            emptyCopy="Reach streak and defense milestones to unlock shields."
+            emptyCopy="Claim Rank Rewards above to unlock shields."
           >
             {unlockedShields.map((s) => {
               const active = state.equipped.shield === s.id;
@@ -559,7 +765,7 @@ export function Profile() {
                   key={s.id}
                   type="button"
                   onClick={() => (active ? unequipItem('shield') : equipItem('shield', s.id))}
-                  className={`min-h-[44px] px-3 rounded-md border text-xs font-semibold flex items-center gap-1.5 transition ${
+                  className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center gap-1.5 transition ${
                     active
                       ? 'border-emerald-400 bg-emerald-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
@@ -574,8 +780,8 @@ export function Profile() {
         </div>
       </section>
 
-      {/* Attributes & Recent Records Split Panel */}
-      <div className="border border-white/[0.1] rounded-md bg-elevated1/65 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
+      {/* 5. Attributes & Recent Records Split Panel */}
+      <div className="sv-panel grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] overflow-hidden">
         <section className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -584,16 +790,16 @@ export function Profile() {
             </div>
             <Target size={18} className="text-accent-sec-400" />
           </div>
-          <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-md bg-ink-950/50">
+          <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-[4px] bg-ink-950/50">
             <AttrTile label="Strength" value={`${state.workoutSessions.length} sessions`} />
             <AttrTile label="Endurance" value={formatDuration(state.totalWorkoutSeconds)} />
+            <AttrTile label="Intellect" value={formatStudyDuration(studyAnalytics.totalMinutes * 60)} />
             <AttrTile
               label="Discipline"
               value={disciplineAverage === null ? 'Not tracked' : `${disciplineAverage}% avg`}
             />
             <AttrTile label="Consistency" value={`${state.streak}-day streak`} />
-            <AttrTile label="Mobility" value="Not tracked" />
-            <AttrTile label="Focus" value="Not tracked" />
+            <AttrTile label="Study Streak" value={`${studyAnalytics.studyStreak}-day streak`} />
           </div>
         </section>
 
@@ -628,14 +834,14 @@ export function Profile() {
             <EmptyState
               icon={<CalendarDays size={18} />}
               title="No saved daily records yet"
-              description="Complete quests or training sessions to log your daily progression."
+              description="Complete quests, study blocks, or training sessions to log your daily progression."
             />
           )}
         </section>
       </div>
 
-      {/* Earned Badges & Account Honors */}
-      <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+      {/* 6. Earned Badges & Account Honors */}
+      <section className="sv-panel overflow-hidden">
         <div className="p-5 sm:p-6 flex items-center justify-between border-b border-white/[0.08]">
           <div>
             <p className="eyebrow-label text-gold-400">Honors</p>
@@ -653,8 +859,8 @@ export function Profile() {
                 .map((item) => {
                   const badge = BADGES.find((b) => b.id === item.id);
                   return (
-                    <div key={item.id} className="border border-white/[0.09] rounded-md bg-ink-950/60 p-3.5 flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-gold-500/15 text-gold-400">
+                    <div key={item.id} className="border border-white/[0.09] rounded-[4px] bg-ink-950/60 p-3.5 flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-gold-500/15 text-gold-400">
                         {badge ? <span className="text-lg">{badge.emoji}</span> : <Award size={18} />}
                       </div>
                       <div className="min-w-0">
@@ -699,6 +905,13 @@ export function Profile() {
       </section>
     </div>
   );
+}
+
+function RewardTypeIcon({ type }: { type: 'aura' | 'weapon' | 'shield' | 'title' }) {
+  if (type === 'weapon') return <Swords size={12} className="text-danger-400 shrink-0" />;
+  if (type === 'shield') return <Shield size={12} className="text-emerald-400 shrink-0" />;
+  if (type === 'title') return <Crown size={12} className="text-gold-400 shrink-0" />;
+  return <Sparkles size={12} className="text-accent-400 shrink-0" />;
 }
 
 function ProfileStatCell({

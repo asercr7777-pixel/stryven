@@ -300,7 +300,7 @@ export function Settings() {
         title="Settings"
         description="Configure your interface theme, Hunter identity, core routine, reminder flags, privacy, ergonomics, and account storage."
         right={
-          <div className="inline-flex items-center gap-3 rounded-md border border-white/[0.1] bg-elevated1/65 px-4 py-2">
+          <div className="inline-flex items-center gap-3 rounded-[4px] border border-white/[0.12] bg-ink-950/80 px-4 py-2">
             <RankBadge rank={rank} size="sm" auraColor={aura?.color} />
             <div>
               <span className="eyebrow-label block">Rank</span>
@@ -315,7 +315,7 @@ export function Settings() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         <nav
           aria-label="Settings categories"
-          className="lg:col-span-3 lg:sticky lg:top-20 rounded-md border border-white/[0.1] bg-elevated1/65 overflow-hidden grid grid-cols-2 lg:flex lg:flex-col lg:p-1.5 lg:gap-1"
+          className="lg:col-span-3 lg:sticky lg:top-20 sv-panel overflow-hidden grid grid-cols-2 lg:flex lg:flex-col lg:p-1.5 lg:gap-1"
         >
           {NAV_CATEGORIES.map((item, idx) => {
             const Icon = item.icon;
@@ -332,7 +332,7 @@ export function Settings() {
                   playSound('click');
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center gap-2.5 px-3.5 py-3 lg:rounded-md min-h-[48px] lg:min-h-[44px] w-full text-left text-xs font-semibold transition-colors border-white/[0.08] ${
+                className={`relative flex items-center gap-2.5 px-3.5 py-3 lg:rounded-[4px] min-h-[48px] lg:min-h-[44px] w-full text-left text-xs font-semibold transition-colors border-white/[0.08] ${
                   isLastOdd ? 'col-span-2 lg:col-span-1' : ''
                 } ${hasRightBorder ? 'border-r lg:border-r-0' : ''} ${
                   hasBottomBorder ? 'border-b lg:border-b-0' : ''
@@ -344,7 +344,7 @@ export function Settings() {
               >
                 {active && (
                   <span
-                    className="hidden lg:block absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-accent-400"
+                    className="hidden lg:block absolute left-0 top-2 bottom-2 w-[2px] bg-accent-400"
                     aria-hidden="true"
                   />
                 )}
@@ -361,7 +361,7 @@ export function Settings() {
           })}
         </nav>
 
-        <div className="lg:col-span-9 rounded-md border border-white/[0.1] bg-elevated1/65 overflow-hidden">
+        <div className="lg:col-span-9 sv-panel overflow-hidden">
           {section === 'appearance' && (
             <AppearancePanel
               theme={state.theme}

@@ -27,7 +27,7 @@ export function WorkoutHistory({
   onToggleExpand,
 }: WorkoutHistoryProps) {
   return (
-    <section className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+    <section className="sv-panel overflow-hidden">
       <div className="p-5 sm:p-6 flex items-center gap-3 border-b border-white/[0.08]">
         <History size={18} className="text-accent-400 shrink-0" />
         <div>
@@ -54,7 +54,7 @@ export function WorkoutHistory({
             return (
               <div key={entry.id} className="px-5 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-500/10 text-accent-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-accent-500/10 text-accent-400">
                     <Clock size={16} />
                   </div>
                   <div className="flex-1 min-w-[140px]">
