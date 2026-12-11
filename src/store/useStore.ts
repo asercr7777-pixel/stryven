@@ -533,15 +533,15 @@ function rollbackLocalWorkoutEntry(localId: string) {
 function dispatchProgressionAction(action: string, payload: Record<string, unknown> = {}) {
   if (!isSupabaseConfigured() || !globalUserId) return;
   const uidAtCall = globalUserId;
+  const todayKey = todayStr();
   if (missingDispatchRpc) {
     queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
     return;
   }
-  const todayKey = todayStr();
   cloudQueue = cloudQueue.then(async () => {
     if (uidAtCall !== globalUserId) return;
     if (missingDispatchRpc) {
-      writeScopedFallbackState(uidAtCall, globalState);
+      queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
       return;
     }
     await flushPreferencesInternal();
