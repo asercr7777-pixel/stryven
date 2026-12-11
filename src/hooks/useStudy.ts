@@ -33,6 +33,7 @@ function isMissingStudySchemaError(error: unknown): boolean {
 
 interface CloudSubjectRow {
   id: string;
+  local_id?: string | null;
   title: string;
   color: string;
   weekly_target_minutes: number;
@@ -79,7 +80,7 @@ export function useStudy() {
     setSubjectsLoading(true);
     void supabase
       .from('study_subjects')
-      .select('id, title, color, weekly_target_minutes, archived, created_at, updated_at')
+      .select('id, local_id, title, color, weekly_target_minutes, archived, created_at, updated_at')
       .eq('user_id', user.id)
       .eq('archived', false)
       .order('created_at', { ascending: true })
@@ -92,20 +93,71 @@ export function useStudy() {
           }
           return;
         }
-        if (Array.isArray(data) && data.length > 0) {
-          const mapped: StudySubject[] = (data as CloudSubjectRow[]).map((row) => ({
-            id: row.id,
-            title: row.title,
-            color: row.color || '#38bdf8',
-            weeklyTargetMinutes: Math.max(0, Number(row.weekly_target_minutes) || 0),
-            createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
-            updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
-          }));
-          setSubjects(mapped);
-          writeLocalStudySubjects(scopeKey, mapped);
-          setSelectedSubjectId((prev) =>
-            mapped.some((s) => s.id === prev) ? prev : (mapped[0]?.id ?? ''),
-          );
+        const cloudRows = Array.isArray(data) ? (data as CloudSubjectRow[]) : [];
+        const mapped: StudySubject[] = cloudRows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          color: row.color || '#38bdf8',
+          weeklyTargetMinutes: Math.max(0, Number(row.weekly_target_minutes) || 0),
+          createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
+          updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
+        }));
+        const cloudLocalIds = new Set(cloudRows.map((row) => row.local_id).filter((id): id is string => Boolean(id)));
+        const localOnly = localFallback.filter((subject) =>
+          !cloudLocalIds.has(subject.id) &&
+          !cloudRows.some((row) => row.id === subject.id || row.title.trim().toLowerCase() === subject.title.trim().toLowerCase()),
+        );
+        const merged = [
+          ...mapped,
+          ...localOnly,
+        ];
+        setSubjects(merged);
+        writeLocalStudySubjects(scopeKey, merged);
+        setSelectedSubjectId((prev) =>
+          merged.some((s) => s.id === prev) ? prev : (merged[0]?.id ?? ''),
+        );
+
+        // Recover locally-created subjects into the cloud using the stable local_id
+        // so a retry is idempotent and the subject appears on every device.
+        if (localOnly.length > 0 && user?.id) {
+          void Promise.all(localOnly.map(async (subject) => {
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subject.id);
+            const payload: Record<string, unknown> = {
+              user_id: user.id,
+              local_id: subject.id,
+              title: subject.title,
+              color: subject.color,
+              weekly_target_minutes: subject.weeklyTargetMinutes,
+            };
+            if (isUuid) payload.id = subject.id;
+            const { data: saved, error: saveError } = await supabase
+              .from('study_subjects')
+              .upsert(payload, { onConflict: 'user_id,local_id' })
+              .select('id, local_id, title, color, weekly_target_minutes, created_at, updated_at')
+              .single();
+            if (saveError || !saved || !active) return null;
+            return {
+              localId: subject.id,
+              synced: {
+                id: saved.id,
+                title: saved.title,
+                color: saved.color || '#38bdf8',
+                weeklyTargetMinutes: Math.max(0, Number(saved.weekly_target_minutes) || 0),
+                createdAt: saved.created_at ? new Date(saved.created_at).getTime() : Date.now(),
+                updatedAt: saved.updated_at ? new Date(saved.updated_at).getTime() : Date.now(),
+              } as StudySubject,
+            };
+          })).then((results) => {
+            if (!active) return;
+            const replacements = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
+            if (!replacements.length) return;
+            setSubjects((current) => {
+              const next = current.map((subject) => replacements.find((item) => item.localId === subject.id)?.synced ?? subject);
+              writeLocalStudySubjects(scopeKey, next);
+              return next;
+            });
+            setSelectedSubjectId((current) => replacements.find((item) => item.localId === current)?.synced.id ?? current);
+          });
         }
       });
 
