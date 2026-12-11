@@ -79,6 +79,80 @@ let missingDispatchRpc = false;
 let missingPreferencesRpc = false;
 let missingLeaderboardSyncRpc = false;
 let missingStudyCloudSchema = false;
+
+const PROGRESSION_QUEUE_KEY = 'stryven-progression-queue-v1';
+interface PendingProgressionAction {
+  id: string;
+  userId: string;
+  action: string;
+  payload: Record<string, unknown>;
+  todayKey: string;
+  createdAt: number;
+}
+
+function readPendingProgressionActions(): PendingProgressionAction[] {
+  try {
+    const raw = localStorage.getItem(PROGRESSION_QUEUE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is PendingProgressionAction =>
+      Boolean(item && typeof item.id === 'string' && typeof item.userId === 'string' &&
+        typeof item.action === 'string' && typeof item.todayKey === 'string' &&
+        item.payload && typeof item.payload === 'object'),
+    ).slice(-250);
+  } catch {
+    return [];
+  }
+}
+
+function writePendingProgressionActions(items: PendingProgressionAction[]) {
+  try {
+    localStorage.setItem(PROGRESSION_QUEUE_KEY, JSON.stringify(items.slice(-250)));
+  } catch {
+    console.error('[STRYVEN] Could not persist pending progression actions.');
+  }
+}
+
+function queueFailedProgressionAction(
+  userId: string,
+  action: string,
+  payload: Record<string, unknown>,
+  todayKey: string,
+) {
+  const items = readPendingProgressionActions();
+  const duplicate = items.some((item) =>
+    item.userId === userId && item.action === action && item.todayKey === todayKey &&
+    JSON.stringify(item.payload) === JSON.stringify(payload),
+  );
+  if (duplicate) return;
+  items.push({ id: uid(), userId, action, payload, todayKey, createdAt: Date.now() });
+  writePendingProgressionActions(items);
+  writeScopedFallbackState(userId, globalState);
+}
+
+async function replayPendingProgressionActions(userId: string) {
+  if (!isSupabaseConfigured() || !globalCloudLoaded || userId !== globalUserId) return;
+  const todayKey = todayStr();
+  let items = readPendingProgressionActions();
+  const replayable = items.filter((item) => item.userId === userId && item.todayKey === todayKey);
+  for (const item of replayable) {
+    if (userId !== globalUserId || !globalCloudLoaded) return;
+    const { data, error } = await supabase.rpc('dispatch_stryven_action', {
+      p_action: item.action,
+      p_payload: item.payload,
+      p_today_key: item.todayKey,
+    });
+    if (error) {
+      console.warn('[STRYVEN] Pending progression action remains queued:', item.action, error.message);
+      return;
+    }
+    if (data && typeof data === 'object' && userId === globalUserId) {
+      applyServerStateSlice(data as AppState);
+    }
+    items = items.filter((queued) => queued.id !== item.id);
+    writePendingProgressionActions(items);
+  }
+}
 const listeners = new Set<() => void>();
 
 const SERVER_AUTHORITATIVE_KEYS: (keyof AppState)[] = [
@@ -336,7 +410,7 @@ function setState(updater: (s: AppState) => AppState) {
   globalState = updater(globalState);
   if (!isSupabaseConfigured()) {
     writeOfflineState(globalState);
-  } else if (globalUserId && (missingDispatchRpc || missingPreferencesRpc)) {
+  } else if (globalUserId) {
     writeScopedFallbackState(globalUserId, globalState);
   }
   notify();
@@ -449,7 +523,7 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
   if (!isSupabaseConfigured() || !globalUserId) return;
   const uidAtCall = globalUserId;
   if (missingDispatchRpc) {
-    writeScopedFallbackState(uidAtCall, globalState);
+    queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
     return;
   }
   const todayKey = todayStr();
@@ -476,6 +550,7 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
           return;
         }
         console.error(`[dispatch:${action}] rpc error:`, error);
+        queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
         if (action === 'save_workout_session') {
           const meta = payload.metadata as Record<string, unknown> | undefined;
           if (typeof meta?.localId === 'string') rollbackLocalWorkoutEntry(meta.localId);
@@ -500,6 +575,7 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
       }
     } catch (err) {
       console.error(`[dispatch:${action}] error:`, err);
+      queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
       toast({
         title: 'Action not saved',
         message: 'Unable to reach STRYVEN servers. Restoring last verified state.',
@@ -2225,6 +2301,7 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
     if (generation === cloudLoadGeneration && globalUserId === userId) {
       globalCloudLoaded = loadedOk;
       notify();
+      if (loadedOk) void replayPendingProgressionActions(userId);
     }
   }
 }
@@ -2545,6 +2622,10 @@ export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean) 
 
   useEffect(() => {
     if (!cloudLoaded) return;
+    const onOnline = () => {
+      if (globalUserId) void replayPendingProgressionActions(globalUserId);
+    };
+    window.addEventListener('online', onOnline);
     const checkAndReset = () => {
       const today = todayStr();
       if (globalState.lastDailyResetDate !== today) {
@@ -2558,6 +2639,7 @@ export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean) 
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
     };
   }, [cloudLoaded]);
 
