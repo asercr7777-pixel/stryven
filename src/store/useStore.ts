@@ -546,7 +546,7 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
             missingDispatchRpc = true;
             console.warn('[STRYVEN] Cloud progression RPC (dispatch_stryven_action) awaits database migration; using local session state.');
           }
-          writeScopedFallbackState(uidAtCall, globalState);
+          queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
           return;
         }
         console.error(`[dispatch:${action}] rpc error:`, error);
