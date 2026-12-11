@@ -121,7 +121,7 @@ function isTransientProgressionError(error: unknown): boolean {
   const status = typeof value.status === 'number' ? value.status : 0;
   return status >= 500 || code.startsWith('08') ||
     ['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014'].includes(code) ||
-    /network|fetch failed|timeout|timed out|connection reset|temporarily unavailable|offline/.test(message);
+    /network|fetch failed|failed to fetch|timeout|timed out|connection reset|temporarily unavailable|offline/.test(message);
 }
 
 function queueFailedProgressionAction(
