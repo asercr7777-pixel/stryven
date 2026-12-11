@@ -149,7 +149,7 @@ export function useStudy() {
             };
           })).then((results) => {
             if (!active) return;
-            const replacements = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
+            const replacements = results.filter((item): item is { localId: string; synced: StudySubject } => item !== null);
             if (!replacements.length) return;
             setSubjects((current) => {
               const next = current.map((subject) => replacements.find((item) => item.localId === subject.id)?.synced ?? subject);
