@@ -113,6 +113,17 @@ function writePendingProgressionActions(items: PendingProgressionAction[]) {
   }
 }
 
+function isTransientProgressionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return true;
+  const value = error as { code?: unknown; message?: unknown; status?: unknown };
+  const code = typeof value.code === 'string' ? value.code.toUpperCase() : '';
+  const message = typeof value.message === 'string' ? value.message.toLowerCase() : '';
+  const status = typeof value.status === 'number' ? value.status : 0;
+  return status >= 500 || code.startsWith('08') ||
+    ['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014'].includes(code) ||
+    /network|fetch failed|timeout|timed out|connection reset|temporarily unavailable|offline/.test(message);
+}
+
 function queueFailedProgressionAction(
   userId: string,
   action: string,
@@ -550,7 +561,9 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
           return;
         }
         console.error(`[dispatch:${action}] rpc error:`, error);
-        queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+        if (isTransientProgressionError(error)) {
+          queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+        }
         if (action === 'save_workout_session') {
           const meta = payload.metadata as Record<string, unknown> | undefined;
           if (typeof meta?.localId === 'string') rollbackLocalWorkoutEntry(meta.localId);
