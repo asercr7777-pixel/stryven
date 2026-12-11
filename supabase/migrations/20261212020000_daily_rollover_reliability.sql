@@ -83,7 +83,7 @@ BEGIN
     INTO v_challenges
   FROM (
     SELECT challenge_id
-    FROM unnest(ARRAY['all_main','workout_done','drink_water','read_20','three_quests']::text[]) challenge_id
+    FROM unnest(ARRAY['all_main','workout_done','drink_water','read_20','three_quests']::text[]) AS candidates(challenge_id)
     ORDER BY md5(v_today_text || ':' || challenge_id)
     LIMIT 3
   ) selected;
