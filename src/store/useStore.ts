@@ -421,7 +421,7 @@ function setState(updater: (s: AppState) => AppState) {
   globalState = updater(globalState);
   if (!isSupabaseConfigured()) {
     writeOfflineState(globalState);
-  } else if (globalUserId) {
+  } else if (globalUserId && (missingDispatchRpc || missingPreferencesRpc)) {
     writeScopedFallbackState(globalUserId, globalState);
   }
   notify();
