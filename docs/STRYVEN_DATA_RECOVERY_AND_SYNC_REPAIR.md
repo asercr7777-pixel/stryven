@@ -42,8 +42,9 @@ Post-migration row counts were checked against the backup counts. All four count
 - Ran a transaction/rollback Study session test: the session was added to the returned state and the Study row/event were created within the test transaction; the transaction was rolled back.
 - Ran transaction/rollback checks for preference save and leaderboard sync RPCs.
 - GitHub validation on commit `6aec22a`: TypeScript, ESLint, production build, and dependency security audit passed.
-- Vercel production deployment for commit `6aec22a` reached READY.
-- Vercel runtime error scan (24 hours) returned no runtime errors.
+- Final GitHub Quality Gate on commit `b9601e2`: dependency security audit, TypeScript, ESLint, and production build all passed.
+- Vercel production deployment for commit `b9601e2` reached READY and is aliased to `https://stryven.vercel.app`.
+- Vercel runtime error scans (24 hours, then 1 hour after the final deployment) returned no runtime errors.
 - Supabase warning scan after policy optimization no longer reports the new Study/progression or leaderboard RLS init-plan warnings.
 
 ## Remaining advisories / boundaries
