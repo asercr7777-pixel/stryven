@@ -633,7 +633,7 @@ export function SixDayWorkout() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="stryven-training space-y-6">
       <PageHeader
         eyebrow="Training Chamber"
         title="Training"
