@@ -6,9 +6,9 @@
 
 ## Executive verdict
 
-**Current readiness: 7.2/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.8.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
+**Current readiness: 7.2/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, production request logs, production build verification, and desktop/mobile public-page checks. Authenticated visual QA and real two-device sync verification remain open. The 2.8.x/2.9.x design foundation updates shared page headers, navigation, route motion, and Auth mobile composition; it is still a foundation, not a completed full visual rebuild.
 
-The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes in 2.6.3; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
+The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes carried forward into the 2.9.1 Production release; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
 
 ## Confirmed production defects
 
@@ -18,7 +18,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 **Evidence:** Supabase production logs recorded six HTTP 403 calls to `dispatch_stryven_action` on 12 Dec 2026. The corresponding Postgres error was `Daily non-canonical main quest XP budget reached` (SQLSTATE 42501). The account's daily progression events showed 13 non-canonical Main Quest events totalling 270 base XP, confirming the count limit—not a database outage—was reached.
 
-**Fix in 2.8.0:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
+**Fix carried into 2.9.1:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
 
 **Not changed:** Server anti-cheat limits, canonical quest rewards, XP math, or progression RPC contracts.
 
@@ -28,7 +28,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 **Evidence:** Production logs show successful `workout_plans` upserts (HTTP 200) from desktop and Android browsers. The client restore code contained early returns before the cloud read, matching the reported symptom.
 
-**Fix in 2.6.3:** The client now loads the cloud plan on authenticated startup, compares cloud `updated_at` with a local edit timestamp, chooses the newest safe copy, preserves newer unsynced local edits, and refuses to overwrite cloud data when the restore request fails. Cloud save failures now produce a visible message. A pure freshness-selection helper and unit tests were added.
+**Fix carried into 2.9.1:** The client now loads the cloud plan on authenticated startup, compares cloud `updated_at` with a local edit timestamp, chooses the newest safe copy, preserves newer unsynced local edits, and refuses to overwrite cloud data when the restore request fails. Cloud save failures now produce a visible message. A pure freshness-selection helper and unit tests were added.
 
 **Verification still required:** Open the same account on laptop and phone, edit a day on one device, refresh the other, and confirm the same exercise list appears. This real two-device check has not yet been performed by the user.
 
@@ -68,7 +68,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 | Dimension | Score | Notes |
 |---|---:|---|
 | Core feature coverage | 7.5/10 | Broad module coverage and real data-backed workflows |
-| Data reliability | 5.5/10 before 2.6.3 fixes | Two confirmed defects; cross-device regression still pending |
+| Data reliability | 5.5/10 before 2.9.1 fixes | Two confirmed defects; cross-device regression still pending |
 | Backend security posture | 8/10 | RLS and server-authoritative progression observed; full function audit remains |
 | UX feedback / error handling | 5.5/10 before 2.6.3 fixes | Quest cap was hidden behind generic error; targeted correction added |
 | Design-system consistency | 6/10 | Coherent visual language but over-reliance on shared panels/global overrides |
@@ -82,7 +82,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 - Production deployment for commit `3c878235c708bf7665b116f47ce905f421061950`: Vercel state **READY**.
 - GitHub Actions run `49010368214` for code commit `c9fb05d`: **success** — 81/81 tests, dependency security audit, typecheck, lint and production build all passed.
 - Vercel production deployment for `c9fb05d`: **READY**. Version/cache metadata was then advanced to 2.7.0; the follow-up deployment and CI run are separate checks.
-- No production browser screenshot audit was available during this pass.
+- Public Landing/Auth responsive checks were performed on desktop/mobile; authenticated module screenshots still require an active signed-in browser session.
 
 ## AAA completion gates
 
@@ -96,7 +96,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 ## Change safety
 
-The 2.8.0 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
+The 2.9.1 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
 
 
 ## Follow-up engineering pass — 12 December 2026
@@ -261,3 +261,7 @@ This re-audit confirms important database protections, but it does not replace a
 - The deployed build identifies itself as `stryven@2.9.1`; the production service worker now serves `v2.9.1-profile-cloud`.
 - Production HTTP checks returned 200 for the root page, signup route, and service worker.
 - This resolves the previous deployment-quota blocker for the 2.9.1 candidate. A later doc-only audit commit is also being picked up by Vercel's Git integration; it does not change application behavior.
+
+
+### Audit document correction
+Older scorecard paragraphs and historical release notes above describe earlier 2.6–2.8 snapshots. The current release is **2.9.1**, deployed to Production and confirmed by the live service-worker cache. The current 7.2/10 provisional score and the latest database findings in the dated sections below supersede historical notes where they conflict.
