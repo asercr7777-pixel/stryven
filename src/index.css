@@ -363,11 +363,12 @@ body:has(#auth-email) .sv-panel { border-radius: 26px !important; }
 
 /* Navigation system */
 .stryven-sidebar {
-  width: 264px !important;
+  width: 244px !important;
   background: linear-gradient(180deg, rgba(9,11,18,.97), rgba(5,6,10,.985)) !important;
   border-right: 1px solid rgb(var(--line-hairline) / .14) !important;
   box-shadow: 24px 0 70px -52px rgba(0,0,0,.95);
 }
+.stryven-sidebar.w-\\[74px\\] { width: 74px !important; }
 .stryven-brand-mark { width: 38px !important; height: 38px !important; border-radius: 12px !important; box-shadow: 0 0 26px rgb(var(--accent-500) / .18); }
 .stryven-nav-link { min-height: 48px !important; border-radius: 13px !important; padding-inline: 14px !important; }
 .stryven-nav-link[aria-current="page"] { background: linear-gradient(100deg, rgb(var(--accent-500) / .22), rgb(var(--accent-500) / .055)) !important; box-shadow: inset 0 0 0 1px rgb(var(--accent-400) / .22), 0 8px 24px -20px rgb(var(--accent-500) / .8); }
@@ -404,3 +405,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .sv-panel, .sv-surface, .sv-monolith, .sv-ledger { transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease; }
   .sv-panel:hover, .sv-surface:hover { border-color: rgb(var(--accent-400) / .22) !important; }
 }
+
+/* Product-specific compositions */
+.stryven-dashboard { gap: clamp(22px, 2.8vw, 38px) !important; }
+.stryven-dashboard > .grid { gap: clamp(18px, 2vw, 28px) !important; }
+.stryven-command-hero { min-height: 360px; }
+.stryven-command-hero .font-display { text-wrap: balance; }
+.stryven-landing { overflow: clip; }
+.stryven-public-header { position: sticky; top: 0; z-index: 50; }
+.stryven-landing-hero { isolation: isolate; }
+.stryven-landing-hero::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 180px; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(var(--site-bg) / .78));
+}
+.stryven-auth { min-height: 100svh; background: radial-gradient(ellipse 50% 60% at 100% 50%, rgb(var(--accent-500) / .09), transparent 70%), rgb(var(--site-bg)); }
+.stryven-auth-visual { min-height: 100svh; border-right-color: rgb(var(--line-hairline) / .12) !important; }
+.stryven-auth-form { position: relative; }
+.stryven-auth-form > div { max-width: 470px; padding: clamp(24px, 3vw, 42px); border: 1px solid rgb(var(--line-hairline) / .14); border-radius: 26px; background: linear-gradient(150deg, rgb(var(--bg-elevated-1) / .9), rgb(var(--bg-canvas) / .84)); box-shadow: 0 30px 90px -50px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.05); }
+@media (max-width: 1023px) { .stryven-auth-visual { min-height: 340px; } .stryven-auth-form > div { border: 0; background: transparent; box-shadow: none; padding: 8px 0; } }
+@media (max-width: 640px) { .stryven-command-hero { min-height: unset; } }
