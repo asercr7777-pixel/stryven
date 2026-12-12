@@ -169,7 +169,7 @@ export function Study() {
       )}
 
       {tab === 'analytics' && (
-        <div className="space-y-6">
+        <div className="stryven-study space-y-6">
           <StudyAnalyticsPanel analytics={analytics} />
           <StudyHistoryList sessions={sessions} limit={50} />
         </div>
