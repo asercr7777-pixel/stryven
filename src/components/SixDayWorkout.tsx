@@ -10,6 +10,7 @@ import {
   MAX_WORKOUT_SESSION_SECONDS,
   sanitizeMediaUrl,
 } from '../lib/progression';
+import { shouldPreferCloudWorkoutPlan } from '../lib/workoutPlanSync';
 import {
   clampWorkoutDayIndex,
   getAdjacentWorkoutDayIndex,
@@ -221,10 +222,12 @@ export function SixDayWorkout() {
         const cloudHasRecord = Array.isArray(saved);
         const cloudUpdatedAt = Date.parse(planResult.data?.updated_at ?? '') || 0;
         const localUpdatedAt = Number(localStorage.getItem(PLAN_UPDATED_AT_KEY) || 0);
-        const preferCloud = cloudHasRecord && (
-          !localHasContent ||
-          (cloudUpdatedAt > 0 && (!localUpdatedAt || cloudUpdatedAt >= localUpdatedAt))
-        );
+        const preferCloud = shouldPreferCloudWorkoutPlan({
+          cloudHasRecord,
+          localHasContent,
+          cloudUpdatedAt,
+          localUpdatedAt,
+        });
 
         if (preferCloud && cloudDays) {
           localStorage.setItem(KEY, JSON.stringify(cloudDays));
