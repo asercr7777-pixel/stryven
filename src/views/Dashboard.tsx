@@ -23,15 +23,8 @@ import {
 } from '../lib/progression';
 import { formatDuration } from '../lib/format';
 import { getDailyQuote } from '../lib/quotes';
-import { useAuth } from '../lib/auth';
-import {
-  computeStudyAnalytics,
-  computeStudyElapsedSeconds,
-  DEFAULT_STUDY_GOALS,
-  formatStudyDuration,
-  loadActiveStudyTimer,
-  readLocalStudySubjects,
-} from '../lib/study';
+import { formatStudyDuration } from '../lib/study';
+import { useStudy } from '../hooks/useStudy';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
 import { XpBar } from '../components/ui/XpBar';
@@ -219,11 +212,10 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
 }
 
 export function Dashboard({ onNavigate }: DashboardProps) {
-  const { user } = useAuth();
   const { state, toggleCoreTask } = useStore();
+  const study = useStudy();
   const [range, setRange] = useState<ChartRange>('14');
   const [quoteOffset, setQuoteOffset] = useState(0);
-  const [activeStudyTimer] = useState(() => loadActiveStudyTimer());
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
@@ -261,25 +253,15 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const dailyQuote = useMemo(() => getDailyQuote(todayStrKey, quoteOffset), [todayStrKey, quoteOffset]);
   const historyMap = useMemo(() => new Map(state.history.map((d) => [d.date, d])), [state.history]);
 
-  const studySubjects = useMemo(
-    () => readLocalStudySubjects(user?.id ?? 'offline-hunter'),
-    [user?.id],
-  );
-  const studyGoals = state.studyGoals ?? DEFAULT_STUDY_GOALS;
-  const studySessions = useMemo(() => state.studySessions ?? [], [state.studySessions]);
-  const studyAnalytics = useMemo(
-    () =>
-      computeStudyAnalytics({
-        subjects: studySubjects,
-        sessions: studySessions,
-        goals: studyGoals,
-        todayKey: todayStrKey,
-      }),
-    [studySubjects, studySessions, studyGoals, todayStrKey],
-  );
+  // Use the same cloud-merged Study source as the Study workspace and Hunter Profile.
+  // This prevents the dashboard from showing stale local-only subjects after device changes.
+  const studySubjects = study.subjects;
+  const studySessions = study.sessions;
+  const studyAnalytics = study.analytics;
   const studyDailyPct = studyAnalytics.dailyGoalPercent;
   const studyWeeklyPct = studyAnalytics.weeklyGoalPercent;
-  const activeStudySeconds = activeStudyTimer ? computeStudyElapsedSeconds(activeStudyTimer) : 0;
+  const activeStudyTimer = study.activeTimer.status === 'idle' ? null : study.activeTimer;
+  const activeStudySeconds = study.elapsedSeconds;
   const activeStudySubjectTitle = activeStudyTimer?.subjectId
     ? studySubjects.find((sub) => sub.id === activeStudyTimer.subjectId)?.title ?? 'Active Study'
     : 'Unassigned Focus';
