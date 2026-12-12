@@ -97,3 +97,36 @@ The product has a meaningful feature set and a protected server-authoritative pr
 ## Change safety
 
 The 2.7.0 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
+
+
+## Follow-up engineering pass — 12 December 2026
+
+### 2.8.0 implementation
+- Native route transitions now use the browser View Transitions API when supported, including exit/enter motion for authenticated navigation and public Landing/Auth transitions. Unsupported browsers fall back to the existing lightweight route-enter animation.
+- The transition callback is committed synchronously through React DOM `flushSync`, and the reduced-motion preference bypasses the effect.
+- Card-level backdrop blur was removed from the general surface system and constrained further on tablet/mobile to reduce compositing work on low-power devices.
+- Landing and Auth received additional page-level hierarchy, CTA, responsive, and focus-visible treatments. Existing theme tokens remain the source of color values.
+- No new runtime dependency was added.
+- Quality workflow actions were moved from Node 20-based action releases to `actions/checkout@v5` and `actions/setup-node@v5`, with Node 22 for the project toolchain.
+
+### Fresh production observations
+- Production homepage returns HTTP 200.
+- Latest production runtime error aggregation for the previous 7 days returned no runtime errors.
+- The previous 2.7.0 quality gate completed successfully: 81/81 unit/security regression tests, dependency audit, typecheck, lint, and Vite production build. The generated page chunks remain code-split; largest feature chunks were Study 35.31 kB, Settings 39.64 kB, LandingPage 51.38 kB (uncompressed).
+- The 2.8.0 code and workflow changes have been pushed; their own CI and deployment must be checked independently before calling this release verified.
+
+### Supabase security advisor — current open findings
+The latest Supabase security issue scan completed and returned:
+1. **Leaked Password Protection Disabled** — still requires enabling in Supabase Auth settings. This cannot be safely toggled through the database migration path.
+2. **23 SECURITY DEFINER functions executable by authenticated users** — these include intentionally user-facing RPCs such as `dispatch_stryven_action`, `save_user_preferences`, and `sync_my_leaderboard_entry`, as well as clan/legacy workout RPCs. The warning is not proof of an exploit by itself. Each function requires a contract and caller review before changing grants; blanket revocation would break application flows.
+3. **pg_net installed in public schema** — flagged by the advisor. The current extension reports non-relocatable in prior inspection, so do not attempt an unsafe schema move.
+
+No broad permission revocations were made in this pass. Next security task is a per-function inventory of the 23 entries (who calls it, whether it must be exposed, ownership checks, fixed search_path, and EXECUTE grants), followed by targeted migration(s) only for functions proven unused or overexposed.
+
+### Remaining release gates
+- 2.8.0 CI must pass after the View Transition and workflow changes.
+- Verify the 2.8.0 Vercel deployment SHA matches the final main SHA.
+- Browser screenshot/interaction QA across Landing, Auth, Dashboard, Quests, Training, Study, Leaderboard, Profile, and Settings at desktop/tablet/mobile. The remote desktop image capture was not available as a usable browser session in this pass; visual sign-off remains open.
+- Complete real account-level laptop↔phone sync checks for Training and Study, including conflict and offline recovery.
+- Enable leaked-password protection and complete the targeted SECURITY DEFINER review.
+- Do not award 10/10 until these gates have evidence.
