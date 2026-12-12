@@ -246,8 +246,8 @@ export function Missions() {
               return (
                 <article
                   key={task.id}
-                  className={`flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3.5 transition-colors ${
-                    complete ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
+                  className={`quest-row flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3.5 transition-colors ${
+                    complete ? 'quest-row-complete bg-emerald-500/[0.06]' : 'quest-row-pending hover:bg-white/[0.025]'
                   }`}
                 >
                   <button
@@ -255,13 +255,13 @@ export function Missions() {
                     disabled={complete}
                     aria-label={complete ? `${task.label} completed` : `Complete ${task.label}`}
                     onClick={() => toggleCoreTask(task.id)}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
+                    className={`quest-complete-control flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
                       complete
                         ? 'text-emerald-400 cursor-default'
                         : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
                     }`}
                   >
-                    {complete ? <CheckCircle2 size={21} /> : <Circle size={21} />}
+                    {complete ? <CheckCircle2 className="quest-check-pop" size={23} /> : <Circle size={21} />}
                   </button>
 
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-ink-950/60 text-accent-sec-400">
