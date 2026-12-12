@@ -329,6 +329,7 @@ function AppContent() {
             <OnboardingWizard onComplete={handleCompleteOnboarding} />
           ) : (
             <Suspense fallback={<PageLoader />}>
+              <div key={view} className="stryven-route-stage">
               {view === 'dashboard' && (
                 <section>
                   <Dashboard onNavigate={handleNavigate} />
@@ -347,6 +348,7 @@ function AppContent() {
               {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
               {view === 'profile' && <Profile />}
               {view === 'settings' && <Settings />}
+              </div>
             </Suspense>
           )}
         </main>
