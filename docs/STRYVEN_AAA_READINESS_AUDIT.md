@@ -253,3 +253,11 @@ Leaked Password Protection is a Supabase Auth dashboard control and is not expos
 
 ### Score remains 7.2/10 provisional
 This re-audit confirms important database protections, but it does not replace authenticated browser QA, cross-device user-data verification, or a successful 2.9.1 production deployment. A numeric 10/10 rating would be misleading while those release gates remain open.
+
+
+### 2.9.1 Production deployment — verified
+- The Vercel Git integration automatically started a new Production deployment from main commit `4acb8dd96ba07c7b8fd659728004adfd8344f13b`.
+- Deployment `dpl_Hb8TduUBg1SCbbjTUEaR2bj9KuGz` reached **READY** and its Production aliases include `https://stryven.vercel.app`.
+- The deployed build identifies itself as `stryven@2.9.1`; the production service worker now serves `v2.9.1-profile-cloud`.
+- Production HTTP checks returned 200 for the root page, signup route, and service worker.
+- This resolves the previous deployment-quota blocker for the 2.9.1 candidate. A later doc-only audit commit is also being picked up by Vercel's Git integration; it does not change application behavior.
