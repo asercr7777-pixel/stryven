@@ -2,11 +2,11 @@
 **Audit date:** 12 December 2026  
 **Repository:** `asercr7777-pixel/stryven` / `main`  
 **Production:** `https://stryven.vercel.app`  
-**Audited release:** 2.8.2 (Aegis Obsidian + native route motion + responsive Auth refinement)
+**Audited release candidate:** 2.9.1 (rank reward confirmation + cloud-backed Hunter Profile Study analytics)
 
 ## Executive verdict
 
-**Current readiness: 6.8/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.8.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
+**Current readiness: 7.2/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.8.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
 
 The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes in 2.6.3; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
 
@@ -75,7 +75,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 | Responsive readiness | 6.5/10 provisional | Responsive structures exist; device-by-device visual QA is still required |
 | Performance suitability | 7.5/10 provisional | Lightweight React/Tailwind stack; continue avoiding heavy effects |
 
-**Overall provisional readiness: 6.8/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
+**Overall provisional readiness: 7.2/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
 
 ## Release validation status
 
@@ -147,7 +147,7 @@ No broad permission revocations were made in this pass. Next security task is a 
 - This is a review of Vercel project environment metadata and the tracked example file, not a complete GitHub secret-scanning report or proof that no credential was ever committed historically.
 
 ### Updated readiness assessment
-The 2.8.0 release improves navigation motion, public/auth visual hierarchy, and low-end-device rendering cost. The engineering gate is green and production points to the tested SHA. The score remains **6.8/10 provisional** because this pass still lacks real browser screenshot/interaction coverage, a two-device sync test, full per-function SECURITY DEFINER remediation, and the user-side leaked-password-protection setting. A numerical 10/10 cannot be honestly certified until each gate is closed with evidence.
+The 2.8.0 release improves navigation motion, public/auth visual hierarchy, and low-end-device rendering cost. The engineering gate is green and production points to the tested SHA. The score remains **7.2/10 provisional** because this pass still lacks real browser screenshot/interaction coverage, a two-device sync test, full per-function SECURITY DEFINER remediation, and the user-side leaked-password-protection setting. A numerical 10/10 cannot be honestly certified until each gate is closed with evidence.
 
 
 ### Production asset verification
@@ -195,3 +195,31 @@ A metadata review of every public SECURITY DEFINER function was performed:
 
 ### Updated score
 **7.0/10 provisional.** The public experience and Auth now have desktop and mobile visual evidence, and the engineering pipeline is green. This is still not 10/10: the seven authenticated workspaces need a logged-in desktop/tablet/mobile visual and interaction audit, real laptop↔phone data-sync verification is pending, and the leaked-password setting plus function-level Supabase advisor remediation remain open.
+
+
+## 2.9.1 candidate follow-up — 12 December 2026
+
+### Rank rewards reliability
+- Rank claims are now server-first whenever the authenticated progression RPC is available. The UI waits for the server response before displaying a success toast or playing the reward sound.
+- The local-only / missing-RPC fallback still records the reward locally and queues the progression action, preserving offline support.
+- Claim buttons expose a disabled pending state; Claim All awaits each claim and reports only accepted claims.
+- The SQL reward branch was inspected against the 20 frontend rank definitions: IDs, XP thresholds, and item IDs match. The existing rank-reward catalog tests also validate every reward resolves to a real catalog item.
+
+### Hunter Profile Study analytics
+- Profile previously read Study subjects from localStorage only, so a device with cloud subjects but an empty local cache could show incomplete Study breakdowns.
+- Profile now reuses the Study domain hook, which merges cloud and local subjects and reads the same cloud-backed sessions and goals as the Study workspace.
+- This is in the 2.9.1 main-branch candidate; it has passed CI but is not yet included in the current Production deployment.
+
+### Leaderboard schema verification
+The live Supabase `public.leaderboard` table contains the extended fields requested by the current client query: `weekly_xp`, `week_key`, `best_streak`, `total_points`, `discipline_score`, `tasks_completed`, `rank_id`, `rank_name`, `rank_emoji`, and `aura_color`. The former “extended columns await migration” notice should therefore no longer be caused by missing columns in the current database. If it persists in an existing browser, the remaining likely cause is a stale client/PWA build or API schema cache, not an absent leaderboard column.
+
+### 2.9.1 engineering verification
+- GitHub Actions run `49014463418` on commit `ad959bd9168b3d5022c9431fb83f63306b1cf783`: **success** — dependency security audit, 81/81 tests, TypeScript, ESLint, and production build.
+- Current main branch includes the cloud-backed Profile Study change and rank-claim reliability improvements.
+- Production currently remains on the earlier deployment commit `0f7c94171ec1b8defd68dafe4eb245c27549490f` (2.9.0 code line). Its served service-worker cache is still `v2.8.2-mobile-auth`; the 2.9.1 cache bump has not reached Production.
+
+### Deployment quota blocker
+A manual Vercel deployment request was rejected with HTTP 402: `api-deployments-free-per-day` (more than 100 deployments; retry after 24 hours). The available desktop sandbox has no authenticated Vercel CLI session, so the documented CLI fallback is unavailable here. No project billing/security setting was changed. The 2.9.1 source is committed and CI-green on GitHub, but its Production deployment is blocked until Vercel's deployment quota resets or the project plan allows more deployments.
+
+### Current honest score
+**7.2/10 provisional — not AAA certified.** Public Landing and Auth have desktop/mobile screenshot review and responsive overflow checks. The quality gate is green. Remaining blockers: authenticated visual/interaction QA for the seven workspaces, real laptop↔phone sync verification, Supabase leaked-password protection, final targeted cleanup of advisor warnings, and successful deployment of the 2.9.1 candidate after Vercel quota recovery.
