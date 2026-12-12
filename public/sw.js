@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.9.1-profile-cloud';
+const CACHE_VERSION = 'v2.9.2-dashboard-study-a11y';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
