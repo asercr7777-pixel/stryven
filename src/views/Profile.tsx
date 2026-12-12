@@ -64,6 +64,8 @@ export function Profile() {
   const [editingIdentity, setEditingIdentity] = useState(false);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
   const [roadmapFilter, setRoadmapFilter] = useState<RoadmapFilter>('all');
+  const [claimingRankIds, setClaimingRankIds] = useState<string[]>([]);
+  const [claimingAll, setClaimingAll] = useState(false);
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
@@ -178,14 +180,37 @@ export function Profile() {
     toast({ title: 'Codename updated', message: `Active Hunter codename: ${clean}`, type: 'success' });
   };
 
-  const handleClaimAll = () => {
-    const claimed = claimAllRankRewards();
-    if (claimed.length === 0) return;
-    toast({
-      title: `Claimed ${claimed.length} Rank ${claimed.length === 1 ? 'Reward' : 'Rewards'}`,
-      message: 'All unlocked auras, weapons, shields, and titles added to your Profile Loadout.',
-      type: 'reward',
-    });
+  const handleClaimAll = async () => {
+    if (claimingAll || claimingRankIds.length > 0) return;
+    setClaimingAll(true);
+    try {
+      const claimed = await claimAllRankRewards();
+      if (claimed.length === 0) return;
+      toast({
+        title: `Claimed ${claimed.length} Rank ${claimed.length === 1 ? 'Reward' : 'Rewards'}`,
+        message: 'Server-verified rewards are now available in your Profile Loadout.',
+        type: 'reward',
+      });
+    } finally {
+      setClaimingAll(false);
+    }
+  };
+
+  const handleClaimRank = async (rankId: string, rankName: string) => {
+    if (claimingAll || claimingRankIds.includes(rankId)) return;
+    setClaimingRankIds((current) => [...current, rankId]);
+    try {
+      const claimed = await claimRankReward(rankId);
+      if (claimed) {
+        toast({
+          title: `${rankName} rewards claimed`,
+          message: 'The server verified the unlock and added it to your Profile Loadout.',
+          type: 'reward',
+        });
+      }
+    } finally {
+      setClaimingRankIds((current) => current.filter((id) => id !== rankId));
+    }
   };
 
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -433,9 +458,15 @@ export function Profile() {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {claimableRows.length > 0 && (
-              <button type="button" onClick={handleClaimAll} className="btn-primary text-xs">
+              <button
+                type="button"
+                onClick={handleClaimAll}
+                disabled={claimingAll || claimingRankIds.length > 0}
+                aria-busy={claimingAll}
+                className="btn-primary text-xs"
+              >
                 <Sparkles size={15} />
-                <span>Claim All Available ({claimableRows.length})</span>
+                <span>{claimingAll ? 'Claiming rewards…' : `Claim All Available (${claimableRows.length})`}</span>
               </button>
             )}
             <SegmentedTabs
@@ -500,19 +531,13 @@ export function Profile() {
                   {row.status === 'claimable' ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (claimRankReward(row.rank.id)) {
-                          toast({
-                            title: `${row.rank.name} rewards claimed`,
-                            message: 'Added to your Profile Loadout below.',
-                            type: 'reward',
-                          });
-                        }
-                      }}
+                      onClick={() => void handleClaimRank(row.rank.id, row.rank.name)}
+                      disabled={claimingAll || claimingRankIds.includes(row.rank.id)}
+                      aria-busy={claimingRankIds.includes(row.rank.id)}
                       className="btn-primary px-3.5 text-xs"
                     >
                       <Sparkles size={14} />
-                      <span>Claim</span>
+                      <span>{claimingRankIds.includes(row.rank.id) ? 'Claiming…' : 'Claim'}</span>
                     </button>
                   ) : row.status === 'claimed' ? (
                     <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-400">
