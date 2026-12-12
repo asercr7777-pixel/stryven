@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Dumbbell, Pencil, Plus, X } from 'lucide-rea
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { ALL_CHAPTERS } from '../data/story';
 import { playSound } from '../lib/sound';
 import {
   clampSetsCount,
@@ -41,7 +40,6 @@ const KEY = 'stryven-six-day-workout-v1';
 const PLAN_OWNER_KEY = 'stryven-six-day-workout-owner-v1';
 const DATE_KEY = 'stryven-six-day-workout-date-v1';
 const ACTIVE_SESSION_KEY = 'stryven-active-workout-session-v1';
-const STORY_WORKOUT_KEY = 'stryven-story-workout-events-v1';
 export const WORKOUT_HISTORY_KEY = 'stryven-workout-history-v1';
 const ALLOWED_EXERCISE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const seedNames = ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6'];
@@ -99,22 +97,12 @@ function dayKey(timestamp: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function loadStoryWorkoutEvents(): Record<string, number> {
-  try {
-    const raw = localStorage.getItem(STORY_WORKOUT_KEY);
-    const value = raw ? JSON.parse(raw) : {};
-    return value && typeof value === 'object' ? value : {};
-  } catch {
-    return {};
-  }
-}
-
 function formatDuration(seconds: number) {
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
 export function SixDayWorkout() {
-  const { state, saveWorkoutSession, completeStoryMission } = useStore();
+  const { saveWorkoutSession } = useStore();
   const { user } = useAuth();
   const userId = user?.id;
   const cloudRestoreStartedFor = useRef<string | null>(null);
@@ -163,7 +151,6 @@ export function SixDayWorkout() {
       localStorage.removeItem(KEY);
       localStorage.removeItem(WORKOUT_HISTORY_KEY);
       localStorage.removeItem(ACTIVE_SESSION_KEY);
-      localStorage.removeItem(STORY_WORKOUT_KEY);
       localStorage.removeItem(DATE_KEY);
       setDays(initial());
       setHistory([]);
@@ -358,36 +345,6 @@ export function SixDayWorkout() {
   const persist = (next: Day[]) => {
     setDays(next);
     localStorage.setItem(KEY, JSON.stringify(next));
-  };
-
-  const syncStoryAfterWorkout = (durationSeconds: number) => {
-    const today = todayKey();
-    const events = loadStoryWorkoutEvents();
-    const eventKey = `${today}:${current.id}`;
-    if (!events[eventKey]) events[eventKey] = Date.now();
-    localStorage.setItem(STORY_WORKOUT_KEY, JSON.stringify(events));
-    const chapter = ALL_CHAPTERS.find((item) => item.number === Math.min(state.storyChapter + 1, 30));
-    if (!chapter) return;
-    const workoutCountToday =
-      state.workoutSessions.filter((session) => dayKey(session.completedAt) === today).length + 1;
-    chapter.missions
-      .filter(
-        (mission) =>
-          mission.type === 'workout' && !state.storyCompletedMissions[mission.id] && workoutCountToday >= mission.target,
-      )
-      .forEach((mission) => completeStoryMission(mission.id, { xp: mission.xpReward, coins: 0 }));
-    window.dispatchEvent(
-      new CustomEvent('stryven-story-event', {
-        detail: {
-          type: 'workout_completed',
-          dayId: current.id,
-          dayName: current.name,
-          durationSeconds,
-          date: today,
-          workoutCountToday,
-        },
-      }),
-    );
   };
 
   const updateCurrent = (fn: (d: Day) => Day) => persist(days.map((d, i) => (i === safeActive ? fn(d) : d)));
@@ -660,7 +617,6 @@ export function SixDayWorkout() {
         totalExercises: entry.totalExercises,
         exerciseResults: entry.exerciseResults,
       });
-      syncStoryAfterWorkout(durationSeconds);
       playSound('workoutComplete');
       toast({
         title: 'Training session saved',
