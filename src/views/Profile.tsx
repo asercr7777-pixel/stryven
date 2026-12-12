@@ -65,7 +65,6 @@ export function Profile() {
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
-  const todayKey = getLocalDateKey();
   const safeBannerColor = sanitizeCssHexColor(state.bannerColor, '#1e1b4b');
   const safeNameColor = state.nameColor ? sanitizeCssHexColor(state.nameColor, '') || undefined : undefined;
   const completedQuests = countTotalCompletedQuests(state);
@@ -74,7 +73,7 @@ export function Profile() {
 
   // Reuse the Study domain hook so the dossier reads the same cloud-merged
   // subjects, goals, sessions, and analytics as the Study workspace.
-  const { analytics: studyAnalytics, sessions: studySessions } = useStudy();
+  const { analytics: studyAnalytics } = useStudy();
 
   const equippedTitle = TITLES.find((item) => item.id === state.equipped.title);
   const equippedAura = AURAS.find((item) => item.id === state.equipped.aura);
