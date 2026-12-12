@@ -148,3 +148,20 @@ No broad permission revocations were made in this pass. Next security task is a 
 
 ### Updated readiness assessment
 The 2.8.0 release improves navigation motion, public/auth visual hierarchy, and low-end-device rendering cost. The engineering gate is green and production points to the tested SHA. The score remains **6.6/10 provisional** because this pass still lacks real browser screenshot/interaction coverage, a two-device sync test, full per-function SECURITY DEFINER remediation, and the user-side leaked-password-protection setting. A numerical 10/10 cannot be honestly certified until each gate is closed with evidence.
+
+
+### Production asset verification
+- Production `index.html` serves the new 2.8.0 asset hashes.
+- The published CSS bundle contains the native View Transition rules and the landing-page refinement selectors.
+- The published JavaScript bundle contains the `startViewTransition` and `flushSync` route handler implementation.
+- The published service worker reports cache version `v2.8.0-route-motion`.
+
+### SECURITY DEFINER review — permission and identity boundary
+A metadata review of every public SECURITY DEFINER function was performed:
+- 23 functions are executable by `authenticated`; **0 are executable by `anon`**.
+- The `authenticated` and `anon` roles both lack CREATE privilege on the `public` schema, which reduces the risk of search-path object shadowing for functions pinned to `public`.
+- Core progression RPCs (`dispatch_stryven_action`, `save_user_preferences`, `sync_my_leaderboard_entry`) use an empty search_path and explicitly bind operations to `auth.uid()`.
+- Clan-management functions that do not directly call `auth.uid()` delegate to `can_manage_clan` / `is_clan_leader_exact` guards. The reviewed `set_clan_member_role` function checks the exact clan leader before changing a role.
+- Legacy `syrox_*` workout RPCs remain authenticated-only and contain user ownership checks; they were not revoked because no complete dependency proof has yet been established and the existing backend contract is to be preserved.
+- These checks reduce concern about the warnings but do **not** clear the Supabase advisor findings. A migration should only revoke functions after a full frontend/backend call-site and contract audit.
+
