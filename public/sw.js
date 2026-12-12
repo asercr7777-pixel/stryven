@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.8.2-mobile-auth';
+const CACHE_VERSION = 'v2.9.0-rank-claims';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
