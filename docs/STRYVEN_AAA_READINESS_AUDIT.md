@@ -1,0 +1,99 @@
+# STRYVEN — AAA Readiness Audit
+**Audit date:** 12 December 2026  
+**Repository:** `asercr7777-pixel/stryven` / `main`  
+**Production:** `https://stryven.vercel.app`  
+**Audited release:** 2.6.3 (cross-device sync repair in progress)
+
+## Executive verdict
+
+**Current readiness: 6.4/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection.
+
+The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes in 2.6.3; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
+
+## Confirmed production defects
+
+### 1. Quests — misleading completion error
+**Severity:** High UX / progression reliability  
+**Root cause:** The server deliberately limits non-canonical (custom-created) Main Quest completions to **13 per day or 600 base XP per day**. The frontend previously showed a generic “Action not saved” response, even when the server was enforcing this anti-abuse budget. It also showed the optimistic success toast before the server confirmed the action.
+
+**Evidence:** Supabase production logs recorded six HTTP 403 calls to `dispatch_stryven_action` on 12 Dec 2026. The corresponding Postgres error was `Daily non-canonical main quest XP budget reached` (SQLSTATE 42501). The account's daily progression events showed 13 non-canonical Main Quest events totalling 270 base XP, confirming the count limit—not a database outage—was reached.
+
+**Fix in 2.6.3:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
+
+**Not changed:** Server anti-cheat limits, canonical quest rewards, XP math, or progression RPC contracts.
+
+### 2. Training — stale local plan prevented cloud restore
+**Severity:** Critical for cross-device continuity  
+**Root cause:** `SixDayWorkout.tsx` skipped cloud restoration whenever a local plan already existed or the local owner marker matched the signed-in user. A phone with an older local cache could therefore keep showing an outdated plan instead of reading the newer cloud plan.
+
+**Evidence:** Production logs show successful `workout_plans` upserts (HTTP 200) from desktop and Android browsers. The client restore code contained early returns before the cloud read, matching the reported symptom.
+
+**Fix in 2.6.3:** The client now loads the cloud plan on authenticated startup, compares cloud `updated_at` with a local edit timestamp, chooses the newest safe copy, preserves newer unsynced local edits, and refuses to overwrite cloud data when the restore request fails. Cloud save failures now produce a visible message. A pure freshness-selection helper and unit tests were added.
+
+**Verification still required:** Open the same account on laptop and phone, edit a day on one device, refresh the other, and confirm the same exercise list appears. This real two-device check has not yet been performed by the user.
+
+## Database and security review
+
+- `user_state` has RLS enabled with authenticated own-row SELECT policy; direct client writes are not granted by the current security posture.
+- `workout_plans`, `workout_days`, and `workout_exercises` have RLS enabled with owner-scoped read/insert/update/delete policies.
+- Progression is handled through `dispatch_stryven_action`; the app does not need a new database migration for the two fixes in this release.
+- No broad permission grants, RLS bypasses, or changes to server-authoritative XP/rank rules were made.
+- This audit did not perform a complete SECURITY DEFINER function-by-function review or a full secret-rotation audit. Those remain separate release gates.
+
+## Module-by-module source review
+
+| Area | Current assessment | Main AAA work still needed |
+|---|---|---|
+| Landing / product explanation | Feature-rich, long-form public page with rank explorer and live preview components | Rebuild narrative hierarchy, stronger product demonstration, clearer CTA sequence, responsive visual QA |
+| Authentication | Split-screen layout and accessible auth controls are present | Distinct signup/login states, clearer validation/loading/error states, polished mobile composition |
+| App shell / navigation | Desktop sidebar, mobile navigation, top bar, route stage exist | Rework hierarchy, active-route motion, mobile ergonomics, keyboard/focus audit |
+| Dashboard | Large command overview with mission, weekly, study and training panels | Reduce density, prioritize one clear daily action, strengthen information hierarchy |
+| Quests | Main quest board, filtering, add/edit/delete and reorder flows exist | Surface daily custom quest limits before users hit them; verify all success/error states |
+| Training | Six-day plans, exercise editing, timer, session history and cloud plan persistence exist | Verify sync on real devices, conflict behavior, exercise editing flows and mobile density |
+| Study | Timer, subjects, goals, session history and analytics are composed from real components | Verify end-to-end session persistence and cross-device behavior; improve focus-mode visual hierarchy |
+| Leaderboard | Remote data loading, rank display and empty/loading states exist | Verify every leaderboard period against production data and eliminate stale migration warnings |
+| Hunter Profile | Rank roadmap, study metrics, loadout, records and badges are present | Verify rank reward claimability and data consistency against progression state |
+| Settings | Seven-category navigation and responsive layout exist | Test all seven categories, eliminate overlap, verify save feedback and reduced-motion/accessibility behavior |
+
+## Design-system findings
+
+- The source currently relies heavily on utility-class compositions and a global stylesheet with broad selectors and `!important` overrides.
+- Many surfaces still share similar card treatments; module identity and page-level hierarchy need more than another color/spacing pass.
+- The current shell is functional, but AAA requires a deliberate design system: consistent spacing/type scales, clearer page-specific layouts, purposeful motion, empty/loading/error states, and mobile-first interaction patterns.
+- Keep animation lightweight: STRYVEN must remain responsive on low-power devices. Avoid heavy 3D/WebGL and large animation dependencies.
+- Honor all eight existing themes and reduced-motion preferences.
+
+## Provisional scorecard
+
+| Dimension | Score | Notes |
+|---|---:|---|
+| Core feature coverage | 7.5/10 | Broad module coverage and real data-backed workflows |
+| Data reliability | 5.5/10 before 2.6.3 fixes | Two confirmed defects; cross-device regression still pending |
+| Backend security posture | 8/10 | RLS and server-authoritative progression observed; full function audit remains |
+| UX feedback / error handling | 5.5/10 before 2.6.3 fixes | Quest cap was hidden behind generic error; targeted correction added |
+| Design-system consistency | 6/10 | Coherent visual language but over-reliance on shared panels/global overrides |
+| Responsive readiness | 6.5/10 provisional | Responsive structures exist; device-by-device visual QA is still required |
+| Performance suitability | 7.5/10 provisional | Lightweight React/Tailwind stack; continue avoiding heavy effects |
+
+**Overall provisional readiness: 6.4/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
+
+## Release validation status
+
+- Production deployment for commit `3c878235c708bf7665b116f47ce905f421061950`: Vercel state **READY**.
+- GitHub Actions quality workflow for the latest commit: running at the time this report was written.
+- Previous release `e2695f0`: quality workflow passed unit/security tests, typecheck, lint and production build. That result does not substitute for the current patch's workflow.
+- No production browser screenshot audit was available during this pass.
+
+## AAA completion gates
+
+1. Confirm current release CI passes tests, typecheck, lint and production build.
+2. Verify laptop → phone and phone → laptop workout-plan sync, including refresh and stale local cache.
+3. Verify Quest completion success, duplicate completion, daily cap messaging, and server rollback behavior.
+4. Rebuild the complete visual experience: landing, authentication, app shell, dashboard, quests, training, study, leaderboard, hunter profile and settings.
+5. Test desktop, tablet and mobile layouts, keyboard navigation, reduced motion, loading/empty/error states and all primary actions.
+6. Complete a focused security/secrets audit and remove only files proven unused, without deleting recovery backups or live contracts.
+7. Publish a final evidence-based release report with screenshots, test results, deployment SHA and unresolved issues.
+
+## Change safety
+
+The 2.6.3 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
