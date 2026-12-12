@@ -34,7 +34,6 @@ import {
 import { buildRankRewardRoadmap } from '../lib/rankRewards';
 import { formatStudyDuration } from '../lib/study';
 import { formatDuration } from '../lib/format';
-import { getLocalDateKey } from '../lib/streak';
 import { XpBar } from '../components/ui/XpBar';
 import { UserAvatar } from '../components/ui/UserAvatar';
 import { RankBadge } from '../components/ui/RankBadge';
