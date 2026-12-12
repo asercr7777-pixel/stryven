@@ -1,93 +1,81 @@
 # STRYVEN
 
-**STRYVEN** (`v2.1.1`) is a dark RPG-inspired personal operating system Progressive Web App (PWA). It turns user-confirmed daily quests, structured six-day physical training, challenge milestones, and daily consistency streaks into measurable XP, rank progression across 20 Hunter ranks, and optional global leaderboard standings.
+**STRYVEN 2.4.1** is a dark, RPG-inspired personal operating system PWA for building consistent routines through daily quests, six-day training, focused Study sessions, measurable progression, and Hunter identity.
 
----
+## Active product surfaces
 
-## Core Architecture
+### Public
+- **Landing page** — product explanation, module previews, progression overview, and FAQ.
+- **Authentication** — email/password sign-in, account creation, and password recovery.
+- **Password reset** — secure password update from a recovery link.
 
-### Public Experience
-- **Landing Page** (`/`) — Public product introduction covering the STRYVEN loop, 8 interactive module previews, 20-rank progression ladder, streak system rules, security/privacy stance, and FAQ before registration.
-- **Authentication & Recovery** (`?view=auth`, `?view=reset-password`) — Email/password login and signup, optional Google OAuth, password recovery flow, and offline local-mode fallback when `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are not configured.
+### Signed-in workspace
+1. **Dashboard** — progression overview, daily quests, activity, training, and Study summaries.
+2. **Quests** — core daily quests and user-created quests, with completion and XP limits.
+3. **Training** — six-day workout split, exercise/set logging, session timers, and workout history.
+4. **Study** — focus timer, subjects, daily/weekly goals, analytics, and session history.
+5. **Leaderboard** — all-time, weekly, and streak standings with visibility controls.
+6. **Hunter Profile** — 20-rank progression, rank rewards, equipment, identity, and Study metrics.
+7. **Settings** — Appearance, Personalization, Preferences, Notifications, Privacy, Accessibility, and Data & Account.
 
-### Authenticated Workspace (8 Modules)
-1. **Dashboard** (`?view=dashboard`) — Hunter identity & Rank Badge hero, XpBar & Daily XP Cap meter, Quick Actions, 4 KPI metrics, Rotating Daily Hunter Principle quote, Today's Mission Board, Training Chamber summary, 7/14/30-day Recharts progress curve, Attribute Summary, Active Challenges, Latest Logs, and Daily Summary footer.
-2. **Quests** (`?view=quests` / alias `missions`) — Core Main Quests (up to 20) and personal Extra Quests (up to 15) with `0`–`200` XP cap integrity, status filtering (`All` / `Pending` / `Completed`), and quest edit modal.
-3. **Training** (`?view=workout` / alias `training`) — Customizable Six-Day split (`Day 1`–`Day 6`, `Stretching` / `Main Training` / `Plyometric` sections), set/rep logging, rest countdown timer, live workout clock (`30s` minimum for `150 XP` daily training reward), and persistent session history.
-4. **Evolution** (`?view=evolution` / aliases `analytics`, `progress`) — 4-tab progression hub: Analytics (4 Recharts activity charts + Daily Log Inspector & Notes), Attributes (5 tracked metrics + 3 unmeasured metrics marked `Not tracked`), Skill Tree (6 branches, 18 deterministic nodes), and Timeline (28-day consistency calendar, rank ladder, chronological history).
-5. **Challenges** (`?view=challenges`) — Claimable Daily Challenges, Weekly Challenges, multi-stage Boss Challenges, and Milestone Honors backed by verified activity.
-6. **Leaderboard** (`?view=leaderboard` / aliases `ranks`, `rankings`) — Global Hunter Standings (`All-Time`, `Weekly`, `Streaks`) with manual `Sync My Rank`, `Hide Me` / `Show Me` opt-out privacy controls, and row-level ownership enforcement.
-7. **Hunter Profile** (`?view=profile`) — Hunter identity banner & custom portrait upload, key progression metrics, claimable Rank Rewards, earned Titles/Frames/Auras loadout, attribute summary, recent daily records, and earned badges.
-8. **Settings** (`?view=settings`) — 8 Obsidian Console theme presets, custom backdrop/image/video engine tuning, Hunter codename & personalization, cloud sync & password recovery, privacy toggle, SFX & routine reminders, accessibility toggles (Reduced Motion, High Contrast, Compact Density), PWA installation/cache controls, and progression reset.
+Evolution, Challenges, Extra Quests, Google sign-in, and the old Story Mode experience are not active product modules. Historical database structures and compatibility code may remain until separately audited; their presence does not mean those features are available in the UI.
 
----
+## Stack
 
-## Tech Stack
+- React 18, TypeScript, Vite 7, Tailwind CSS 4
+- Supabase Auth, PostgreSQL, Row Level Security, RPC-based progression and cloud persistence
+- PWA manifest and service worker
+- Lucide React
 
-- **Frontend**: React 18, TypeScript 5.6, Vite 7, Tailwind CSS 4 + modular theme CSS (`src/theme.css`, `src/index.css`)
-- **Charts & Icons**: Recharts 3, Lucide React
-- **Backend / Persistence**: Supabase Auth, PostgreSQL (RLS-enforced), Supabase Storage (`backgrounds` private bucket with signed URLs)
-- **PWA**: Web App Manifest (`public/manifest.json`), Service Worker (`public/sw.js` `v2.1.1`), cross-platform install guidance (`usePWA`)
+## Local development
 
----
-
-## Local Development
-
-Requirements: **Node.js 20+** and **npm**.
+Requires Node.js 20+ and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-### Verification & Build Scripts
+## Quality checks
 
 ```bash
-# Pure-logic & anti-cheat verification tests (progression, streaks, leaderboard, quotes, anticheat, entitlements)
-npx --yes tsx --test src/lib/progression.test.ts src/lib/streak.test.ts src/lib/leaderboard.test.ts src/lib/quotes.test.ts src/lib/anticheat.test.ts src/lib/entitlements.test.ts
-
-# Static checks and production bundle
+npm test
 npm run typecheck
 npm run lint
 npm run build
-npm run preview
 ```
 
----
+The test suite includes progression, anti-cheat, streak, leaderboard, Study, training navigation, and release-entitlement checks.
 
-## Environment & Supabase Setup
+## Environment
 
-Copy `.env.example` to `.env` and populate your Supabase project's **public** credentials:
+Create a local `.env` file with the public Supabase client configuration:
 
 ```dotenv
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
 ```
 
-Security & deployment notes:
-- **Never** expose `SUPABASE_SERVICE_ROLE_KEY` or server secrets in `VITE_*` variables or client bundles.
-- In Supabase Dashboard → **Authentication → Password Security**, enable **Leaked Password Protection**.
-- **Migration History Warning**: The connected production Supabase instance contains historical applied migrations whose original SQL files predate this snapshot (`supabase/migrations/`). **Do not** run a blanket `supabase db push` or use this repo to bootstrap a brand-new database without reconciling schema history. Review and apply the newer pending additive migrations (`20261114000000_leaderboard_weekly_and_streak_integrity.sql`, `20261114010000_leaderboard_and_state_integrity_hardening.sql`, `20261114020000_server_authoritative_user_state_anticheat.sql`, `20261119000000_handle_new_user_username_conflict_and_guards.sql`, `20261119010000_security_blocker_remediation.sql`, and `20261203000000_fix_streak_shield_rollover.sql`) deliberately via the Supabase SQL Editor or targeted migration workflow, and inspect [`docs/MIGRATION_PROPOSALS.md`](./docs/MIGRATION_PROPOSALS.md) before provisioning training-split tables.
+Never expose a Supabase service-role key or other server secret in a `VITE_*` variable or client bundle.
 
-For complete deployment, licensing, asset provenance, security disclosures, and audit/redesign readiness documentation, see:
-- [`docs/COMMERCIAL_READINESS.md`](./docs/COMMERCIAL_READINESS.md)
-- [`docs/MIGRATION_PROPOSALS.md`](./docs/MIGRATION_PROPOSALS.md)
-- [`docs/STRYVEN_COMPLETE_AUDIT.md`](./docs/STRYVEN_COMPLETE_AUDIT.md)
-- [`docs/STRYVEN_REDESIGN_READINESS.md`](./docs/STRYVEN_REDESIGN_READINESS.md)
-- [`docs/STRYVEN_HANDOFF.md`](./docs/STRYVEN_HANDOFF.md)
+## Database safety
 
----
+- Apply and verify migrations deliberately against the intended Supabase project.
+- Preserve existing user data, Auth flows, RLS policies, and server-authoritative progression RPC contracts.
+- Do not run a blanket database reset or blindly replay historical migrations against production.
+- Enable Supabase leaked-password protection in the Auth dashboard.
+- Review current security and performance advisors before changing function grants, extensions, or indexes.
 
-## Deployment (Vercel / Static Host)
+## Deployment
 
-- **Build Command**: `npm run build`
-- **Output Directory**: `dist`
-- **SPA Routing**: Handled via `public/_redirects` and query-parameter navigation (`?view=...`).
+- Hosting: Vercel
+- Build command: `npm run build`
+- Output directory: `dist`
+- Client navigation uses query parameters such as `?view=dashboard`.
 
----
+## Project conventions
 
-## Project Conventions
-
-- Keep production changes on `main` unless explicitly directed otherwise.
-- Preserve existing user data, Supabase Auth flows, and PostgreSQL RLS policies.
-- Progression metrics (`XP`, `streak`, `leaderboard`, `milestones`) are calculated deterministically from recorded user actions without fabricated telemetry or placeholder metrics.
+- Production work targets `main`.
+- Do not introduce placeholder metrics or fabricated activity.
+- Progression, XP, rank, streak, and leaderboard values must remain server-authoritative in cloud mode.
+- Treat local-only fallback behavior as a distinct mode and never silently present it as cloud-synced.
