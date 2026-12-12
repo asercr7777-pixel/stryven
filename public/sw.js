@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.4.0-obsidian';
+const CACHE_VERSION = 'v2.4.1-obsidian';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
