@@ -149,7 +149,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   return (
     <div className="stryven-auth relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
       {/* Left Column: Full-Viewport Atmospheric Obsidian Monolith */}
-      <aside className="lg:col-span-6 relative min-h-[250px] lg:min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-r border-white/[0.1] overflow-hidden">
+      <aside className="stryven-auth-visual lg:col-span-6 relative min-h-[250px] lg:min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-r border-white/[0.1] overflow-hidden">
         <img
           src={heroHunterImg}
           alt=""
