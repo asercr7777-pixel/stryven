@@ -42,7 +42,7 @@ export function ResetPassword() {
   };
 
   return (
-    <div className="relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
+    <div className="stryven-reset relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
       <aside className="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-12 bg-ink-950 border-r border-white/[0.1] overflow-hidden">
         <img
           src={heroHunterImg}
