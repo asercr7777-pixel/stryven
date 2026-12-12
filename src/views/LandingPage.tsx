@@ -55,7 +55,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
   };
 
   return (
-    <div id="top" className="relative z-10 min-h-[100dvh] bg-canvas text-ink-100">
+    <div id="top" className="stryven-landing relative z-10 min-h-[100dvh] bg-canvas text-ink-100">
       {/* Sticky Obsidian Command Bar */}
       <header className="sticky top-0 z-40 h-16 border-b border-white/[0.09] bg-canvas/94 backdrop-blur-xl">
         <div className="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-8 px-4 sm:px-6 lg:px-10">
