@@ -327,8 +327,8 @@ main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.65rem; }
 .eyebrow-label { font-size: 10px; letter-spacing: .19em; }
 
 /* More generous geometry for legacy square utility classes */
-.rounded-\\[4px\\] { border-radius: var(--ui-radius-sm) !important; }
-.rounded-\\[3px\\] { border-radius: var(--ui-radius-xs) !important; }
+.rounded-\[4px\] { border-radius: var(--ui-radius-sm) !important; }
+.rounded-\[3px\] { border-radius: var(--ui-radius-xs) !important; }
 
 /* Distinct page title composition */
 .stryven-page-header {
@@ -368,7 +368,7 @@ body:has(#auth-email) .sv-panel { border-radius: 26px !important; }
   border-right: 1px solid rgb(var(--line-hairline) / .14) !important;
   box-shadow: 24px 0 70px -52px rgba(0,0,0,.95);
 }
-.stryven-sidebar.w-\\[74px\\] { width: 74px !important; }
+.stryven-sidebar.w-\[74px\] { width: 74px !important; }
 .stryven-brand-mark { width: 38px !important; height: 38px !important; border-radius: 12px !important; box-shadow: 0 0 26px rgb(var(--accent-500) / .18); }
 .stryven-nav-link { min-height: 48px !important; border-radius: 13px !important; padding-inline: 14px !important; }
 .stryven-nav-link[aria-current="page"] { background: linear-gradient(100deg, rgb(var(--accent-500) / .22), rgb(var(--accent-500) / .055)) !important; box-shadow: inset 0 0 0 1px rgb(var(--accent-400) / .22), 0 8px 24px -20px rgb(var(--accent-500) / .8); }
@@ -440,3 +440,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .stryven-training, .stryven-quests, .stryven-study, .stryven-leaderboard, .stryven-profile, .stryven-settings { gap: 20px !important; }
   .stryven-profile > section:first-of-type > div:first-child { min-height: 112px !important; }
 }
+
+#top main { max-width: none !important; padding: 0 !important; }
