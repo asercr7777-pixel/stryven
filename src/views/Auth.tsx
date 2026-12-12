@@ -217,7 +217,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
       </aside>
 
       {/* Right Column: Clean Email/Password Authentication Console */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-16">
+      <div className="stryven-auth-form lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-16">
         <div className="w-full max-w-md space-y-6">
           <div className="space-y-1.5">
             <span className="eyebrow-label text-accent-400">
