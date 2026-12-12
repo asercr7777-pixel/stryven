@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.7.0-aegis-foundation';
+const CACHE_VERSION = 'v2.8.0-route-motion';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
