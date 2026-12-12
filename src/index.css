@@ -424,3 +424,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .stryven-auth-form > div { max-width: 470px; padding: clamp(24px, 3vw, 42px); border: 1px solid rgb(var(--line-hairline) / .14); border-radius: 26px; background: linear-gradient(150deg, rgb(var(--bg-elevated-1) / .9), rgb(var(--bg-canvas) / .84)); box-shadow: 0 30px 90px -50px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.05); }
 @media (max-width: 1023px) { .stryven-auth-visual { min-height: 340px; } .stryven-auth-form > div { border: 0; background: transparent; box-shadow: none; padding: 8px 0; } }
 @media (max-width: 640px) { .stryven-command-hero { min-height: unset; } }
+
+/* Distinct module identities over one coherent system */
+.stryven-quests > section:first-of-type,
+.stryven-leaderboard > section:first-of-type { border-radius: 22px !important; }
+.stryven-training > section:first-of-type { border-radius: 24px !important; }
+.stryven-study .sv-monolith { border-radius: 26px !important; }
+.stryven-profile > section:first-of-type { border-radius: 28px !important; overflow: hidden; }
+.stryven-profile > section:first-of-type > div:first-child { min-height: 150px !important; }
+.stryven-settings { max-width: 1320px; }
+.stryven-settings > section, .stryven-settings > div { min-width: 0; }
+.stryven-leaderboard [role="tablist"] { border-radius: 15px; }
+.stryven-training button[aria-pressed="true"], .stryven-training button[aria-selected="true"] { box-shadow: 0 0 0 1px rgb(var(--accent-400) / .28), 0 8px 24px -16px rgb(var(--accent-500) / .65); }
+@media (max-width: 640px) {
+  .stryven-training, .stryven-quests, .stryven-study, .stryven-leaderboard, .stryven-profile, .stryven-settings { gap: 20px !important; }
+  .stryven-profile > section:first-of-type > div:first-child { min-height: 112px !important; }
+}
