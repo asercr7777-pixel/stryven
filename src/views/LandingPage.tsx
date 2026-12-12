@@ -158,7 +158,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
       </Drawer>
 
       {/* CHAPTER 1: FULL-BLEED OBSIDIAN HERO STAGE */}
-      <section aria-labelledby="hero-heading" className="relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
+      <section aria-labelledby="hero-heading" className="stryven-landing-hero relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
         <div className="pointer-events-none absolute inset-0 lg:left-[38%]">
           {!heroImgFailed ? (
             <img
