@@ -256,6 +256,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   // Use the same cloud-merged Study source as the Study workspace and Hunter Profile.
   // This prevents the dashboard from showing stale local-only subjects after device changes.
   const studySubjects = study.subjects;
+  const studyGoals = study.goals;
   const studySessions = study.sessions;
   const studyAnalytics = study.analytics;
   const studyDailyPct = studyAnalytics.dailyGoalPercent;
