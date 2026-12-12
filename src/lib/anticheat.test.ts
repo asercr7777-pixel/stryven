@@ -14,6 +14,9 @@ const m1 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/202611140100
 const m2 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261114020000_server_authoritative_user_state_anticheat.sql'), 'utf8');
 const m3 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261119000000_handle_new_user_username_conflict_and_guards.sql'), 'utf8');
 const m4 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261119010000_security_blocker_remediation.sql'), 'utf8');
+const m5 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261212080000_restore_server_authoritative_security.sql'), 'utf8');
+const retiredNotificationsSource = fs.readFileSync(path.join(ROOT_DIR, 'supabase/functions/send-scheduled-notifications/index.ts'), 'utf8');
+const workoutSource = fs.readFileSync(path.join(ROOT_DIR, 'src/components/SixDayWorkout.tsx'), 'utf8');
 const storeSource = fs.readFileSync(path.join(ROOT_DIR, 'src/store/useStore.ts'), 'utf8');
 const authSource = fs.readFileSync(path.join(ROOT_DIR, 'src/lib/auth.tsx'), 'utf8');
 const missionsSource = fs.readFileSync(path.join(ROOT_DIR, 'src/views/Missions.tsx'), 'utf8');
@@ -180,6 +183,23 @@ test('All SECURITY DEFINER / SQL helper functions pin SET search_path = \'\' and
   assert.match(m3, /pg_catalog\.btrim\(pg_catalog\.regexp_replace/);
   assert.match(m3, /WHEN unique_violation THEN/);
   assert.match(m4, /save_shadow_army_state\(jsonb, jsonb, integer\) FROM PUBLIC, anon, authenticated/);
+});
+
+
+test('Latest recovery migration restores the progression guard and blocks direct user/workout writes', () => {
+  assert.match(m5, /CREATE OR REPLACE FUNCTION public\\.enforce_user_state_progression\\(/i);
+  assert.match(m5, /CREATE TRIGGER trg_enforce_user_state_progression/i);
+  assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\\.user_state FROM authenticated/i);
+  assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\\.workout_sessions FROM authenticated/i);
+  assert.match(m5, /CREATE POLICY select_own_state/i);
+  assert.match(m5, /CREATE POLICY select_own_workouts/i);
+});
+
+test('Retired reminder endpoint is JWT-gated and cannot call OneSignal or service-role APIs', () => {
+  assert.match(retiredNotificationsSource, /FEATURE_RETIRED/);
+  assert.match(retiredNotificationsSource, /status: 410/);
+  assert.doesNotMatch(retiredNotificationsSource, /SUPABASE_SERVICE_ROLE_KEY|ONESIGNAL_REST_API_KEY|onesignal\\.com/i);
+  assert.doesNotMatch(workoutSource, /ALL_CHAPTERS|completeStoryMission|stryven-story-event|STORY_WORKOUT_KEY/);
 });
 
 test('Anti-cheat closeout: leaderboard media scrub, cross-epoch daily budgets, unified rollover, and non-streak claim semantics', () => {
