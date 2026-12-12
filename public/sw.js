@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.8.0-route-motion';
+const CACHE_VERSION = 'v2.8.1-auth-grid-fix';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
