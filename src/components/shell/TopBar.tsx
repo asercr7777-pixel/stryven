@@ -39,12 +39,12 @@ export function TopBar({ current, onNavigate }: TopBarProps) {
       className="stryven-topbar hidden lg:flex h-14 items-center justify-between gap-4 border-b border-white/[0.1] bg-canvas/94 px-8 backdrop-blur-xl sticky top-0 z-30"
     >
       <div className="flex items-center gap-2.5 text-xs font-mono text-ink-400">
-        <span className="font-semibold text-ink-200 tracking-[0.16em]">STRYVEN</span>
+        <span className="stryven-topbar-brand">STRYVEN</span>
         <span aria-hidden="true" className="text-ink-600">//</span>
-        <span className="text-ink-100 font-semibold uppercase tracking-[0.1em]">{activeLabel}</span>
+        <span className="stryven-topbar-current">{activeLabel}</span>
       </div>
 
-      <div className="flex items-center divide-x divide-white/[0.1]">
+      <div className="stryven-topbar-right flex items-center divide-x divide-white/[0.1]">
         <div className="flex items-center gap-4 pr-4 text-xs font-mono tabular-nums text-ink-300">
           <span className="flex items-center gap-1.5" title="Today's XP">
             <Zap size={13} className="text-accent-400 shrink-0" />
