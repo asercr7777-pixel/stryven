@@ -458,9 +458,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .stryven-route-stage { min-height: 55vh; animation: stryvenPageEnter .34s cubic-bezier(.2,.75,.25,1) both; transform-origin: 50% 0; }
 .stryven-landing, .stryven-auth, .stryven-reset { animation: stryvenPageEnter .42s cubic-bezier(.2,.75,.25,1) both; }
-@media (prefers-reduced-motion: reduce), [data-reduced-motion='true'] {
+@media (prefers-reduced-motion: reduce) {
   .stryven-route-stage, .stryven-landing, .stryven-auth, .stryven-reset { animation: none !important; }
 }
+[data-reduced-motion='true'] .stryven-route-stage,
+[data-reduced-motion='true'] .stryven-landing,
+[data-reduced-motion='true'] .stryven-auth,
+[data-reduced-motion='true'] .stryven-reset { animation: none !important; }
 .stryven-study-page { max-width: 1500px; margin-inline: auto; }
 .study-live-status { display:inline-flex; align-items:center; gap:9px; padding:11px 14px; border:1px solid rgb(var(--line-hairline)/.18); border-radius:999px; background:rgb(var(--bg-elevated-1)/.72); color:rgb(var(--ink-300)); font:600 10px/1 ui-monospace,monospace; letter-spacing:.12em; white-space:nowrap; }
 .study-live-dot { width:8px; height:8px; border-radius:50%; background:rgb(var(--ink-500)); box-shadow:0 0 0 4px rgb(var(--ink-500)/.12); }
@@ -574,6 +578,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @keyframes questCheckPop { 0% { opacity:0; transform:scale(.35) rotate(-28deg); } 65% { opacity:1; transform:scale(1.22) rotate(5deg); } 100% { transform:scale(1) rotate(0); } }
 .quest-row-complete .text-emerald-400 { animation:questRewardReveal .35s .12s ease-out both; }
 @keyframes questRewardReveal { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
-@media (prefers-reduced-motion:reduce), [data-reduced-motion='true'] {
+@media (prefers-reduced-motion:reduce) {
  .stryven-route-stage,.stryven-route-stage::before,.stryven-nav-link,.quest-row-complete,.quest-row-complete::before,.quest-check-pop { animation:none!important; transition:none!important; transform:none!important; filter:none!important; }
 }
+[data-reduced-motion='true'] .stryven-route-stage,
+[data-reduced-motion='true'] .stryven-route-stage::before,
+[data-reduced-motion='true'] .stryven-nav-link,
+[data-reduced-motion='true'] .quest-row-complete,
+[data-reduced-motion='true'] .quest-row-complete::before,
+[data-reduced-motion='true'] .quest-check-pop { animation:none!important; transition:none!important; transform:none!important; filter:none!important; }
