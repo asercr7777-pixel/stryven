@@ -51,7 +51,7 @@ export function StudyTimerDeck({
   const untilXpSec = secondsUntilXp % 60;
 
   return (
-    <section className="p-5 sm:p-6 flex flex-col justify-between gap-5 h-full" aria-label="Study session timer">
+    <section className="study-timer-deck p-5 sm:p-7 flex flex-col justify-between gap-6 h-full" aria-label="Study session timer">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.1] bg-ink-950/80 text-accent-sec-400">
@@ -121,9 +121,9 @@ export function StudyTimerDeck({
       </div>
 
       {/* Hardware Digital Readout */}
-      <div className="border-y border-white/[0.1] bg-ink-950/80 py-5 px-4 text-center rounded-[4px]">
+      <div className="study-timer-readout border-y border-white/[0.1] bg-ink-950/80 py-8 sm:py-10 px-4 text-center rounded-[4px]">
         <div
-          className="font-mono text-4xl sm:text-5xl font-bold tracking-[0.06em] tabular-nums text-ink-100"
+          className="study-timer-digits font-mono text-5xl sm:text-6xl lg:text-7xl font-bold tracking-[0.06em] tabular-nums text-ink-100"
           aria-label={`Elapsed study time ${formatTimerClock(elapsedSeconds)}`}
         >
           {formatTimerClock(elapsedSeconds)}
