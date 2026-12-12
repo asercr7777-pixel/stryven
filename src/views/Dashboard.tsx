@@ -333,7 +333,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   return (
     <div className="stryven-dashboard space-y-6">
       {/* 1. Architectural Command Overview Stage */}
-      <section className="sv-monolith overflow-hidden" aria-label="Command Overview">
+      <section className="stryven-command-hero sv-monolith overflow-hidden" aria-label="Command Overview">
         <div className="h-[2px] w-full bg-gradient-to-r from-accent-500/90 via-accent-sec-400/70 to-transparent" />
 
         <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-6 p-6 sm:p-8">
