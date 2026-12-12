@@ -837,3 +837,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     line-height: 1.45;
   }
 }
+
+
+/* STRYVEN route-stage fallback for browsers without native View Transitions. */
+.stryven-route-stage {
+  animation: stryvenRouteEnter 220ms cubic-bezier(.2,.75,.25,1) both;
+  transform-origin: 50% 0;
+}
+@keyframes stryvenRouteEnter {
+  from { opacity: 0; transform: translate3d(0, 9px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stryven-route-stage { animation: none !important; }
+}
+[data-reduced-motion='true'] .stryven-route-stage { animation: none !important; }
