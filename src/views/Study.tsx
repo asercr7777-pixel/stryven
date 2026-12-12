@@ -10,6 +10,7 @@ import { StudySubjectsPanel } from '../components/study/StudySubjectsPanel';
 import { StudyAnalyticsPanel } from '../components/study/StudyAnalyticsPanel';
 import { StudyHistoryList } from '../components/study/StudyHistoryList';
 import { toast } from '../components/ui/Toast';
+import { triggerConfetti } from '../components/ui/Confetti';
 
 type StudyTab = 'focus' | 'subjects' | 'analytics';
 
@@ -33,10 +34,12 @@ export function Study() {
       toast({ title: 'Already logged', message: 'This study block was already saved.', type: 'info' });
       return;
     }
+    triggerConfetti(res.xpAwarded > 0 ? 38 : 20);
     toast({
       title: 'Study session logged',
       message: 'Saved ' + formatStudyDuration(res.durationSeconds) + (res.xpAwarded > 0 ? ' · +' + res.xpAwarded + ' XP awarded.' : ' · Time recorded.'),
-      type: 'success',
+      type: res.xpAwarded > 0 ? 'reward' : 'success',
+      icon: res.xpAwarded > 0 ? '📚' : '✓',
     });
   }
 
