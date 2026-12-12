@@ -308,7 +308,7 @@ main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.65rem; }
 }
 .sv-panel, .sv-surface, .sv-ledger, .card {
   background: linear-gradient(145deg, rgb(var(--bg-elevated-1) / .94), rgb(var(--bg-elevated-1) / .72));
-  backdrop-filter: blur(18px);
+  backdrop-filter: none;
 }
 .sv-well, .glass-soft { border-radius: var(--ui-radius-md) !important; }
 .btn-primary, .btn-ghost, .btn-danger, .input {
@@ -711,4 +711,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .stryven-leaderboard, .stryven-profile, .stryven-settings { gap: 20px !important; }
   .stryven-training [aria-label="Training split days"] button { min-height: 70px; }
   .stryven-dashboard [aria-label="Key metrics"] > * + *::before { display: none; }
+}
+
+
+/* Native route transitions: exit + enter, with the CSS route animation as fallback. */
+@supports (view-transition-name: root) {
+  #root { view-transition-name: root; }
+  ::view-transition-old(root) {
+    animation: stryvenViewExit .14s ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: stryvenViewEnter .24s cubic-bezier(.2,.75,.25,1) both;
+  }
+}
+@keyframes stryvenViewExit {
+  to { opacity: 0; transform: translateY(-4px) scale(.998); filter: blur(1px); }
+}
+@keyframes stryvenViewEnter {
+  from { opacity: 0; transform: translateY(8px) scale(.996); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}
+[data-reduced-motion='true'] ::view-transition-old(root),
+[data-reduced-motion='true'] ::view-transition-new(root) { animation: none !important; }
+
+/* Keep the command surface crisp and inexpensive on low-power devices. */
+@media (max-width: 1023px), (prefers-reduced-transparency: reduce) {
+  .sv-panel, .sv-surface, .sv-ledger, .card { backdrop-filter: none !important; }
 }
