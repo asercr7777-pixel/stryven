@@ -149,7 +149,7 @@ export function Missions() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="stryven-quests space-y-6">
       <PageHeader
         eyebrow="Tactical Ledger"
         title="Quests"
