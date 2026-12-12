@@ -269,3 +269,138 @@ button, a, input, textarea, select {
     font-size: 16px;
   }
 }
+
+
+/* STRYVEN cinematic product layer — composition, hierarchy and responsive polish */
+:root {
+  --ui-radius-xs: 9px;
+  --ui-radius-sm: 13px;
+  --ui-radius-md: 18px;
+  --ui-radius-lg: 24px;
+  --ui-radius-xl: 30px;
+  --ui-shadow-panel: 0 24px 70px -38px rgba(0,0,0,.88), inset 0 1px 0 rgba(255,255,255,.055);
+}
+
+html { scroll-padding-top: 88px; }
+body {
+  background-image: radial-gradient(ellipse 55% 38% at 78% -12%, rgb(var(--accent-500) / .12), transparent 70%),
+                    radial-gradient(ellipse 42% 34% at 4% 82%, rgb(var(--accent-sec-500) / .055), transparent 70%);
+}
+#root { isolation: isolate; }
+main {
+  max-width: 1600px !important;
+  padding-left: clamp(18px, 3vw, 48px) !important;
+  padding-right: clamp(18px, 3vw, 48px) !important;
+  padding-top: clamp(24px, 3vw, 42px) !important;
+}
+main > * { min-width: 0; }
+main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.65rem; }
+
+.sv-panel, .sv-surface, .sv-monolith, .sv-ledger, .card {
+  border-radius: var(--ui-radius-lg) !important;
+  border-color: rgb(var(--line-hairline) / .16) !important;
+  box-shadow: var(--ui-shadow-panel);
+}
+.sv-monolith {
+  background: linear-gradient(145deg, rgb(var(--bg-elevated-1) / .98), rgb(var(--bg-canvas) / .97) 72%);
+  position: relative;
+  isolation: isolate;
+}
+.sv-panel, .sv-surface, .sv-ledger, .card {
+  background: linear-gradient(145deg, rgb(var(--bg-elevated-1) / .94), rgb(var(--bg-elevated-1) / .72));
+  backdrop-filter: blur(18px);
+}
+.sv-well, .glass-soft { border-radius: var(--ui-radius-md) !important; }
+.btn-primary, .btn-ghost, .btn-danger, .input {
+  border-radius: var(--ui-radius-sm) !important;
+}
+.btn-primary {
+  min-height: 48px;
+  box-shadow: 0 10px 28px -15px rgb(var(--accent-500) / .78), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 16px 32px -16px rgb(var(--accent-500) / .8); }
+.btn-ghost, .btn-danger { min-height: 46px; transition: transform .18s ease, background .18s ease, border-color .18s ease; }
+.btn-ghost:hover:not(:disabled) { transform: translateY(-1px); }
+.input { min-height: 50px; background: rgb(var(--ink-950) / .72); border-color: rgb(var(--line-hairline) / .2); }
+.input:focus { box-shadow: 0 0 0 4px rgb(var(--accent-500) / .14); }
+.eyebrow-label { font-size: 10px; letter-spacing: .19em; }
+
+/* More generous geometry for legacy square utility classes */
+.rounded-\\[4px\\] { border-radius: var(--ui-radius-sm) !important; }
+.rounded-\\[3px\\] { border-radius: var(--ui-radius-xs) !important; }
+
+/* Distinct page title composition */
+.stryven-page-header {
+  position: relative;
+  padding: 0 0 25px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgb(var(--line-hairline) / .13);
+}
+.stryven-page-header h1 { font-size: clamp(2rem, 3.2vw, 3.15rem); letter-spacing: -.055em; line-height: .98; }
+.stryven-page-header p[data-page-description] { max-width: 660px; font-size: 14px; color: rgb(var(--ink-300) / .78); line-height: 1.75; }
+
+/* Dashboard: dominant command stage, quieter telemetry */
+main section[aria-label="Command Overview"] { border-radius: 28px !important; overflow: hidden; }
+main section[aria-label="Command Overview"] > .grid { padding: clamp(24px, 4vw, 54px); }
+main section[aria-label="Command Overview"] h1 { font-size: clamp(2.25rem, 4vw, 3.8rem); letter-spacing: -.055em; }
+main section[aria-label="Command Overview"] [aria-label="Key metrics"] { background: linear-gradient(90deg, rgb(var(--bg-elevated-2) / .5), rgb(var(--bg-canvas) / .7)); }
+main section[aria-label="Command Overview"] [aria-label="Key metrics"] > * { padding-top: 20px; padding-bottom: 20px; }
+
+/* Public product story */
+#top > header { height: 76px; border-color: rgb(var(--line-hairline) / .12); background: rgb(var(--site-bg) / .82); backdrop-filter: blur(24px); }
+#top > header > div { max-width: 1540px; }
+#top section[aria-labelledby="hero-heading"] { min-height: min(760px, calc(100svh - 76px)); border-bottom: 1px solid rgb(var(--line-hairline) / .14); }
+#top section[aria-labelledby="hero-heading"] h1 { font-size: clamp(3.2rem, 7.4vw, 7rem); letter-spacing: -.075em; max-width: 900px; }
+#top section[aria-labelledby="hero-heading"] > div.relative { padding-top: clamp(76px, 11vh, 140px); padding-bottom: clamp(72px, 10vh, 130px); }
+#top main section { scroll-margin-top: 92px; }
+#top main section h2 { letter-spacing: -.045em; }
+
+/* Auth and account surfaces */
+body:has(#auth-email) { background: rgb(var(--site-bg)); }
+#auth-email { scroll-margin-top: 20px; }
+body:has(#auth-email) .sv-panel { border-radius: 26px !important; }
+
+/* Navigation system */
+.stryven-sidebar {
+  width: 264px !important;
+  background: linear-gradient(180deg, rgba(9,11,18,.97), rgba(5,6,10,.985)) !important;
+  border-right: 1px solid rgb(var(--line-hairline) / .14) !important;
+  box-shadow: 24px 0 70px -52px rgba(0,0,0,.95);
+}
+.stryven-brand-mark { width: 38px !important; height: 38px !important; border-radius: 12px !important; box-shadow: 0 0 26px rgb(var(--accent-500) / .18); }
+.stryven-nav-link { min-height: 48px !important; border-radius: 13px !important; padding-inline: 14px !important; }
+.stryven-nav-link[aria-current="page"] { background: linear-gradient(100deg, rgb(var(--accent-500) / .22), rgb(var(--accent-500) / .055)) !important; box-shadow: inset 0 0 0 1px rgb(var(--accent-400) / .22), 0 8px 24px -20px rgb(var(--accent-500) / .8); }
+.stryven-topbar { height: 68px !important; background: rgb(var(--site-bg) / .76) !important; border-color: rgb(var(--line-hairline) / .12) !important; backdrop-filter: blur(24px); }
+.stryven-mobile-header { min-height: 60px !important; background: rgb(var(--site-bg) / .9) !important; border-color: rgb(var(--line-hairline) / .13) !important; }
+.stryven-mobile-tabs { padding: 7px 8px max(7px, env(safe-area-inset-bottom)) !important; background: rgba(7,9,15,.94) !important; border-color: rgb(var(--line-hairline) / .15) !important; backdrop-filter: blur(24px); }
+
+/* Study workspace: focus mode should own the visual hierarchy */
+main:has(.study-focus-workbench) .study-focus-workbench { border-radius: 26px !important; }
+
+/* Interaction quality and accessibility */
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 3px; }
+@media (min-width: 1024px) {
+  main { padding-bottom: 48px !important; }
+}
+@media (max-width: 1023px) {
+  main { padding-top: 24px !important; padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
+  .sv-panel, .sv-surface, .sv-ledger, .sv-monolith { border-radius: 20px !important; }
+  #top section[aria-labelledby="hero-heading"] { min-height: 680px; }
+  #top section[aria-labelledby="hero-heading"] h1 { font-size: clamp(3rem, 11vw, 5.2rem); }
+}
+@media (max-width: 640px) {
+  main { padding-left: 16px !important; padding-right: 16px !important; }
+  .stryven-page-header { padding-bottom: 20px; }
+  .stryven-page-header h1 { font-size: clamp(2rem, 9vw, 2.7rem); }
+  .sv-panel, .sv-surface, .sv-ledger, .sv-monolith { border-radius: 18px !important; }
+  .btn-primary, .btn-ghost { min-height: 48px; }
+  #top > header { height: 64px; }
+  #top section[aria-labelledby="hero-heading"] { min-height: 650px; }
+  #top section[aria-labelledby="hero-heading"] > div.relative { padding-top: 76px; padding-bottom: 64px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sv-panel, .sv-surface, .sv-monolith, .sv-ledger { transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease; }
+  .sv-panel:hover, .sv-surface:hover { border-color: rgb(var(--accent-400) / .22) !important; }
+}
