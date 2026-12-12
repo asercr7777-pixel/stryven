@@ -265,3 +265,14 @@ This re-audit confirms important database protections, but it does not replace a
 
 ### Audit document correction
 Older scorecard paragraphs and historical release notes above describe earlier 2.6–2.8 snapshots. The current release is **2.9.1**, deployed to Production and confirmed by the live service-worker cache. The current 7.2/10 provisional score and the latest database findings in the dated sections below supersede historical notes where they conflict.
+
+
+
+## 2026-12-12 — Follow-up implementation
+
+- Added a lightweight CSS route-entry fallback for browsers without the View Transitions API; both the fallback and native transitions respect the reduced-motion setting.
+- Migrated Dashboard Study summaries to the same `useStudy` cloud/local merged source used by the Study workspace and Hunter Profile. This removes the previous Dashboard-only local-subject read path, which could display stale or missing subjects after switching devices.
+- Made XP trajectory chart points keyboard operable: focus, Enter/Space selection, arrow-key stepping, and accessible point labels.
+- GitHub Actions quality gate run `49020866708` passed: 81/81 tests, dependency audit, TypeScript typecheck, ESLint, and production build.
+- Vercel deployment quota currently rejects additional deployments with HTTP 402 (`api-deployments-free-per-day`). A production build created from the intermediate Dashboard commit was temporarily rolled back to the last known-good 2.9.1 deployment while the corrected source completed CI. Production alias `stryven.vercel.app` is verified to point to deployment `dpl_4E5kyLZHYUjX38rokTBk8YgeECR5`; the latest corrected source remains on `main` and is not yet live.
+- This is not a 10/10 sign-off. Authenticated end-to-end browser QA, real cross-device verification, complete visual rebuild across every module, and the remaining manual Supabase Auth leaked-password protection setting remain release gates.
