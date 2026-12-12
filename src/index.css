@@ -500,7 +500,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media(max-width:640px) { .study-overview-grid { gap:9px; } .study-overview-card { padding:15px; border-radius:17px; } .study-overview-icon { margin-bottom:13px; } .study-overview-card strong { font-size:1.55rem; } .study-live-status { padding:9px 11px; font-size:8px; } .study-workspace-heading { align-items:flex-start; } .study-timer-deck { padding:17px!important; gap:19px!important; } .study-timer-digits { font-size:clamp(2.8rem,13vw,4.4rem)!important; } .study-section-kicker { padding-inline:18px; } }
 
 /* Public acquisition journey — editorial landing and premium access gateway */
-.stryven-landing { background:linear-gradient(180deg,rgb(var(--site-bg)),rgb(var(--bg-canvas)) 42%,rgb(var(--site-bg)); }
+.stryven-landing { background:linear-gradient(180deg,rgb(var(--site-bg)),rgb(var(--bg-canvas)) 42%,rgb(var(--site-bg))); }
 .stryven-public-header { border-bottom:1px solid rgb(var(--line-hairline)/.16)!important; box-shadow:0 12px 45px -38px rgba(0,0,0,.9); }
 .stryven-public-header nav a { position:relative; padding-block:8px; }
 .stryven-public-header nav a::after { content:""; position:absolute; left:0; right:100%; bottom:0; height:1px; background:rgb(var(--accent-400)); transition:right .22s ease; }
