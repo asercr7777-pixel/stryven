@@ -79,13 +79,14 @@ The strongest areas are the Study workspace, the consistent design tokens, the s
 - Root cause: `src/lib/anticheat.test.ts` contained malformed regex literals in the latest recovery-migration assertions. Node failed to parse the test file with an “Unterminated group” SyntaxError. Typecheck, lint, and build were skipped because the test step failed first.
 
 ### Follow-up correction
-The malformed regex escaping in the four recovery-migration assertions was corrected in a follow-up commit. The correction itself is not considered verified until a new CI run completes successfully.
+The malformed regex escaping in the four recovery-migration assertions was corrected in a follow-up commit. The regex correction was verified by workflow run #42 (commit `e457a150bacabed1c48500008bcca10b1aa7a8cc`), where dependency audit, all 66 tests, TypeScript, lint, and production build passed. The subsequent Leaderboard fallback-copy change was also verified by workflow run #45 (commit `36af86202b3369d4fe9335011529c10d0887b402`); all quality-gate steps passed.
 
 ### Production snapshot at audit start
 - Vercel deployment: READY
 - Production alias: `stryven.vercel.app`
-- Deployed commit at audit start: `bf08072abd9747e2f36c8932a03ba14c53652762`
-- That deployment predates the audit follow-up commits. Confirm the latest deployment points to the newest `main` commit before treating the correction as live.
+- Latest inspected production deployment: READY, alias `stryven.vercel.app`.
+- Latest inspected deployed commit: `36af86202b3369d4fe9335011529c10d0887b402` (`fix: remove misleading leaderboard migration fallback copy`).
+- The latest deployment includes the corrected security-test regex, refreshed README, audit report, and corrected Leaderboard fallback wording.
 
 ## 6. Priority-ranked action plan
 
