@@ -901,20 +901,38 @@ function updateProfile(
 
 function toggleCoreTask(id: string) {
   let dispatched = false;
+  let awardedXp = 0;
+  let clearedDailyBoard = false;
+  let completedLabel = 'Quest';
   setState((s) => {
     const task = s.mainTasks.find((t) => t.id === id);
     if (!task || !task.enabled || s.coreCompleted[id]) return s;
     dispatched = true;
+    completedLabel = task.label;
     const next = { ...s, coreCompleted: { ...s.coreCompleted, [id]: true } };
     const basePoints = resolveCanonicalMainTaskPoints(task.id, task.points);
     const taskXp = capTaskXp(Math.round(basePoints * shadowXpMultiplier(s)));
+    awardedXp = taskXp;
     const coinReward = Math.max(10, Math.floor(basePoints * 0.3));
+    const enabledTasks = s.mainTasks.filter((item) => item.enabled);
+    clearedDailyBoard = enabledTasks.length > 0 && enabledTasks.every((item) =>
+      item.id === id || Boolean(next.coreCompleted[item.id]),
+    );
     let withPoints = addPoints(next, taskXp, taskXp);
     withPoints = markDailyTaskActivity(withPoints);
     playSound('task');
     return { ...withPoints, coins: withPoints.coins + coinReward };
   });
-  if (dispatched) dispatchProgressionAction('complete_core_task', { taskId: id });
+  if (dispatched) {
+    dispatchProgressionAction('complete_core_task', { taskId: id });
+    triggerConfetti(clearedDailyBoard ? 68 : 26);
+    toast({
+      title: clearedDailyBoard ? 'Daily quest board cleared!' : 'Quest completed',
+      message: (clearedDailyBoard ? 'Every active Main Quest is complete. ' : completedLabel + ' confirmed. ') + '+' + awardedXp + ' XP secured.',
+      type: 'reward',
+      icon: clearedDailyBoard ? '🏆' : '⚡',
+    });
+  }
 }
 
 function toggleCustomTask(id: string) {
