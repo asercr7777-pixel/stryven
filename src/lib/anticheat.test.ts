@@ -187,10 +187,10 @@ test('All SECURITY DEFINER / SQL helper functions pin SET search_path = \'\' and
 
 
 test('Latest recovery migration restores the progression guard and blocks direct user/workout writes', () => {
-  assert.match(m5, /CREATE OR REPLACE FUNCTION public\\.enforce_user_state_progression\\(/i);
+  assert.match(m5, /CREATE OR REPLACE FUNCTION public\.enforce_user_state_progression\(/i);
   assert.match(m5, /CREATE TRIGGER trg_enforce_user_state_progression/i);
-  assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\\.user_state FROM authenticated/i);
-  assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\\.workout_sessions FROM authenticated/i);
+  assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\.user_state FROM authenticated/i);
+  assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\.workout_sessions FROM authenticated/i);
   assert.match(m5, /CREATE POLICY select_own_state/i);
   assert.match(m5, /CREATE POLICY select_own_workouts/i);
 });
