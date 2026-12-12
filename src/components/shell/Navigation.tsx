@@ -54,7 +54,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
         aria-current={active ? 'page' : undefined}
         title={collapsed ? item.label : undefined}
         aria-label={item.label}
-        className={`group relative flex w-full items-center gap-3 rounded-[4px] px-3 min-h-[44px] text-sm font-medium transition-colors ${
+        className={`stryven-nav-link group relative flex w-full items-center gap-3 rounded-[4px] px-3 min-h-[44px] text-sm font-medium transition-colors ${
           collapsed ? 'justify-center px-0' : ''
         } ${
           active
@@ -83,7 +83,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
       {/* Desktop Collapsible Obsidian Rail (>= 1024px) */}
       <aside
         aria-label="STRYVEN primary sidebar"
-        className={`hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-white/[0.1] bg-ink-950/96 backdrop-blur-xl transition-[width] duration-200 ${
+        className={`stryven-sidebar hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-white/[0.1] bg-ink-950/96 backdrop-blur-xl transition-[width] duration-200 ${
           collapsed ? 'w-[74px]' : 'w-[244px]'
         }`}
       >
@@ -94,7 +94,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             className="flex items-center gap-2.5 min-w-0 min-h-[44px] text-left focus-visible:outline-none"
             aria-label="STRYVEN Dashboard"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-accent-400/40 bg-accent-500/14 text-accent-400">
+            <div className="stryven-brand-mark flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-accent-400/40 bg-accent-500/14 text-accent-400">
               <Shield size={16} />
             </div>
             {!collapsed && (
@@ -183,7 +183,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
       </aside>
 
       {/* Mobile Compact Sticky Top Bar (< 1024px) */}
-      <header className="lg:hidden sticky top-0 z-40 flex h-12 items-center justify-between gap-3 border-b border-white/[0.1] bg-canvas/96 px-3 backdrop-blur-xl">
+      <header className="stryven-mobile-header lg:hidden sticky top-0 z-40 flex h-12 items-center justify-between gap-3 border-b border-white/[0.1] bg-canvas/96 px-3 backdrop-blur-xl">
         <button
           type="button"
           onClick={() => handleNav('dashboard')}
@@ -254,7 +254,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
       {/* Mobile Fixed Safe-Area Bottom Tab Bar (< 1024px) */}
       <nav
         aria-label="Mobile primary navigation"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.1] bg-canvas/98 backdrop-blur-xl px-1 pt-0.5"
+        className="stryven-mobile-tabs lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.1] bg-canvas/98 backdrop-blur-xl px-1 pt-0.5"
         style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
       >
         {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.id)).map((item) => {
