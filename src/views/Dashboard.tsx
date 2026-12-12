@@ -198,9 +198,26 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
                   width={Math.max(12, bandW)}
                   height={plotH}
                   fill="transparent"
-                  className="cursor-pointer"
+                  className="cursor-pointer focus:outline-none"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${pt.label}: ${pt.xp.toLocaleString()} XP`}
+                  aria-pressed={isSelected}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => setActiveIndex(idx)}
+                  onFocus={() => setActiveIndex(idx)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setActiveIndex(idx);
+                    } else if (event.key === 'ArrowRight') {
+                      event.preventDefault();
+                      setActiveIndex((current) => Math.min(data.length - 1, current + 1));
+                    } else if (event.key === 'ArrowLeft') {
+                      event.preventDefault();
+                      setActiveIndex((current) => Math.max(0, current - 1));
+                    }
+                  }}
                 />
               </g>
             );
