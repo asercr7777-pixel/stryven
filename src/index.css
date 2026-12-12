@@ -587,3 +587,62 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 [data-reduced-motion='true'] .quest-row-complete,
 [data-reduced-motion='true'] .quest-row-complete::before,
 [data-reduced-motion='true'] .quest-check-pop { animation:none!important; transition:none!important; transform:none!important; filter:none!important; }
+
+
+/* AEGIS OBSIDIAN — unified command-surface redesign */
+.stryven-page-header {
+  position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px; min-height: 174px; margin-bottom: 8px; padding: clamp(22px, 3vw, 36px); overflow: hidden;
+  border: 1px solid rgb(var(--line-hairline) / .2); border-radius: 26px;
+  background: radial-gradient(ellipse 42% 120% at 92% 0%, rgb(var(--accent-500) / .19), transparent 72%),
+    linear-gradient(118deg, rgb(var(--bg-elevated-1) / .98), rgb(var(--bg-canvas) / .92) 76%);
+  box-shadow: 0 28px 72px -48px rgba(0,0,0,.92), inset 0 1px 0 rgba(255,255,255,.065);
+}
+.stryven-page-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22; pointer-events: none;
+  background-image: linear-gradient(rgb(var(--line-hairline) / .12) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line-hairline) / .12) 1px, transparent 1px);
+  background-size: 34px 34px; mask-image: linear-gradient(90deg, transparent, #000 58%, #000);
+}
+.stryven-page-header::after {
+  content: ""; position: absolute; z-index: -1; right: 7%; bottom: -110px; width: 260px; height: 260px;
+  border: 1px solid rgb(var(--accent-400) / .22); border-radius: 50%;
+  box-shadow: 0 0 0 26px rgb(var(--accent-400) / .025), 0 0 0 54px rgb(var(--accent-400) / .018); pointer-events: none;
+}
+.stryven-page-header-copy { min-width: 0; position: relative; z-index: 1; }
+.stryven-page-header-meta { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; }
+.stryven-page-header-signal { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--accent-400)); box-shadow: 0 0 14px rgb(var(--accent-400) / .85); }
+.stryven-page-header-meta .eyebrow-label { letter-spacing: .2em; font-size: 10px; }
+.stryven-page-header-meta-divider { width: 1px; height: 13px; background: rgb(var(--line-hairline) / .3); }
+.stryven-page-header-context { color: rgb(var(--ink-500)); font: 10px/1 'JetBrains Mono', monospace; letter-spacing: .15em; }
+.stryven-page-header-title-group h1 { margin: 0; color: rgb(var(--ink-100)); font: 700 clamp(2rem, 4vw, 3.25rem)/.98 'Chakra Petch', sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+.stryven-page-header-title-group p[data-page-description] { max-width: 660px; margin: 12px 0 0; color: rgb(var(--ink-300) / .82); font-size: 13px; line-height: 1.75; }
+.stryven-page-header-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.stryven-page-header-watermark { position: absolute; right: 7%; top: -48px; z-index: -1; color: rgb(var(--accent-400) / .045); font: 900 250px/.9 'Chakra Petch', sans-serif; transform: rotate(-12deg); pointer-events: none; }
+.stryven-sidebar { background: linear-gradient(180deg, rgb(var(--bg-elevated-1) / .98), rgb(var(--bg-canvas) / .99)) !important; border-right-color: rgb(var(--line-hairline) / .18) !important; }
+.stryven-nav-link { border-radius: 14px !important; border-color: transparent !important; }
+.stryven-nav-link:hover { transform: translateX(2px); background: rgb(var(--bg-elevated-2) / .72) !important; }
+.stryven-nav-link[aria-current="page"] { background: linear-gradient(105deg, rgb(var(--accent-500) / .2), rgb(var(--accent-500) / .055)) !important; border-color: rgb(var(--accent-400) / .2) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .035), 0 10px 28px -24px rgb(var(--accent-500) / .9); }
+.stryven-nav-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid rgb(var(--line-hairline) / .12); border-radius: 11px; background: rgb(var(--bg-canvas) / .6); transition: border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+.stryven-nav-icon.is-active { border-color: rgb(var(--accent-400) / .28); background: rgb(var(--accent-500) / .13); box-shadow: 0 0 20px -12px rgb(var(--accent-400) / .8); }
+.stryven-topbar { min-height: 72px !important; padding-inline: clamp(20px, 3vw, 42px) !important; background: rgb(var(--bg-canvas) / .82) !important; border-color: rgb(var(--line-hairline) / .16) !important; }
+.stryven-topbar-brand { color: rgb(var(--ink-500)); font: 700 10px/1 'JetBrains Mono', monospace; letter-spacing: .22em; }
+.stryven-topbar-separator { color: rgb(var(--accent-400) / .55); font: 12px/1 'JetBrains Mono', monospace; }
+.stryven-topbar-current { color: rgb(var(--ink-100)); font: 700 12px/1 'Chakra Petch', sans-serif; letter-spacing: .13em; text-transform: uppercase; }
+.stryven-topbar-right { gap: 0; }
+.stryven-mobile-header { min-height: 62px !important; border-bottom-color: rgb(var(--line-hairline) / .18) !important; }
+.stryven-route-stage { animation: stryvenRouteReveal .32s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes stryvenRouteReveal { from { opacity: 0; transform: translateY(9px) scale(.996); filter: blur(2px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+@media (max-width: 1023px) {
+  .stryven-page-header { min-height: 0; align-items: flex-start; flex-direction: column; border-radius: 21px; }
+  .stryven-page-header-actions { justify-content: flex-start; width: 100%; }
+  .stryven-page-header-watermark { right: 2%; top: -36px; font-size: 190px; }
+}
+@media (max-width: 640px) {
+  .stryven-page-header { gap: 18px; padding: 21px 19px; }
+  .stryven-page-header-meta { gap: 8px; margin-bottom: 14px; }
+  .stryven-page-header-context { font-size: 8px; }
+  .stryven-page-header-title-group h1 { font-size: clamp(1.85rem, 9vw, 2.5rem); }
+  .stryven-page-header-title-group p[data-page-description] { font-size: 12px; }
+  .stryven-nav-icon { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .stryven-route-stage { animation: none !important; } .stryven-nav-link:hover { transform: none; } }
