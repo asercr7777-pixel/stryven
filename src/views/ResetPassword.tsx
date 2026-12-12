@@ -77,7 +77,7 @@ export function ResetPassword() {
         </div>
       </aside>
 
-      <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-16">
+      <div className="stryven-reset-form lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-16">
         <div className="w-full max-w-md space-y-6">
           <div className="pb-5 border-b border-white/[0.1] space-y-3">
             <div className="flex items-center gap-3">
