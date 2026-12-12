@@ -38,6 +38,7 @@ export type { WorkoutHistoryEntry };
 
 const KEY = 'stryven-six-day-workout-v1';
 const PLAN_OWNER_KEY = 'stryven-six-day-workout-owner-v1';
+const PLAN_UPDATED_AT_KEY = 'stryven-six-day-workout-updated-at-v1';
 const DATE_KEY = 'stryven-six-day-workout-date-v1';
 const ACTIVE_SESSION_KEY = 'stryven-active-workout-session-v1';
 export const WORKOUT_HISTORY_KEY = 'stryven-workout-history-v1';
@@ -136,19 +137,11 @@ export function SixDayWorkout() {
     if (cloudRestoreStartedFor.current === userId) return;
     setCloudPlanReady(false);
     cloudRestoreStartedFor.current = userId;
-    const localPlan = localStorage.getItem(KEY);
-    const localPlanOwner = localStorage.getItem(PLAN_OWNER_KEY);
-    if (localPlanOwner === userId) {
-      setCloudPlanReady(true);
-      return;
-    }
-    if (!localPlanOwner && localPlan !== null) {
-      localStorage.setItem(PLAN_OWNER_KEY, userId);
-      setCloudPlanReady(true);
-      return;
-    }
-    if (localPlanOwner && localPlanOwner !== userId) {
+
+    const previousOwner = localStorage.getItem(PLAN_OWNER_KEY);
+    if (previousOwner && previousOwner !== userId) {
       localStorage.removeItem(KEY);
+      localStorage.removeItem(PLAN_UPDATED_AT_KEY);
       localStorage.removeItem(WORKOUT_HISTORY_KEY);
       localStorage.removeItem(ACTIVE_SESSION_KEY);
       localStorage.removeItem(DATE_KEY);
@@ -159,16 +152,28 @@ export function SixDayWorkout() {
       setElapsed(0);
       setStartedAt(null);
     }
+
+    const localRaw = previousOwner && previousOwner !== userId ? null : localStorage.getItem(KEY);
+    let localDays: Day[] | null = null;
+    if (localRaw) {
+      try {
+        const parsed: unknown = JSON.parse(localRaw);
+        if (Array.isArray(parsed) && parsed.length === 6) localDays = parsed as Day[];
+      } catch {
+        localDays = null;
+      }
+    }
+
     let cancelled = false;
     async function restoreCloudPlan() {
       try {
-        if (localStorage.getItem(KEY) !== null) return;
         const [planResult, libraryResult] = await Promise.all([
-          supabase.from('workout_plans').select('days').eq('user_id', userId).maybeSingle(),
+          supabase.from('workout_plans').select('days,updated_at').eq('user_id', userId).maybeSingle(),
           supabase.from('syrox_user_exercises').select('id,name,category').eq('user_id', userId),
         ]);
         if (planResult.error) throw planResult.error;
         if (libraryResult.error) throw libraryResult.error;
+
         let saved: unknown = planResult.data?.days;
         if (typeof saved === 'string') {
           try {
@@ -177,25 +182,26 @@ export function SixDayWorkout() {
             saved = [];
           }
         }
-        if (!Array.isArray(saved)) return;
-        const library = new Map((libraryResult.data ?? []).map((row) => [row.id, row]));
-        const restored: Day[] = seedNames.map((fallback, index) => {
-          const raw =
-            (saved as Record<string, unknown>[]).find((item) => Number(item.dayNumber) === index + 1) ??
-            (saved as Record<string, unknown>[])[index];
-          if (!raw) return { id: `day-${index + 1}`, name: fallback, exercises: [] };
-          const entries = Array.isArray(raw.exercises) ? (raw.exercises as Record<string, unknown>[]) : [];
-          const exercises: Exercise[] = entries.flatMap((entry, exerciseIndex) => {
-            const exerciseId = typeof entry.exerciseId === 'string' ? entry.exerciseId : '';
-            const libraryExercise = exerciseId ? library.get(exerciseId) : undefined;
-            const name = (typeof entry.name === 'string' ? entry.name : libraryExercise?.name ?? '').trim();
-            if (!name) return [];
-            const sectionValue = String(entry.section ?? libraryExercise?.category ?? 'main').toLowerCase();
-            const section: Section =
-              sectionValue === 'stretching' ? 'stretching' : sectionValue === 'plyometric' ? 'plyometric' : 'main';
-            const sets = Number(entry.sets);
-            return [
-              {
+
+        let cloudDays: Day[] | null = null;
+        if (Array.isArray(saved)) {
+          const library = new Map((libraryResult.data ?? []).map((row) => [row.id, row]));
+          cloudDays = seedNames.map((fallback, index) => {
+            const raw =
+              (saved as Record<string, unknown>[]).find((item) => Number(item.dayNumber) === index + 1) ??
+              (saved as Record<string, unknown>[])[index];
+            if (!raw) return { id: `day-${index + 1}`, name: fallback, exercises: [] };
+            const entries = Array.isArray(raw.exercises) ? (raw.exercises as Record<string, unknown>[]) : [];
+            const exercises: Exercise[] = entries.flatMap((entry, exerciseIndex) => {
+              const exerciseId = typeof entry.exerciseId === 'string' ? entry.exerciseId : '';
+              const libraryExercise = exerciseId ? library.get(exerciseId) : undefined;
+              const name = (typeof entry.name === 'string' ? entry.name : libraryExercise?.name ?? '').trim();
+              if (!name) return [];
+              const sectionValue = String(entry.section ?? libraryExercise?.category ?? 'main').toLowerCase();
+              const section: Section =
+                sectionValue === 'stretching' ? 'stretching' : sectionValue === 'plyometric' ? 'plyometric' : 'main';
+              const sets = Number(entry.sets);
+              return [{
                 id: typeof entry.id === 'string' ? entry.id : `cloud-${exerciseId || index + '-' + exerciseIndex}`,
                 name,
                 sets: Number.isFinite(sets) ? Math.max(1, Math.min(50, Math.floor(sets))) : 3,
@@ -204,29 +210,48 @@ export function SixDayWorkout() {
                 done: false,
                 completedSets: 0,
                 actualReps: '',
-              },
-            ];
+              }];
+            });
+            return { id: `day-${index + 1}`, name: String(raw.name || fallback).slice(0, 80), exercises };
           });
-          return {
-            id: `day-${index + 1}`,
-            name: String(raw.name || fallback).slice(0, 80),
-            exercises,
-          };
-        });
-        if (!restored.some((day) => day.exercises.length > 0)) return;
-        localStorage.setItem(KEY, JSON.stringify(restored));
-        if (!cancelled) setDays(restored);
-      } catch (error) {
-        console.warn('[training] cloud six-day recovery skipped; saved data remains unchanged', error);
-      } finally {
-        if (!cancelled && userId) {
-          localStorage.setItem(PLAN_OWNER_KEY, userId);
-          setCloudPlanReady(true);
-        } else if (!cancelled) {
-          setCloudPlanReady(true);
         }
+
+        if (cancelled) return;
+        const localHasContent = Boolean(localDays?.some((day) => day.exercises.length > 0));
+        const cloudHasRecord = Array.isArray(saved);
+        const cloudUpdatedAt = Date.parse(planResult.data?.updated_at ?? '') || 0;
+        const localUpdatedAt = Number(localStorage.getItem(PLAN_UPDATED_AT_KEY) || 0);
+        const preferCloud = cloudHasRecord && (
+          !localHasContent ||
+          (cloudUpdatedAt > 0 && (!localUpdatedAt || cloudUpdatedAt >= localUpdatedAt))
+        );
+
+        if (preferCloud && cloudDays) {
+          localStorage.setItem(KEY, JSON.stringify(cloudDays));
+          if (cloudUpdatedAt > 0) localStorage.setItem(PLAN_UPDATED_AT_KEY, String(cloudUpdatedAt));
+          setDays(cloudDays);
+        } else if (localDays) {
+          setDays(localDays);
+        } else if (cloudDays) {
+          localStorage.setItem(KEY, JSON.stringify(cloudDays));
+          if (cloudUpdatedAt > 0) localStorage.setItem(PLAN_UPDATED_AT_KEY, String(cloudUpdatedAt));
+          setDays(cloudDays);
+        } else {
+          setDays(initial());
+        }
+
+        localStorage.setItem(PLAN_OWNER_KEY, userId);
+        setCloudPlanReady(true);
+      } catch (error) {
+        console.error('[training] cloud workout plan restore failed:', error);
+        toast({
+          title: 'Workout plan sync unavailable',
+          message: 'Your saved plan was kept on this device. STRYVEN will not overwrite the cloud copy until it can load it safely.',
+          type: 'error',
+        });
       }
     }
+
     void restoreCloudPlan();
     return () => {
       cancelled = true;
@@ -248,11 +273,19 @@ export function SixDayWorkout() {
           image: exercise.image ?? null,
         })),
       }));
+      const localUpdatedAt = Number(localStorage.getItem(PLAN_UPDATED_AT_KEY) || Date.now());
       void supabase
         .from('workout_plans')
-        .upsert({ user_id: userId, days: cloudDays, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+        .upsert({ user_id: userId, days: cloudDays, updated_at: new Date(localUpdatedAt).toISOString() }, { onConflict: 'user_id' })
         .then(({ error }) => {
-          if (error) console.error('[training] six-day plan cloud sync failed:', error);
+          if (error) {
+            console.error('[training] six-day plan cloud sync failed:', error);
+            toast({
+              title: 'Workout plan not synced',
+              message: 'Your edits are saved on this device, but cloud sync failed. Check your connection and try again.',
+              type: 'error',
+            });
+          }
         });
     }, 900);
     return () => window.clearTimeout(timeout);
@@ -345,6 +378,7 @@ export function SixDayWorkout() {
   const persist = (next: Day[]) => {
     setDays(next);
     localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(PLAN_UPDATED_AT_KEY, String(Date.now()));
   };
 
   const updateCurrent = (fn: (d: Day) => Day) => persist(days.map((d, i) => (i === safeActive ? fn(d) : d)));
