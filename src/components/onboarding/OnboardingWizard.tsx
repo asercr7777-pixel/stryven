@@ -29,7 +29,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   };
 
   return (
-    <div className="sv-monolith max-w-2xl mx-auto my-6 overflow-hidden animate-fade-in">
+    <div className="stryven-onboarding sv-monolith max-w-2xl mx-auto my-6 overflow-hidden animate-fade-in">
       <div className="h-[2px] w-full bg-gradient-to-r from-accent-500 via-accent-sec-400 to-transparent" />
       <div className="p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.1]">
