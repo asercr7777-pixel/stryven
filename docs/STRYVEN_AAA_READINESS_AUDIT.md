@@ -2,11 +2,11 @@
 **Audit date:** 12 December 2026  
 **Repository:** `asercr7777-pixel/stryven` / `main`  
 **Production:** `https://stryven.vercel.app`  
-**Audited release:** 2.7.0 (Aegis Obsidian foundation + cross-device sync repair)
+**Audited release:** 2.8.0 (Aegis Obsidian + native route motion + responsive refinement)
 
 ## Executive verdict
 
-**Current readiness: 6.4/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.7.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
+**Current readiness: 6.6/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.8.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
 
 The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes in 2.6.3; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
 
@@ -18,7 +18,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 **Evidence:** Supabase production logs recorded six HTTP 403 calls to `dispatch_stryven_action` on 12 Dec 2026. The corresponding Postgres error was `Daily non-canonical main quest XP budget reached` (SQLSTATE 42501). The account's daily progression events showed 13 non-canonical Main Quest events totalling 270 base XP, confirming the count limit—not a database outage—was reached.
 
-**Fix in 2.7.0:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
+**Fix in 2.8.0:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
 
 **Not changed:** Server anti-cheat limits, canonical quest rewards, XP math, or progression RPC contracts.
 
@@ -75,7 +75,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 | Responsive readiness | 6.5/10 provisional | Responsive structures exist; device-by-device visual QA is still required |
 | Performance suitability | 7.5/10 provisional | Lightweight React/Tailwind stack; continue avoiding heavy effects |
 
-**Overall provisional readiness: 6.4/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
+**Overall provisional readiness: 6.6/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
 
 ## Release validation status
 
@@ -96,7 +96,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 ## Change safety
 
-The 2.7.0 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
+The 2.8.0 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
 
 
 ## Follow-up engineering pass — 12 December 2026
@@ -130,3 +130,21 @@ No broad permission revocations were made in this pass. Next security task is a 
 - Complete real account-level laptop↔phone sync checks for Training and Study, including conflict and offline recovery.
 - Enable leaked-password protection and complete the targeted SECURITY DEFINER review.
 - Do not award 10/10 until these gates have evidence.
+
+
+### 2.8.0 release verification
+- GitHub Actions run `49011842928` on commit `c6818027f3237d3dc6d23f8cc463fda7beaa48d0`: **success**.
+- Passed: npm install, `npm audit --audit-level=high`, 81/81 tests, TypeScript typecheck, ESLint, and Vite production build.
+- Vercel Production deployment `dpl_Gaw4inpND5kVhZGmEx2bgpvYK552`: **READY**, aliases include `https://stryven.vercel.app`, exact Git SHA matches the quality run.
+- Homepage HTTP check: 200 OK.
+- Runtime error aggregation: no errors in the last 7 days.
+
+### Vercel production environment-variable review
+- Project production environment contains only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- Both are encrypted at rest in Vercel; Vercel returned no security issue flags for either variable.
+- No service-role or server-secret environment variable is configured in this project's production environment.
+- `.env.example` contains placeholders only.
+- This is a review of Vercel project environment metadata and the tracked example file, not a complete GitHub secret-scanning report or proof that no credential was ever committed historically.
+
+### Updated readiness assessment
+The 2.8.0 release improves navigation motion, public/auth visual hierarchy, and low-end-device rendering cost. The engineering gate is green and production points to the tested SHA. The score remains **6.6/10 provisional** because this pass still lacks real browser screenshot/interaction coverage, a two-device sync test, full per-function SECURITY DEFINER remediation, and the user-side leaked-password-protection setting. A numerical 10/10 cannot be honestly certified until each gate is closed with evidence.
