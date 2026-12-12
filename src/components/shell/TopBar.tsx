@@ -36,7 +36,7 @@ export function TopBar({ current, onNavigate }: TopBarProps) {
   return (
     <header
       aria-label="Workspace header"
-      className="hidden lg:flex h-14 items-center justify-between gap-4 border-b border-white/[0.1] bg-canvas/94 px-6 backdrop-blur-xl sticky top-0 z-30"
+      className="stryven-topbar hidden lg:flex h-14 items-center justify-between gap-4 border-b border-white/[0.1] bg-canvas/94 px-8 backdrop-blur-xl sticky top-0 z-30"
     >
       <div className="flex items-center gap-2.5 text-xs font-mono text-ink-400">
         <span className="font-semibold text-ink-200 tracking-[0.16em]">STRYVEN</span>
