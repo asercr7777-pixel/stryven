@@ -2037,14 +2037,13 @@ async function updatePrivacy(patch: Partial<PrivacySettings>): Promise<boolean> 
   return true;
 }
 
-function claimRankReward(rankId: string): boolean {
+function applyLocalRankReward(rankId: string): boolean {
   let claimed = false;
   setState((s) => {
     if (s.rankRewardsClaimed.includes(rankId)) return s;
     const rank = RANKS.find((r) => r.id === rankId);
     if (!rank || s.xp < rank.xpRequired) return s;
     claimed = true;
-    playSound('rankup');
     const newItems: InventoryItem[] = rank.rewards.map((r) => ({
       id: r.itemId,
       type: r.type as InventoryItem['type'],
@@ -2059,15 +2058,43 @@ function claimRankReward(rankId: string): boolean {
       rankRewardsClaimed: [...s.rankRewardsClaimed, rankId],
     };
   });
-  if (claimed) dispatchProgressionAction('claim_rank_reward', { rankId });
   return claimed;
 }
 
-function claimAllRankRewards(): string[] {
+async function claimRankReward(rankId: string): Promise<boolean> {
+  const rank = RANKS.find((item) => item.id === rankId);
+  if (!rank || globalState.xp < rank.xpRequired || globalState.rankRewardsClaimed.includes(rankId)) {
+    return false;
+  }
+
+  const hasProgressionCloud = isSupabaseConfigured() && Boolean(globalUserId);
+  if (!hasProgressionCloud || missingDispatchRpc) {
+    if (!applyLocalRankReward(rankId)) return false;
+    const accepted = await dispatchProgressionAction('claim_rank_reward', { rankId });
+    if (!accepted) return false;
+    playSound('rankup');
+    return true;
+  }
+
+  // Online claims are server-first. The returned authoritative state updates the
+  // inventory only after the server verifies the XP threshold and reward mapping.
+  const accepted = await dispatchProgressionAction('claim_rank_reward', { rankId });
+  if (!accepted) return false;
+
+  // If the RPC disappeared during this request, it was safely queued for retry.
+  // Keep the local/offline experience consistent while the queued action syncs.
+  if (missingDispatchRpc && !globalState.rankRewardsClaimed.includes(rankId)) {
+    applyLocalRankReward(rankId);
+  }
+  playSound('rankup');
+  return true;
+}
+
+async function claimAllRankRewards(): Promise<string[]> {
   const claimable = getClaimableRankIds(globalState.xp, globalState.rankRewardsClaimed);
   const claimedIds: string[] = [];
   for (const rankId of claimable) {
-    if (claimRankReward(rankId)) {
+    if (await claimRankReward(rankId)) {
       claimedIds.push(rankId);
     }
   }
@@ -2549,8 +2576,8 @@ export interface StoreActions {
     durationSeconds: number,
     metadata?: Record<string, unknown>,
   ) => void;
-  claimRankReward: (rankId: string) => boolean;
-  claimAllRankRewards: () => string[];
+  claimRankReward: (rankId: string) => Promise<boolean>;
+  claimAllRankRewards: () => Promise<string[]>;
   updateStudyGoals: (patch: Partial<StudyGoals>) => void;
   completeStudySession: (input: {
     subjectId: string | null;
