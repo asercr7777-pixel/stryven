@@ -232,7 +232,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="stryven-leaderboard space-y-6">
       <PageHeader
         eyebrow="Hunter Standings"
         title="Leaderboard"
