@@ -208,7 +208,7 @@ A metadata review of every public SECURITY DEFINER function was performed:
 ### Hunter Profile Study analytics
 - Profile previously read Study subjects from localStorage only, so a device with cloud subjects but an empty local cache could show incomplete Study breakdowns.
 - Profile now reuses the Study domain hook, which merges cloud and local subjects and reads the same cloud-backed sessions and goals as the Study workspace.
-- This is in the 2.9.1 main-branch candidate; it has passed CI but is not yet included in the current Production deployment.
+- At the time of this initial follow-up note, this was still a main-branch candidate. The later 2.9.1 Production deployment section below supersedes that status.
 
 ### Leaderboard schema verification
 The live Supabase `public.leaderboard` table contains the extended fields requested by the current client query: `weekly_xp`, `week_key`, `best_streak`, `total_points`, `discipline_score`, `tasks_completed`, `rank_id`, `rank_name`, `rank_emoji`, and `aura_color`. The former “extended columns await migration” notice should therefore no longer be caused by missing columns in the current database. If it persists in an existing browser, the remaining likely cause is a stale client/PWA build or API schema cache, not an absent leaderboard column.
@@ -216,13 +216,13 @@ The live Supabase `public.leaderboard` table contains the extended fields reques
 ### 2.9.1 engineering verification
 - GitHub Actions run `49014463418` on commit `ad959bd9168b3d5022c9431fb83f63306b1cf783`: **success** — dependency security audit, 81/81 tests, TypeScript, ESLint, and production build.
 - Current main branch includes the cloud-backed Profile Study change and rank-claim reliability improvements.
-- Production currently remains on the earlier deployment commit `0f7c94171ec1b8defd68dafe4eb245c27549490f` (2.9.0 code line). Its served service-worker cache is still `v2.8.2-mobile-auth`; the 2.9.1 cache bump has not reached Production.
+- At the time of this initial follow-up note, Production still served the 2.9.0 code line. The later 2.9.1 Production deployment section below supersedes that status.
 
 ### Deployment quota blocker
-A manual Vercel deployment request was rejected with HTTP 402: `api-deployments-free-per-day` (more than 100 deployments; retry after 24 hours). The available desktop sandbox has no authenticated Vercel CLI session, so the documented CLI fallback is unavailable here. No project billing/security setting was changed. The 2.9.1 source is committed and CI-green on GitHub, but its Production deployment is blocked until Vercel's deployment quota resets or the project plan allows more deployments.
+A manual Vercel deployment request was initially rejected with HTTP 402: `api-deployments-free-per-day`. A subsequent automatic Git deployment succeeded; see the later 2.9.1 Production deployment section below. No project billing/security setting was changed.
 
 ### Current honest score
-**7.2/10 provisional — not AAA certified.** Public Landing and Auth have desktop/mobile screenshot review and responsive overflow checks. The quality gate is green. Remaining blockers: authenticated visual/interaction QA for the seven workspaces, real laptop↔phone sync verification, Supabase leaked-password protection, final targeted cleanup of advisor warnings, and successful deployment of the 2.9.1 candidate after Vercel quota recovery.
+**7.2/10 provisional — not AAA certified.** Public Landing and Auth have desktop/mobile screenshot review and responsive overflow checks. The quality gate is green. Remaining blockers at the time: authenticated visual/interaction QA for the seven workspaces, real laptop↔phone sync verification, Supabase leaked-password protection, and final targeted cleanup of advisor warnings. The deployment blocker was subsequently resolved.
 
 
 ## 12 December 2026 — live Supabase security re-audit
@@ -252,7 +252,7 @@ A fresh production read-only audit was run against project `qpjnxqrkyrfhxvadvhmv
 Leaked Password Protection is a Supabase Auth dashboard control and is not exposed by the connected project tools. It remains disabled; it has not been changed. Enable it in Supabase Dashboard → Authentication → Attack Protection → Leaked Password Protection.
 
 ### Score remains 7.2/10 provisional
-This re-audit confirms important database protections, but it does not replace authenticated browser QA, cross-device user-data verification, or a successful 2.9.1 production deployment. A numeric 10/10 rating would be misleading while those release gates remain open.
+This re-audit confirms important database protections, but it does not replace authenticated browser QA or cross-device user-data verification. The successful 2.9.1 production deployment is recorded below. A numeric 10/10 rating would be misleading while those release gates remain open.
 
 
 ### 2.9.1 Production deployment — verified
