@@ -72,7 +72,7 @@ export function Profile() {
 
   // Reuse the Study domain hook so the dossier reads the same cloud-merged
   // subjects, goals, sessions, and analytics as the Study workspace.
-  const { analytics: studyAnalytics } = useStudy();
+  const { analytics: studyAnalytics, goals: studyGoals } = useStudy();
 
   const equippedTitle = TITLES.find((item) => item.id === state.equipped.title);
   const equippedAura = AURAS.find((item) => item.id === state.equipped.aura);
