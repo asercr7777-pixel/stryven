@@ -223,3 +223,33 @@ A manual Vercel deployment request was rejected with HTTP 402: `api-deployments-
 
 ### Current honest score
 **7.2/10 provisional — not AAA certified.** Public Landing and Auth have desktop/mobile screenshot review and responsive overflow checks. The quality gate is green. Remaining blockers: authenticated visual/interaction QA for the seven workspaces, real laptop↔phone sync verification, Supabase leaked-password protection, final targeted cleanup of advisor warnings, and successful deployment of the 2.9.1 candidate after Vercel quota recovery.
+
+
+## 12 December 2026 — live Supabase security re-audit
+
+A fresh production read-only audit was run against project `qpjnxqrkyrfhxvadvhmv` after the 2.9.1 candidate work.
+
+### Verified database controls
+- Project status: `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- All **34/34** tables in the exposed `public` schema have RLS enabled; **0/34** are missing RLS.
+- No `SECURITY DEFINER` function in `public` is executable by `anon`.
+- The 23 authenticated-executable SECURITY DEFINER findings are authenticated RPCs, not anonymous endpoints. Each was inspected for a direct `auth.uid()` identity reference or delegation to the `can_manage_clan` / `is_clan_leader_exact` identity checks. The role-change function `set_clan_member_role` delegates to `is_clan_leader_exact`.
+- `public`, `auth`, and `extensions` all deny schema CREATE to `anon`, `authenticated`, and `PUBLIC`. The fixed search paths on the clan functions therefore cannot be shadowed by those API roles.
+- The security linter's remaining findings are: leaked-password protection disabled, 23 authenticated-callable SECURITY DEFINER functions, and `pg_net` installed in `public`.
+
+### Decisions — no unsafe blanket remediation
+- Do **not** revoke authenticated EXECUTE from all 23 functions: several are required by the app's progression, preferences, leaderboard, clan, and workout RPC flows.
+- Do **not** mass-convert them to SECURITY INVOKER: the RPCs intentionally perform owner-checked writes across RLS-protected tables.
+- `pg_net` is currently non-relocatable in this database; do not attempt a blind schema move.
+- The backup schema `stryven_recovery_backup_20261212` remains intact. Its no-primary-key and unused-index advisor notices are informational backup-schema artifacts; they are not a reason to alter production tables or delete backup data.
+
+### Repository secret/config scan
+- The recursive `main` tree contains `.env.example` only among environment-file candidates; it contains placeholder Supabase URL and public anon-key values, not credentials.
+- No tracked `.env`, service-role key file, PEM/private-key file, or file named as a secrets/credentials store was present in the repository tree at scan time.
+- This is a tracked-file/path audit, not a guarantee that no secret ever appeared in commit history or GitHub Actions settings. GitHub secret-scanning alert access was not available through the connected repository tools.
+
+### Manual Auth control still outstanding
+Leaked Password Protection is a Supabase Auth dashboard control and is not exposed by the connected project tools. It remains disabled; it has not been changed. Enable it in Supabase Dashboard → Authentication → Attack Protection → Leaked Password Protection.
+
+### Score remains 7.2/10 provisional
+This re-audit confirms important database protections, but it does not replace authenticated browser QA, cross-device user-data verification, or a successful 2.9.1 production deployment. A numeric 10/10 rating would be misleading while those release gates remain open.
