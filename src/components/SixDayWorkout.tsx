@@ -243,7 +243,7 @@ export function SixDayWorkout() {
           setDays(initial());
         }
 
-        localStorage.setItem(PLAN_OWNER_KEY, userId);
+        localStorage.setItem(PLAN_OWNER_KEY, userId!);
         setCloudPlanReady(true);
       } catch (error) {
         console.error('[training] cloud workout plan restore failed:', error);
