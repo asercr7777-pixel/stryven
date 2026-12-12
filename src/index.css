@@ -498,3 +498,49 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .study-analytics-intro p { max-width:460px; color:rgb(var(--ink-400)); font-size:12px; line-height:1.7; }
 @media(max-width:1100px) { .study-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .study-focus-layout,.study-subjects-layout { grid-template-columns:1fr; } .study-timer-deck { min-height:unset; } }
 @media(max-width:640px) { .study-overview-grid { gap:9px; } .study-overview-card { padding:15px; border-radius:17px; } .study-overview-icon { margin-bottom:13px; } .study-overview-card strong { font-size:1.55rem; } .study-live-status { padding:9px 11px; font-size:8px; } .study-workspace-heading { align-items:flex-start; } .study-timer-deck { padding:17px!important; gap:19px!important; } .study-timer-digits { font-size:clamp(2.8rem,13vw,4.4rem)!important; } .study-section-kicker { padding-inline:18px; } }
+
+/* Public acquisition journey — editorial landing and premium access gateway */
+.stryven-landing { background:linear-gradient(180deg,rgb(var(--site-bg)),rgb(var(--bg-canvas)) 42%,rgb(var(--site-bg)); }
+.stryven-public-header { border-bottom:1px solid rgb(var(--line-hairline)/.16)!important; box-shadow:0 12px 45px -38px rgba(0,0,0,.9); }
+.stryven-public-header nav a { position:relative; padding-block:8px; }
+.stryven-public-header nav a::after { content:""; position:absolute; left:0; right:100%; bottom:0; height:1px; background:rgb(var(--accent-400)); transition:right .22s ease; }
+.stryven-public-header nav a:hover::after { right:0; }
+.stryven-landing-hero { min-height: min(850px,calc(100svh - 76px)); display:flex; flex-direction:column; justify-content:space-between; }
+.stryven-landing-hero > div.relative { width:100%; flex:1; display:flex; align-items:center; }
+.stryven-landing-hero h1 { max-width:900px!important; font-size:clamp(3.3rem,7.1vw,7.4rem)!important; line-height:.96!important; letter-spacing:-.075em!important; text-wrap:balance; }
+.stryven-landing-hero p { max-width:610px; font-size:clamp(14px,1.25vw,18px)!important; line-height:1.8!important; }
+.stryven-landing-hero .sv-monolith { padding:26px!important; border-radius:24px!important; background:linear-gradient(145deg,rgb(var(--bg-elevated-1)/.94),rgb(var(--bg-canvas)/.76)); backdrop-filter:blur(18px); }
+#about,#preview,#ecosystem,#progression,#faq { position:relative; }
+#about > div,#preview > div,#ecosystem > div,#progression > div,#faq > div { padding-top:clamp(64px,8vw,112px)!important; padding-bottom:clamp(64px,8vw,112px)!important; }
+#about h2,#preview h2,#ecosystem h2,#progression h2,#faq h2 { font-size:clamp(2rem,4.4vw,3.7rem)!important; line-height:1.02!important; letter-spacing:-.065em!important; text-wrap:balance; }
+#about .sv-monolith,#preview .sv-monolith,#ecosystem .sv-panel,#progression .sv-panel,#faq .sv-panel { border-radius:24px!important; box-shadow:0 28px 75px -52px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.045); }
+.stryven-auth { grid-template-columns:minmax(0,1.05fr) minmax(420px,.95fr)!important; }
+.stryven-auth-visual { position:sticky; top:0; height:100svh; min-height:680px!important; border-right:1px solid rgb(var(--line-hairline)/.16)!important; }
+.stryven-auth-visual::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(135deg,rgb(var(--accent-500)/.12),transparent 38%,rgba(0,0,0,.22)); }
+.stryven-auth-visual > img { filter:saturate(.78) contrast(1.08); }
+.stryven-auth-visual h1 { max-width:640px; font-size:clamp(2.8rem,4.6vw,5.2rem)!important; line-height:.99!important; letter-spacing:-.065em!important; text-wrap:balance; }
+.stryven-auth-visual ul { display:grid; gap:15px!important; }
+.stryven-auth-form { min-height:100svh; padding:clamp(28px,6vw,88px)!important; }
+.stryven-auth-form > div { width:min(100%,510px); max-width:510px!important; padding:clamp(26px,3.5vw,48px)!important; border-radius:28px!important; border-color:rgb(var(--line-hairline)/.18)!important; background:linear-gradient(150deg,rgb(var(--bg-elevated-1)/.97),rgb(var(--bg-canvas)/.93))!important; box-shadow:0 36px 100px -55px rgba(0,0,0,.98),inset 0 1px 0 rgba(255,255,255,.06)!important; }
+.stryven-auth-form h2 { font-size:clamp(1.8rem,3vw,2.5rem)!important; letter-spacing:-.055em!important; }
+.stryven-auth-form form { display:grid; gap:17px!important; }
+.stryven-auth-form label { display:inline-block; margin-bottom:5px; }
+.stryven-auth-form .input { min-height:54px!important; border-radius:14px!important; }
+.stryven-auth-form [role="tablist"] { padding:5px; border:1px solid rgb(var(--line-hairline)/.14)!important; border-radius:14px; background:rgb(var(--ink-950)/.45); }
+.stryven-auth-form [role="tab"] { border:0!important; border-radius:10px; }
+.stryven-auth-form [role="tab"][aria-selected="true"] { background:rgb(var(--accent-500)/.14); box-shadow:inset 0 0 0 1px rgb(var(--accent-400)/.24); }
+@media(max-width:1023px) {
+ .stryven-landing-hero { min-height:unset; }
+ .stryven-landing-hero > div.relative { min-height:640px; }
+ .stryven-auth { grid-template-columns:1fr!important; }
+ .stryven-auth-visual { position:relative; height:auto; min-height:440px!important; }
+ .stryven-auth-form { min-height:auto; padding:34px 24px 56px!important; }
+}
+@media(max-width:640px) {
+ .stryven-landing-hero h1 { font-size:clamp(3rem,13vw,4.5rem)!important; }
+ .stryven-landing-hero > div.relative { min-height:620px; padding-top:70px!important; padding-bottom:55px!important; }
+ #about > div,#preview > div,#ecosystem > div,#progression > div,#faq > div { padding-top:58px!important; padding-bottom:58px!important; }
+ .stryven-auth-visual { min-height:410px!important; padding:25px!important; }
+ .stryven-auth-visual h1 { font-size:2.65rem!important; }
+ .stryven-auth-form > div { padding:23px!important; }
+}
