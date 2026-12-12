@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { Navigation, type ViewId } from './components/shell/Navigation';
 import { TopBar } from './components/shell/TopBar';
@@ -96,6 +97,29 @@ function PageLoader() {
   );
 }
 
+
+function runRouteTransition(update: () => void, reducedMotion: boolean) {
+  if (reducedMotion || typeof document === 'undefined') {
+    update();
+    return;
+  }
+
+  const viewDocument = document as Document & {
+    startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+  };
+  if (typeof viewDocument.startViewTransition !== 'function') {
+    update();
+    return;
+  }
+
+  try {
+    const transition = viewDocument.startViewTransition(() => flushSync(update));
+    void transition.finished.catch(() => undefined);
+  } catch {
+    update();
+  }
+}
+
 function AppContent() {
   const { user, loading } = useAuth();
   const { state, cloudLoaded, cloudError, retryCloudLoad, loadFromCloud, setUserId } = useStore();
@@ -148,13 +172,15 @@ function AppContent() {
 
   useEffect(() => {
     const onPopState = () => {
-      setView(getViewFromUrl());
-      setPublicScreen(getInitialPublicScreen());
-      setAuthMode(getInitialAuthMode());
+      runRouteTransition(() => {
+        setView(getViewFromUrl());
+        setPublicScreen(getInitialPublicScreen());
+        setAuthMode(getInitialAuthMode());
+      }, Boolean(state.accessibility?.reducedMotion));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [state.accessibility?.reducedMotion]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -176,31 +202,37 @@ function AppContent() {
   }, [state.theme, state.accessibility]);
 
   const handleNavigate = (target: ViewId) => {
-    setView(target);
-    const url = new URL(window.location.href);
-    url.searchParams.delete('mode');
-    url.searchParams.set('view', target);
-    window.history.pushState({}, '', url);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    runRouteTransition(() => {
+      setView(target);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('mode');
+      url.searchParams.set('view', target);
+      window.history.pushState({}, '', url);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, Boolean(state.accessibility?.reducedMotion));
   };
 
   const handleOpenAuth = (mode: 'login' | 'signup') => {
-    setAuthMode(mode);
-    setPublicScreen('auth');
-    const url = new URL(window.location.href);
-    url.searchParams.set('view', 'auth');
-    url.searchParams.set('mode', mode);
-    window.history.pushState({}, '', url);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    runRouteTransition(() => {
+      setAuthMode(mode);
+      setPublicScreen('auth');
+      const url = new URL(window.location.href);
+      url.searchParams.set('view', 'auth');
+      url.searchParams.set('mode', mode);
+      window.history.pushState({}, '', url);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, Boolean(state.accessibility?.reducedMotion));
   };
 
   const handleBackToLanding = () => {
-    setPublicScreen('landing');
-    const url = new URL(window.location.href);
-    url.searchParams.delete('view');
-    url.searchParams.delete('mode');
-    window.history.pushState({}, '', url);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    runRouteTransition(() => {
+      setPublicScreen('landing');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('view');
+      url.searchParams.delete('mode');
+      window.history.pushState({}, '', url);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, Boolean(state.accessibility?.reducedMotion));
   };
 
   const handleCompleteOnboarding = (targetView?: ViewId) => {
