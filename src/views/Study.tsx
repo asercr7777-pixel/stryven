@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Flame, Clock3, Target, CalendarDays, Sparkles } from 'lucide-react';
+import { Flame, Clock3, Target, CalendarDays, Sparkles } from 'lucide-react';
 import { useStudy } from '../hooks/useStudy';
 import { formatStudyDuration } from '../lib/study';
 import { PageHeader } from '../components/ui/PageHeader';
