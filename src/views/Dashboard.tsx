@@ -331,7 +331,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   }, [state.workoutSessions, state.history, studySessions]);
 
   return (
-    <div className="space-y-6">
+    <div className="stryven-dashboard space-y-6">
       {/* 1. Architectural Command Overview Stage */}
       <section className="sv-monolith overflow-hidden" aria-label="Command Overview">
         <div className="h-[2px] w-full bg-gradient-to-r from-accent-500/90 via-accent-sec-400/70 to-transparent" />
