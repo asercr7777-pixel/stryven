@@ -276,3 +276,12 @@ Older scorecard paragraphs and historical release notes above describe earlier 2
 - GitHub Actions quality gate run `49020866708` passed: 81/81 tests, dependency audit, TypeScript typecheck, ESLint, and production build.
 - Vercel deployment quota currently rejects additional deployments with HTTP 402 (`api-deployments-free-per-day`). A production build created from the intermediate Dashboard commit was temporarily rolled back to the last known-good 2.9.1 deployment while the corrected source completed CI. Production alias `stryven.vercel.app` is verified to point to deployment `dpl_4E5kyLZHYUjX38rokTBk8YgeECR5`; the latest corrected source remains on `main` and is not yet live.
 - This is not a 10/10 sign-off. Authenticated end-to-end browser QA, real cross-device verification, complete visual rebuild across every module, and the remaining manual Supabase Auth leaked-password protection setting remain release gates.
+
+
+## 2026-12-12 — 2.9.2 source verification and production state (correction)
+
+- Source version metadata is now **2.9.2** (`package.json`, lockfile root package, `src/lib/version.ts`, and service-worker cache identifier).
+- The authoritative quality-gate run for source commit `ed9c2fb372a54990fe3aa59cfb93cc2d249aa822` is GitHub Actions run **49021024795**, conclusion **success**. Its completed job confirms dependency security audit, unit/security regression tests, TypeScript typecheck, ESLint, and production build all passed.
+- Correction to the earlier follow-up note: run `49020866708` was not the final verified quality gate. Use run `49021024795` as the verified 2.9.2 result.
+- Production is **not** on 2.9.2. The live alias `stryven.vercel.app` currently points to last-known-good deployment `dpl_4E5kyLZHYUjX38rokTBk8YgeECR5` (2.9.1). Vercel rejected new deployment creation with HTTP 402 due to the free daily deployment quota. No billing change was made.
+- Therefore, 2.9.2 changes are verified on GitHub main but are not yet user-facing in Production. Do not describe the current live site as 2.9.2 until the alias is verified against a successful deployment.
