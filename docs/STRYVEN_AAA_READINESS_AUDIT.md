@@ -2,11 +2,11 @@
 **Audit date:** 12 December 2026  
 **Repository:** `asercr7777-pixel/stryven` / `main`  
 **Production:** `https://stryven.vercel.app`  
-**Audited release:** 2.6.3 (cross-device sync repair in progress)
+**Audited release:** 2.7.0 (Aegis Obsidian foundation + cross-device sync repair)
 
 ## Executive verdict
 
-**Current readiness: 6.4/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection.
+**Current readiness: 6.4/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.7.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
 
 The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes in 2.6.3; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
 
@@ -18,7 +18,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 **Evidence:** Supabase production logs recorded six HTTP 403 calls to `dispatch_stryven_action` on 12 Dec 2026. The corresponding Postgres error was `Daily non-canonical main quest XP budget reached` (SQLSTATE 42501). The account's daily progression events showed 13 non-canonical Main Quest events totalling 270 base XP, confirming the count limit—not a database outage—was reached.
 
-**Fix in 2.6.3:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
+**Fix in 2.7.0:** The action dispatcher now identifies this exact server response and explains the daily custom Main Quest limit. Main Quest success feedback and confetti are shown only after the server confirms the action. Pending quest configuration must also save successfully before completion is dispatched.
 
 **Not changed:** Server anti-cheat limits, canonical quest rewards, XP math, or progression RPC contracts.
 
@@ -80,8 +80,8 @@ The product has a meaningful feature set and a protected server-authoritative pr
 ## Release validation status
 
 - Production deployment for commit `3c878235c708bf7665b116f47ce905f421061950`: Vercel state **READY**.
-- GitHub Actions quality workflow for the latest commit: running at the time this report was written.
-- Previous release `e2695f0`: quality workflow passed unit/security tests, typecheck, lint and production build. That result does not substitute for the current patch's workflow.
+- GitHub Actions run `49010368214` for code commit `c9fb05d`: **success** — 81/81 tests, dependency security audit, typecheck, lint and production build all passed.
+- Vercel production deployment for `c9fb05d`: **READY**. Version/cache metadata was then advanced to 2.7.0; the follow-up deployment and CI run are separate checks.
 - No production browser screenshot audit was available during this pass.
 
 ## AAA completion gates
@@ -96,4 +96,4 @@ The product has a meaningful feature set and a protected server-authoritative pr
 
 ## Change safety
 
-The 2.6.3 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
+The 2.7.0 changes preserve Supabase Auth, RLS, server-authoritative progression, XP/rank calculations, existing training history and the eight-theme system. No user workout or progression records were intentionally deleted or rewritten.
