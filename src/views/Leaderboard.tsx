@@ -98,7 +98,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         if (!baseQuery.error) {
           setRows((baseQuery.data as RawLeaderboardRow[] | null) ?? []);
           setSchemaNotice(
-            'Weekly XP and best-streak columns await database migration; showing all-time and streak records.',
+            'Weekly and best-streak fields are temporarily unavailable from the API; showing core standings. Refresh to retry.',
           );
           return;
         }
@@ -108,7 +108,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
           const minimalQuery = await supabase.from('leaderboard').select('*').limit(200);
           if (minimalQuery.error) throw minimalQuery.error;
           setRows((minimalQuery.data as RawLeaderboardRow[] | null) ?? []);
-          setSchemaNotice('Extended leaderboard columns await database migration; showing core all-time and streak records.');
+          setSchemaNotice('Extended leaderboard fields are temporarily unavailable from the API; showing core standings. Refresh to retry.');
           return;
         }
 
