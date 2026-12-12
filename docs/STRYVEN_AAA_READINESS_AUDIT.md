@@ -2,7 +2,7 @@
 **Audit date:** 12 December 2026  
 **Repository:** `asercr7777-pixel/stryven` / `main`  
 **Production:** `https://stryven.vercel.app`  
-**Audited release:** 2.8.1 (Aegis Obsidian + native route motion + Auth split-screen correction)
+**Audited release:** 2.8.2 (Aegis Obsidian + native route motion + responsive Auth refinement)
 
 ## Executive verdict
 
@@ -179,3 +179,19 @@ A metadata review of every public SECURITY DEFINER function was performed:
 - GitHub Actions run `49012474800` on commit `c60f718ef54a0703f3b0bd5e3c7c83172dce79e9`: **success** (install, dependency audit, 81 tests, typecheck, lint, build).
 - Vercel Production deployment `dpl_qDu3Yqf8dPkmzgb7WXLFYXjNHKWv`: **READY** and associated with the same code commit.
 - Public `https://stryven.vercel.app` serves the 2.8.1 production release and service worker cache `v2.8.1-auth-grid-fix`.
+
+
+### 2.8.2 mobile and browser verification
+- The mobile Auth intro block was shortened with smaller heading scale, reduced vertical padding, and tighter benefit-list spacing. This brings the account form closer to the first viewport without removing the explanatory content.
+- Production 390px viewport checks for Landing and Auth report `document.documentElement.scrollWidth === innerWidth` and `document.body.scrollWidth === innerWidth`; no horizontal overflow was detected.
+- A 768px Auth viewport also reported no horizontal overflow.
+- Chrome DevTools Protocol runtime monitoring on Landing and Auth recorded no JavaScript exceptions or error-level console entries. The only console info observed was the expected PWA install-banner suppression after the app captures the install prompt event.
+- The mobile Auth screenshot on 2.8.2 shows the compacted intro and the start of the registration card within the first screen.
+
+### 2.8.2 release verification
+- GitHub Actions run `49013430355` on commit `cfdf4e70cea3ee71bc212c76ce420a4ce7fc1846`: **success** (install, dependency security audit, 81/81 tests, typecheck, lint, build).
+- Vercel Production deployment `dpl_5L3aHoVnKbBLgsAZotMdhkF5FeJi`: **READY**, aliases include `https://stryven.vercel.app`, exact commit SHA matches the successful CI run.
+- Production service worker reports `v2.8.2-mobile-auth`.
+
+### Updated score
+**7.0/10 provisional.** The public experience and Auth now have desktop and mobile visual evidence, and the engineering pipeline is green. This is still not 10/10: the seven authenticated workspaces need a logged-in desktop/tablet/mobile visual and interaction audit, real laptop↔phone data-sync verification is pending, and the leaked-password setting plus function-level Supabase advisor remediation remain open.
