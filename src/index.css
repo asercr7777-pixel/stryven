@@ -544,3 +544,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
  .stryven-auth-visual h1 { font-size:2.65rem!important; }
  .stryven-auth-form > div { padding:23px!important; }
 }
+
+/* Micro-interactions: navigation, quest completion and reward feedback */
+@keyframes stryvenRouteEnter {
+  0% { opacity:0; transform:translate3d(0,18px,0) scale(.992); filter:blur(4px); }
+  65% { opacity:1; filter:blur(0); }
+  100% { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); }
+}
+@keyframes stryvenRouteSweep {
+  0% { transform:scaleX(0); opacity:0; }
+  25% { opacity:.9; }
+  100% { transform:scaleX(1); opacity:0; }
+}
+.stryven-route-stage { position:relative; isolation:isolate; animation:stryvenRouteEnter .42s cubic-bezier(.18,.72,.22,1) both; }
+.stryven-route-stage::before { content:""; position:absolute; z-index:2; top:-1px; left:0; right:0; height:2px; pointer-events:none; transform-origin:left; background:linear-gradient(90deg,transparent,rgb(var(--accent-400)),rgb(var(--accent-sec-400)),transparent); animation:stryvenRouteSweep .58s ease-out both; }
+.stryven-nav-link { transform:translateZ(0); transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease!important; }
+.stryven-nav-link:hover { transform:translateX(3px); }
+.stryven-nav-link[aria-current="page"] { box-shadow:inset 0 0 22px rgb(var(--accent-500)/.08),0 5px 18px -14px rgb(var(--accent-400)/.75); }
+.stryven-nav-link[aria-current="page"] > span[aria-hidden="true"] { animation:navActiveBar .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes navActiveBar { from { transform:scaleY(.15); opacity:0; } to { transform:scaleY(1); opacity:1; } }
+.quest-row { position:relative; transform-origin:left center; }
+.quest-row-pending .quest-complete-control { transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s ease,background .2s ease; }
+.quest-row-pending .quest-complete-control:hover { transform:scale(1.1); }
+.quest-row-complete { animation:questRowConfirm .48s cubic-bezier(.18,.75,.2,1) both; }
+.quest-row-complete::before { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,rgb(52 211 153/.12),transparent 72%); animation:questConfirmSweep .72s ease-out both; }
+@keyframes questRowConfirm { 0% { transform:translateX(-5px); background-color:rgb(52 211 153/.18); } 55% { transform:translateX(2px); } 100% { transform:translateX(0); } }
+@keyframes questConfirmSweep { from { opacity:1; transform:translateX(-12%); } to { opacity:0; transform:translateX(8%); } }
+.quest-check-pop { animation:questCheckPop .42s cubic-bezier(.18,.85,.25,1.35) both; filter:drop-shadow(0 0 9px rgb(52 211 153/.38)); }
+@keyframes questCheckPop { 0% { opacity:0; transform:scale(.35) rotate(-28deg); } 65% { opacity:1; transform:scale(1.22) rotate(5deg); } 100% { transform:scale(1) rotate(0); } }
+.quest-row-complete .text-emerald-400 { animation:questRewardReveal .35s .12s ease-out both; }
+@keyframes questRewardReveal { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce), [data-reduced-motion='true'] {
+ .stryven-route-stage,.stryven-route-stage::before,.stryven-nav-link,.quest-row-complete,.quest-row-complete::before,.quest-check-pop { animation:none!important; transition:none!important; transform:none!important; filter:none!important; }
+}
