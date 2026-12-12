@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
+import { useStudy } from '../hooks/useStudy';
 import { getRankByXp, getNextRank } from '../data/ranks';
 import { AURAS, BADGES, FRAMES, SHIELDS, TITLES, WEAPONS } from '../data/collections';
 import {
@@ -31,12 +32,7 @@ import {
   sanitizeCssHexColor,
 } from '../lib/progression';
 import { buildRankRewardRoadmap } from '../lib/rankRewards';
-import {
-  computeStudyAnalytics,
-  DEFAULT_STUDY_GOALS,
-  formatStudyDuration,
-  readLocalStudySubjects,
-} from '../lib/study';
+import { formatStudyDuration } from '../lib/study';
 import { formatDuration } from '../lib/format';
 import { getLocalDateKey } from '../lib/streak';
 import { XpBar } from '../components/ui/XpBar';
@@ -76,22 +72,9 @@ export function Profile() {
   const fullClearDays = countFullClearDays(state);
   const disciplineAverage = calculateAverageDiscipline(state);
 
-  const studySubjects = useMemo(
-    () => readLocalStudySubjects(user?.id ?? 'offline-hunter'),
-    [user?.id],
-  );
-  const studyGoals = state.studyGoals ?? DEFAULT_STUDY_GOALS;
-  const studySessions = useMemo(() => state.studySessions ?? [], [state.studySessions]);
-  const studyAnalytics = useMemo(
-    () =>
-      computeStudyAnalytics({
-        subjects: studySubjects,
-        sessions: studySessions,
-        goals: studyGoals,
-        todayKey,
-      }),
-    [studySubjects, studySessions, studyGoals, todayKey],
-  );
+  // Reuse the Study domain hook so the dossier reads the same cloud-merged
+  // subjects, goals, sessions, and analytics as the Study workspace.
+  const { analytics: studyAnalytics, sessions: studySessions } = useStudy();
 
   const equippedTitle = TITLES.find((item) => item.id === state.equipped.title);
   const equippedAura = AURAS.find((item) => item.id === state.equipped.aura);
