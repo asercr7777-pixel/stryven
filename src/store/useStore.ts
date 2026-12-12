@@ -530,21 +530,33 @@ function rollbackLocalWorkoutEntry(localId: string) {
   }
 }
 
-function dispatchProgressionAction(action: string, payload: Record<string, unknown> = {}) {
-  if (!isSupabaseConfigured() || !globalUserId) return;
+function dispatchProgressionAction(action: string, payload: Record<string, unknown> = {}): Promise<boolean> {
+  if (!isSupabaseConfigured() || !globalUserId) return Promise.resolve(true);
   const uidAtCall = globalUserId;
   const todayKey = todayStr();
   if (missingDispatchRpc) {
     queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
-    return;
+    return Promise.resolve(true);
   }
-  cloudQueue = cloudQueue.then(async () => {
-    if (uidAtCall !== globalUserId) return;
+
+  const actionPromise = cloudQueue.then(async (): Promise<boolean> => {
+    if (uidAtCall !== globalUserId) return false;
     if (missingDispatchRpc) {
       queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
-      return;
+      return true;
     }
-    await flushPreferencesInternal();
+
+    const hasPendingPreferences = Object.keys(pendingPrefPatch).length > 0;
+    const preferencesSaved = await flushPreferencesInternal();
+    if (hasPendingPreferences && !preferencesSaved) {
+      toast({
+        title: 'Quest setup not synced',
+        message: 'STRYVEN could not save the latest quest changes. Check your connection and try again.',
+        type: 'error',
+      });
+      return false;
+    }
+
     try {
       const { data, error } = await supabase.rpc('dispatch_stryven_action', {
         p_action: action,
@@ -558,8 +570,9 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
             console.warn('[STRYVEN] Cloud progression RPC (dispatch_stryven_action) awaits database migration; using local session state.');
           }
           queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
-          return;
+          return true;
         }
+
         console.error(`[dispatch:${action}] rpc error:`, error);
         if (isTransientProgressionError(error)) {
           queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
@@ -568,11 +581,18 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
           const meta = payload.metadata as Record<string, unknown> | undefined;
           if (typeof meta?.localId === 'string') rollbackLocalWorkoutEntry(meta.localId);
         }
+
+        const isDailyCustomQuestLimit =
+          error.code === '42501' &&
+          /Daily non-canonical main quest XP budget reached/i.test(error.message || '');
         toast({
-          title: 'Action not saved',
-          message: error.message || 'Server rejected this action and restored verified state.',
+          title: isDailyCustomQuestLimit ? 'Daily custom Main Quest limit reached' : 'Action not saved',
+          message: isDailyCustomQuestLimit
+            ? 'You have reached today’s allowance of 13 custom-created Main Quests or 600 base XP. Standard core quests are unaffected; this allowance resets with the daily rollover.'
+            : error.message || 'The server rejected this action. Your verified progress has been restored.',
           type: 'error',
         });
+
         const { data: fresh } = await supabase
           .from('user_state')
           .select('state')
@@ -581,21 +601,27 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
         if (uidAtCall === globalUserId && fresh?.state) {
           applyServerStateSlice(fresh.state as AppState);
         }
-        return;
+        return false;
       }
+
       if (uidAtCall === globalUserId && data && typeof data === 'object') {
         applyServerStateSlice(data as AppState);
       }
+      return true;
     } catch (err) {
       console.error(`[dispatch:${action}] error:`, err);
       queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
       toast({
-        title: 'Action not saved',
-        message: 'Unable to reach STRYVEN servers. Restoring last verified state.',
+        title: 'Action queued for sync',
+        message: 'STRYVEN could not reach the server. Your action is stored locally and will retry when the connection returns.',
         type: 'error',
       });
+      return false;
     }
   });
+
+  cloudQueue = actionPromise.then(() => undefined, () => undefined);
+  return actionPromise;
 }
 
 async function syncLeaderboardInternal(state: AppState): Promise<boolean> {
@@ -924,13 +950,15 @@ function toggleCoreTask(id: string) {
     return { ...withPoints, coins: withPoints.coins + coinReward };
   });
   if (dispatched) {
-    dispatchProgressionAction('complete_core_task', { taskId: id });
-    triggerConfetti(clearedDailyBoard ? 68 : 26);
-    toast({
-      title: clearedDailyBoard ? 'Daily quest board cleared!' : 'Quest completed',
-      message: (clearedDailyBoard ? 'Every active Main Quest is complete. ' : completedLabel + ' confirmed. ') + '+' + awardedXp + ' XP secured.',
-      type: 'reward',
-      icon: clearedDailyBoard ? '🏆' : '⚡',
+    void dispatchProgressionAction('complete_core_task', { taskId: id }).then((saved) => {
+      if (!saved) return;
+      triggerConfetti(clearedDailyBoard ? 68 : 26);
+      toast({
+        title: clearedDailyBoard ? 'Daily quest board cleared!' : 'Quest completed',
+        message: (clearedDailyBoard ? 'Every active Main Quest is complete. ' : completedLabel + ' confirmed. ') + '+' + awardedXp + ' XP secured.',
+        type: 'reward',
+        icon: clearedDailyBoard ? '🏆' : '⚡',
+      });
     });
   }
 }
