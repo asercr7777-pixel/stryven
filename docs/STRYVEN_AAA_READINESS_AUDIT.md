@@ -2,11 +2,11 @@
 **Audit date:** 12 December 2026  
 **Repository:** `asercr7777-pixel/stryven` / `main`  
 **Production:** `https://stryven.vercel.app`  
-**Audited release:** 2.8.0 (Aegis Obsidian + native route motion + responsive refinement)
+**Audited release:** 2.8.1 (Aegis Obsidian + native route motion + Auth split-screen correction)
 
 ## Executive verdict
 
-**Current readiness: 6.6/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.8.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
+**Current readiness: 6.8/10 — not AAA yet.** This is a provisional engineering/product audit based on source review, Supabase schema/RLS inspection, and production request logs. A full visual score is intentionally withheld because a live browser screenshot/session was not available for visual inspection. The 2.8.0 design foundation now updates the shared page-header composition, command rail, telemetry bar, and page-specific module art direction; it is a foundation, not a completed full visual rebuild.
 
 The product has a meaningful feature set and a protected server-authoritative progression model, but two user-facing reliability defects were found. Both have targeted code fixes in 2.6.3; the cross-device behavior still requires a real laptop-to-phone verification before it can be marked closed.
 
@@ -75,7 +75,7 @@ The product has a meaningful feature set and a protected server-authoritative pr
 | Responsive readiness | 6.5/10 provisional | Responsive structures exist; device-by-device visual QA is still required |
 | Performance suitability | 7.5/10 provisional | Lightweight React/Tailwind stack; continue avoiding heavy effects |
 
-**Overall provisional readiness: 6.6/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
+**Overall provisional readiness: 6.8/10.** The site must not be labelled AAA until the new sync tests pass, the two-device workflow is verified, and every public/authenticated screen passes visual and interaction QA.
 
 ## Release validation status
 
@@ -147,7 +147,7 @@ No broad permission revocations were made in this pass. Next security task is a 
 - This is a review of Vercel project environment metadata and the tracked example file, not a complete GitHub secret-scanning report or proof that no credential was ever committed historically.
 
 ### Updated readiness assessment
-The 2.8.0 release improves navigation motion, public/auth visual hierarchy, and low-end-device rendering cost. The engineering gate is green and production points to the tested SHA. The score remains **6.6/10 provisional** because this pass still lacks real browser screenshot/interaction coverage, a two-device sync test, full per-function SECURITY DEFINER remediation, and the user-side leaked-password-protection setting. A numerical 10/10 cannot be honestly certified until each gate is closed with evidence.
+The 2.8.0 release improves navigation motion, public/auth visual hierarchy, and low-end-device rendering cost. The engineering gate is green and production points to the tested SHA. The score remains **6.8/10 provisional** because this pass still lacks real browser screenshot/interaction coverage, a two-device sync test, full per-function SECURITY DEFINER remediation, and the user-side leaked-password-protection setting. A numerical 10/10 cannot be honestly certified until each gate is closed with evidence.
 
 
 ### Production asset verification
@@ -165,3 +165,17 @@ A metadata review of every public SECURITY DEFINER function was performed:
 - Legacy `syrox_*` workout RPCs remain authenticated-only and contain user ownership checks; they were not revoked because no complete dependency proof has yet been established and the existing backend contract is to be preserved.
 - These checks reduce concern about the warnings but do **not** clear the Supabase advisor findings. A migration should only revoke functions after a full frontend/backend call-site and contract audit.
 
+
+
+### 2.8.1 visual QA and correction
+- Reviewed the production Landing page at desktop width: hero, CTA hierarchy, rank card, system architecture, interactive console preview, and module overview rendered without visible layout breakage in the inspected viewport.
+- Reviewed production Signup and Login screens at desktop width.
+- Visual inspection exposed a real Auth layout defect: the CSS override defined two grid tracks while the React children were each assigned six of twelve tracks, causing the form to fall below the visual panel instead of appearing beside it.
+- Corrected `.stryven-auth` to use twelve explicit tracks, preserving the existing `lg:col-span-6` composition. The 2.8.1 production screenshot now shows the expected two-column visual/form split.
+- Confirmed signup uses placeholders rather than hard-coded test credentials; no form submission or account creation was performed.
+- The Landing/Signup/Login desktop pass is not a substitute for mobile or authenticated-module QA. Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile and Settings still need a full authenticated visual/interaction pass.
+
+### 2.8.1 release verification
+- GitHub Actions run `49012474800` on commit `c60f718ef54a0703f3b0bd5e3c7c83172dce79e9`: **success** (install, dependency audit, 81 tests, typecheck, lint, build).
+- Vercel Production deployment `dpl_qDu3Yqf8dPkmzgb7WXLFYXjNHKWv`: **READY** and associated with the same code commit.
+- Public `https://stryven.vercel.app` serves the 2.8.1 production release and service worker cache `v2.8.1-auth-grid-fix`.
