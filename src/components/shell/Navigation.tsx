@@ -54,7 +54,7 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
         aria-current={active ? 'page' : undefined}
         title={collapsed ? item.label : undefined}
         aria-label={item.label}
-        className={`stryven-nav-link group relative flex w-full items-center gap-3 rounded-[4px] px-3 min-h-[44px] text-sm font-medium transition-colors ${
+        className={`stryven-nav-link group relative flex w-full items-center gap-3 rounded-xl px-3 min-h-[48px] text-sm font-semibold transition-all duration-200 ${
           collapsed ? 'justify-center px-0' : ''
         } ${
           active
@@ -68,10 +68,12 @@ export function Navigation({ current, onNavigate, collapsed, onToggleCollapse }:
             className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] bg-accent-400"
           />
         )}
-        <Icon
-          size={17}
-          className={`shrink-0 ${active ? 'text-accent-400' : 'text-ink-400 group-hover:text-ink-200'}`}
-        />
+        <span className={`stryven-nav-icon ${active ? 'is-active' : ''}`}>
+          <Icon
+            size={17}
+            className={`shrink-0 ${active ? 'text-accent-400' : 'text-ink-400 group-hover:text-ink-200'}`}
+          />
+        </span>
         {!collapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
         {!collapsed && active && <ChevronRight size={14} className="text-accent-400/75 shrink-0" />}
       </button>
