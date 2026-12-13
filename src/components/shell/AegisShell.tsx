@@ -41,7 +41,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
 
   const renderNav = (compact = false) => (
     <nav aria-label="Main navigation" className={compact ? 'sv-sidebar-nav sv-sidebar-nav-compact' : 'sv-sidebar-nav'}>
-      <p className="sv-sidebar-label">WORKSPACE</p>
+      <p className="sv-sidebar-label">SYSTEM MODULES</p>
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const active = current === item.id;
@@ -56,7 +56,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
             <span className="sv-nav-icon"><Icon size={18} strokeWidth={active ? 2.2 : 1.8} /></span>
             <span className="sv-nav-copy">
               <span>{item.label}</span>
-              {active && <span className="sv-nav-current">CURRENT</span>}
+              {active && <span className="sv-nav-current">ACTIVE MODULE</span>}
             </span>
             {active && <span className="sv-nav-indicator" aria-hidden="true" />}
           </button>
@@ -72,7 +72,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
           <span className="sv-brand-mark"><Shield size={20} strokeWidth={1.8} /></span>
           <span className="sv-brand-type">
             <strong>STRYVEN</strong>
-            <small>HUNTER OPERATING SYSTEM</small>
+            <small>ASCENSION COMMAND DIVISION</small>
           </span>
         </button>
 
@@ -81,7 +81,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
 
         <div className="sv-sidebar-spacer" />
         <button type="button" onClick={() => handleNav('profile')} className="sv-rank-card">
-          <span className="sv-rank-card-top"><Sparkles size={13} /> HUNTER STATUS <ArrowUpRight size={13} /></span>
+          <span className="sv-rank-card-top"><Sparkles size={13} /> HUNTER IDENTITY <ArrowUpRight size={13} /></span>
           <span className="sv-rank-card-identity">
             <span className="sv-rank-avatar">{(state.username || 'H').slice(0, 1).toUpperCase()}</span>
             <span className="sv-rank-name"><strong>{state.username || 'Hunter'}</strong><small style={{ color: rank.color }}>{rank.name}</small></span>
@@ -92,13 +92,13 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
         <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout">
           <LogOut size={16} /> Sign out
         </button>
-        <div className="sv-sidebar-foot">AEGIS SYSTEM <span>•</span> BUILD 2.6</div>
+        <div className="sv-sidebar-foot">ASCENSION SYSTEM <span>•</span> ONLINE</div>
       </aside>
 
       <div className="sv-shell-main">
         <header className="sv-topbar hidden lg:flex">
           <div className="sv-topbar-context">
-            <span className="sv-topbar-kicker">STRYVEN / WORKSPACE</span>
+            <span className="sv-topbar-kicker">STRYVEN / ASCENSION</span>
             <strong>{currentItem.label}</strong>
           </div>
           <div className="sv-topbar-actions">
