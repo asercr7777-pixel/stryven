@@ -795,15 +795,8 @@ async function syncLeaderboardInternal(state: AppState): Promise<boolean> {
     if (state.privacy?.showOnLeaderboard === false) {
       const { error } = await supabase.rpc('hide_my_leaderboard_entry');
       if (error) {
-        const msg = `${error.code ?? ''} ${error.message ?? ''}`;
-        if (msg.includes('PGRST202') || msg.includes('42883') || msg.includes('hide_my_leaderboard_entry')) {
-          const { error: delErr } = await supabase.from('leaderboard').delete().eq('user_id', globalUserId);
-          if (delErr) {
-            console.error('[syncLeaderboard] privacy delete error:', delErr);
-            return false;
-          }
-          return true;
-        }
+        // Leaderboard writes are server-owned. Never fall back to a direct table DELETE
+        // when the privacy RPC is missing or unavailable.
         console.error('[syncLeaderboard] hide rpc error:', error);
         return false;
       }
