@@ -5,7 +5,8 @@
 - Repository: `asercr7777-pixel/stryven`, branch `main`.
 - Production URL: https://stryven.vercel.app
 - Supabase project: `qpjnxqrkyrfhxvadvhmv`.
-- Vercel production deployment after the recovery commits: `READY`, commit `b1e23ce365101608eef23bd7ad8b0085513d7328`.
+- Latest application/security hardening commit at this audit update: `b410daade82dcce2b833e6f1099ed74d0a8a1f23` on `main`.
+- The prior production deployment was `READY`; the newest documentation/migration-only commit is being checked separately before calling the release closed.
 - The latest checked Vercel runtime-error window reported no errors.
 
 ## Code and application repairs
@@ -67,10 +68,11 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 - Unit tests: **97 passed, 0 failed**.
 - TypeScript: passed.
 - ESLint: passed.
-- Vite production build: passed.
-- GitHub Actions for the cleanup commit: success.
-- Vercel production deployment for the cleanup commit: READY.
-- Vercel runtime errors in the checked one-hour window: none.
+- Vite production build: passed (1,625 modules transformed).
+- Production dependency audit: `npm audit --omit=dev --audit-level=high` reported 0 vulnerabilities.
+- GitHub Actions quality gate: success for the last checked application commit.
+- Vercel production deployment: the application/security hardening deployment was `READY` before the final migration-documentation-only commit; the current latest deployment is checked after the report update.
+- Vercel runtime errors in the checked 24-hour window: none.
 
 ## Secrets review
 
@@ -79,12 +81,34 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 - Vercel Production environment metadata showed only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; both are encrypted at rest and reported no security issues. These are public client configuration values, not a service-role credential.
 - This was a scan of the current tracked tree and Vercel project variables, not a complete historical Git-object scan or an audit of every external/shared secret store.
 
-## Migration safety warning
+## Final application and security verification — 13 December 2026
 
-**Do not run a blanket `supabase db push` against this project yet.** The remote migration ledger is incomplete relative to the SQL files in the repository. In particular, the older `20261209000000_sync_study_xp_and_convergence.sql` contains an older replacement of `dispatch_stryven_action` and `stryven_build_default_state`; replaying it after the newer live RPCs would risk regressing progression and Study behavior.
+- **Aegis shell:** the active authenticated app now renders `AegisShell`, not the retired `Navigation` + `TopBar` pair.
+- **Active modules:** Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile, and Settings. Settings contains the seven separate categories Appearance, Personalization, Preferences, Notifications, Privacy, Accessibility, and Data & Account.
+- **Authentication:** the current Auth view contains no Google OAuth/sign-in implementation.
+- **Study:** the active hook reads and writes subjects, tasks, and revisions through an offline-capable local queue, reconciles cloud records, and listens for the shared Realtime domain event. The app's shared Realtime channel subscribes to `study_subjects`, `study_tasks`, `study_revisions`, `study_goals`, `study_sessions`, `workout_plans`, `workout_sessions`, and `user_state`.
+- **Hunter Profile:** the view shows Study Focus hours/session/streak statistics and the 20-rank reward roadmap. The rank thresholds and reward identifiers are checked against SQL in the unit suite. Live transactional probes verified eligible E/F/D claims and rejection of duplicate claims; no real user rank data was changed.
+- **Training:** removed the old hidden Story Mode completion hook; the active workout-plan path uses the tested cloud/local freshness helper.
+- **PWA:** service worker version is `v2.9.3-unlimited-main-quests`; it calls `skipWaiting()`, claims clients on activation, purges older STRYVEN caches, and uses network-first navigation with an offline shell fallback.
+- **Leaderboard:** frontend writes now go through the server RPCs only. The unsafe direct-delete fallback for privacy removal was removed, and a regression test now forbids direct insert/update/delete calls to the leaderboard table.
+- **Database permissions:** all public tables were checked with RLS enabled. Authenticated users retain SELECT but have no direct INSERT/UPDATE/DELETE grant on `public.leaderboard`. The current app's four required progression/preferences/leaderboard RPCs remain executable. Direct execution of retired Syrox workout RPCs and seven unused clan action RPCs was revoked. Two unused clan leader-check helpers were also closed to direct client execution; the three helpers still required by clan RLS policies remain.
+- **Security scan:** Supabase warnings for authenticated SECURITY DEFINER execution dropped from 23 to **7**. The remaining seven are the four active application RPCs plus three clan RLS helpers that are still referenced by live policies. Other warnings remain: Leaked Password Protection is disabled in Auth, and `pg_net` is installed in `public`. Neither was changed blindly.
+- **Data preservation:** the final row-count comparison still matches the pre-change backup exactly: profiles 28, user_state 15, leaderboard 15, workout_sessions 26, workout_plans 5, study_subjects 2, study_goals 1, and study_sessions 2.
+- **Source cleanup:** the static source import graph found 95 reachable files out of 109 TypeScript/TSX/JS/CSS source files. The only non-test runtime candidate not imported by the application is `src/lib/entitlements.ts`; it is retained because its entitlement rules are unit-tested and are reserved for the separately deferred subscription phase. `src/vite-env.d.ts` is a compiler declaration file, not a runtime module. Four retired UI components were removed earlier.
+- **Secrets scan:** no tracked `.env`, private-key block, GitHub token, Stripe secret, or Supabase service-role key value was found in the current tracked tree. This is not a complete historical Git-object or external-secret-store audit.
 
-The production database was repaired using forward-only migrations that deliberately carried over the missing Study schema, timestamp triggers, preference convergence, and leaderboard guard without replacing the newer live progression RPC. The older migration history still needs a separate, careful reconciliation before automated bulk migration pushes are safe.
+## Migration history status — verified 13 December 2026
 
-## Remaining end-to-end verification
+- Supabase reports **97 applied migration records**; the current repository contains **48 migration files**.
+- Every one of the 48 local migration version IDs has a matching applied record in the remote ledger: **0 local-only pending migrations**.
+- There are **49 remote-only historical migration records** whose original SQL files are absent from the current repository and could not be recovered from the available Git history. They are already recorded as applied in production. Do not invent empty replacement files, delete these records, or mark them reverted just to make the lists look identical.
+- Current local migration files are therefore not waiting to be replayed. For future schema changes, review `supabase migration list` and `supabase db push --dry-run` before applying anything. Never run `supabase db reset --linked` against this production project.
+- The old Study/leaderboard convergence SQL is not replayed as part of this recovery; the live authoritative RPCs were retained, and the missing Study v3 pieces were applied through the forward recovery migrations.
 
-The backend and local sync-queue logic have been tested, but a real two-device session using the same STRYVEN account has not been performed from this environment. That final check should confirm that a Study subject/task/session created on one signed-in device appears on the other, and that Training history and progression remain consistent. The authenticated visual experience should also be checked after a hard refresh on desktop and mobile.
+## Remaining configuration and end-to-end checks
+
+1. **Supabase Auth setting:** enable Leaked Password Protection in the Supabase Auth security settings. The available project/database tools did not expose this Auth dashboard setting, so it is still off.
+2. **Legacy extension warning:** review the placement of `pg_net` with Supabase before considering a schema move. It was left untouched to avoid breaking managed extension dependencies.
+3. **Authenticated visual check:** a browser engine was not available in the inspection environment, so the live landing/auth screens and signed-in modules were not independently screenshot-reviewed at desktop and mobile breakpoints.
+4. **Real two-device check:** backend transactions, RLS, queue logic, and Realtime wiring were inspected, but a live session using the same account on a phone and laptop was not performed. Confirm that a Study subject/task/session created on one device appears on the other and that Training/progression remain consistent.
+5. **Historical migration source archive:** the 49 remote-only versions are applied and not pending, but their original SQL files are absent from Git. Keep this as a historical provenance gap rather than fabricating SQL or changing the production ledger.
