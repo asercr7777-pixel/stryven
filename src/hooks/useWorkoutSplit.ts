@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { useStore } from '../store/useStore';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { ALL_CHAPTERS } from '../data/story';
 import { playSound } from '../lib/sound';
 import {
   clampSetsCount,
@@ -28,6 +27,7 @@ import {
   reportDomainSync,
   resolveLwwTimestamp,
 } from '../lib/sync';
+import { shouldPreferCloudWorkoutPlan } from '../lib/workoutPlanSync';
 import { toast } from '../components/ui/Toast';
 import type { Day, Exercise, ExerciseDraft, Section, WorkoutHistoryEntry } from '../components/training/types';
 
@@ -36,7 +36,6 @@ const PLAN_KEY_PREFIX = 'stryven-six-day-workout-v1';
 const PLAN_META_PREFIX = 'stryven-six-day-workout-meta-v1';
 const DATE_KEY_PREFIX = 'stryven-six-day-workout-date-v1';
 const ACTIVE_SESSION_KEY_PREFIX = 'stryven-active-workout-session-v1';
-const STORY_WORKOUT_KEY_PREFIX = 'stryven-story-workout-events-v1';
 const ALLOWED_EXERCISE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const SEED_NAMES = ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6'];
 
@@ -211,7 +210,7 @@ function hydrateCloudDays(
 }
 
 export function useWorkoutSplit() {
-  const { state, saveWorkoutSession, completeStoryMission } = useStore();
+  const { saveWorkoutSession } = useStore();
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const scopeKey = userId ?? 'offline-hunter';
@@ -360,15 +359,21 @@ export function useWorkoutSplit() {
           }
           const localUpdatedAt = readPlanLocalUpdatedAt(targetUserId);
           const remoteUpdatedAt = (planQuery.data as { updated_at?: string | null }).updated_at;
+          const remoteTs = remoteUpdatedAt ? Date.parse(remoteUpdatedAt) : 0;
           const winner = resolveLwwTimestamp(localUpdatedAt, remoteUpdatedAt);
+          const localCurrent = loadScopedDays(targetUserId);
           const hasPendingPlanOp = readSyncQueue(targetUserId).some((op) => op.kind === 'workout_plan');
+          const cloudWins = shouldPreferCloudWorkoutPlan({
+            cloudHasRecord: Array.isArray(saved),
+            localHasContent: localCurrent.some((day) => day.exercises.length > 0),
+            cloudUpdatedAt: Number.isFinite(remoteTs) ? remoteTs : 0,
+            localUpdatedAt,
+          });
 
-          if (Array.isArray(saved) && (!hasPendingPlanOp && !dirtyLocalPlanRef.current || winner === 'remote')) {
+          if (Array.isArray(saved) && cloudWins && (!hasPendingPlanOp && !dirtyLocalPlanRef.current || winner === 'remote')) {
             const library = new Map((libraryResult.data ?? []).map((row) => [row.id, row]));
-            const localCurrent = loadScopedDays(targetUserId);
             const restored = hydrateCloudDays(saved, library, localCurrent);
-            const remoteTs = remoteUpdatedAt ? Date.parse(remoteUpdatedAt) : Date.now();
-            saveScopedDays(targetUserId, restored, Number.isFinite(remoteTs) ? remoteTs : Date.now());
+            saveScopedDays(targetUserId, restored, Number.isFinite(remoteTs) && remoteTs > 0 ? remoteTs : Date.now());
             setDays(restored);
           }
         }
@@ -606,42 +611,6 @@ export function useWorkoutSplit() {
   const updateCurrentCheckState = (fn: (d: Day) => Day) =>
     persistLocalOnly(days.map((d, i) => (i === safeActive ? fn(d) : d)));
 
-  const syncStoryAfterWorkout = (durationSeconds: number) => {
-    const today = todayKey();
-    try {
-      const key = scopedKey(STORY_WORKOUT_KEY_PREFIX, scopeKey);
-      const raw = localStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : {};
-      const events = parsed && typeof parsed === 'object' ? parsed : {};
-      const eventKey = `${today}:${current.id}`;
-      if (!events[eventKey]) events[eventKey] = Date.now();
-      localStorage.setItem(key, JSON.stringify(events));
-    } catch {
-      /* ignore */
-    }
-    const chapter = ALL_CHAPTERS.find((item) => item.number === Math.min(state.storyChapter + 1, 30));
-    if (!chapter) return;
-    const workoutCountToday =
-      state.workoutSessions.filter((session) => dayKey(session.completedAt) === today).length + 1;
-    chapter.missions
-      .filter(
-        (mission) =>
-          mission.type === 'workout' && !state.storyCompletedMissions[mission.id] && workoutCountToday >= mission.target,
-      )
-      .forEach((mission) => completeStoryMission(mission.id, { xp: mission.xpReward, coins: 0 }));
-    window.dispatchEvent(
-      new CustomEvent('stryven-story-event', {
-        detail: {
-          type: 'workout_completed',
-          dayId: current.id,
-          dayName: current.name,
-          durationSeconds,
-          date: today,
-          workoutCountToday,
-        },
-      }),
-    );
-  };
 
   const toggle = (id: string) => {
     const nextDays = days.map((d, i) =>
@@ -920,7 +889,6 @@ export function useWorkoutSplit() {
         totalExercises: entry.totalExercises,
         exerciseResults: entry.exerciseResults,
       });
-      syncStoryAfterWorkout(durationSeconds);
       playSound('workoutComplete');
       toast({
         title: 'Training session queued for sync',

@@ -17,7 +17,8 @@ const m4 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/202611190100
 const m5 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261212080000_restore_server_authoritative_security.sql'), 'utf8');
 const m6 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261213193928_unlimited_main_quests_preserve_daily_xp_cap.sql'), 'utf8');
 const retiredNotificationsSource = fs.readFileSync(path.join(ROOT_DIR, 'supabase/functions/send-scheduled-notifications/index.ts'), 'utf8');
-const workoutSource = fs.readFileSync(path.join(ROOT_DIR, 'src/components/SixDayWorkout.tsx'), 'utf8');
+const workoutHookSource = fs.readFileSync(path.join(ROOT_DIR, 'src/hooks/useWorkoutSplit.ts'), 'utf8');
+const trainingViewSource = fs.readFileSync(path.join(ROOT_DIR, 'src/views/Training.tsx'), 'utf8');
 const storeSource = fs.readFileSync(path.join(ROOT_DIR, 'src/store/useStore.ts'), 'utf8');
 const authSource = fs.readFileSync(path.join(ROOT_DIR, 'src/lib/auth.tsx'), 'utf8');
 const missionsSource = fs.readFileSync(path.join(ROOT_DIR, 'src/views/Missions.tsx'), 'utf8');
@@ -212,7 +213,10 @@ test('Retired reminder endpoint is JWT-gated and cannot call OneSignal or servic
   assert.match(retiredNotificationsSource, /FEATURE_RETIRED/);
   assert.match(retiredNotificationsSource, /status: 410/);
   assert.doesNotMatch(retiredNotificationsSource, /SUPABASE_SERVICE_ROLE_KEY|ONESIGNAL_REST_API_KEY|onesignal\\.com/i);
-  assert.doesNotMatch(workoutSource, /ALL_CHAPTERS|completeStoryMission|stryven-story-event|STORY_WORKOUT_KEY/);
+  assert.doesNotMatch(workoutHookSource, /ALL_CHAPTERS|completeStoryMission|stryven-story-event|STORY_WORKOUT_KEY/);
+  assert.doesNotMatch(trainingViewSource, /ALL_CHAPTERS|completeStoryMission|stryven-story-event|STORY_WORKOUT_KEY/);
+  assert.match(workoutHookSource, /shouldPreferCloudWorkoutPlan/);
+  assert.doesNotMatch(workoutHookSource, /\.from\(['"]workout_sessions['"]\)\s*\.\s*(upsert|insert|update|delete)\(/);
 });
 
 test('Anti-cheat closeout: leaderboard media scrub, cross-epoch daily budgets, unified rollover, and non-streak claim semantics', () => {
