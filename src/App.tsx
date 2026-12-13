@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { Navigation, type ViewId } from './components/shell/Navigation';
-import { TopBar } from './components/shell/TopBar';
+import { AegisShell } from './components/shell/AegisShell';
+import type { ViewId } from './lib/navigation';
 import { Background } from './components/Background';
 import { ToastContainer } from './components/ui/Toast';
 import { Confetti } from './components/ui/Confetti';
@@ -126,7 +126,6 @@ function AppContent() {
   const [view, setView] = useState<ViewId>(getViewFromUrl);
   const [publicScreen, setPublicScreen] = useState<'landing' | 'auth'>(getInitialPublicScreen);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(getInitialAuthMode);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [retryingCloud, setRetryingCloud] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const { isInstalled, isInstallable, promptInstall } = usePWA();
@@ -316,52 +315,39 @@ function AppContent() {
   return (
     <div className="relative min-h-[100dvh] text-ink-100" data-theme={state.theme}>
       <Background />
-      <Navigation
-        current={view}
-        onNavigate={handleNavigate}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-      />
       <ToastContainer />
       <Confetti />
 
-      <div
-        className={`relative z-10 min-h-[100dvh] flex flex-col transition-[padding] duration-200 ${
-          sidebarCollapsed ? 'lg:pl-[74px]' : 'lg:pl-[244px]'
-        }`}
-      >
-        <TopBar current={view} onNavigate={handleNavigate} />
-
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-7">
-          {isSupabaseConfigured() && cloudError && (
-            <div
-              role="alert"
-              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-500/40 bg-danger-500/12 px-4 py-3 text-xs text-ink-100"
-            >
-              <div className="min-w-0 flex-1">
-                <strong className="block font-semibold text-danger-400">Cloud sync paused</strong>
-                <span className="text-ink-300">{cloudError}</span>
-              </div>
-              <button
-                type="button"
-                disabled={retryingCloud}
-                onClick={() => {
-                  setRetryingCloud(true);
-                  void retryCloudLoad().finally(() => setRetryingCloud(false));
-                }}
-                className="btn-ghost !min-h-[38px] px-3 text-xs shrink-0"
-              >
-                <RefreshCw size={14} className={retryingCloud ? 'animate-spin' : ''} />
-                <span>{retryingCloud ? 'Retrying…' : 'Retry Sync'}</span>
-              </button>
+      <AegisShell current={view} onNavigate={handleNavigate}>
+        {isSupabaseConfigured() && cloudError && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-500/40 bg-danger-500/12 px-4 py-3 text-xs text-ink-100"
+          >
+            <div className="min-w-0 flex-1">
+              <strong className="block font-semibold text-danger-400">Cloud sync paused</strong>
+              <span className="text-ink-300">{cloudError}</span>
             </div>
-          )}
+            <button
+              type="button"
+              disabled={retryingCloud}
+              onClick={() => {
+                setRetryingCloud(true);
+                void retryCloudLoad().finally(() => setRetryingCloud(false));
+              }}
+              className="btn-ghost !min-h-[38px] px-3 text-xs shrink-0"
+            >
+              <RefreshCw size={14} className={retryingCloud ? 'animate-spin' : ''} />
+              <span>{retryingCloud ? 'Retrying…' : 'Retry Sync'}</span>
+            </button>
+          </div>
+        )}
 
-          {showOnboarding ? (
-            <OnboardingWizard onComplete={handleCompleteOnboarding} />
-          ) : (
-            <Suspense fallback={<PageLoader />}>
-              <div key={view} className="stryven-route-stage">
+        {showOnboarding ? (
+          <OnboardingWizard onComplete={handleCompleteOnboarding} />
+        ) : (
+          <Suspense fallback={<PageLoader />}>
+            <div key={view} className="stryven-route-stage">
               {view === 'dashboard' && (
                 <section>
                   <Dashboard onNavigate={handleNavigate} />
@@ -380,11 +366,10 @@ function AppContent() {
               {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
               {view === 'profile' && <Profile />}
               {view === 'settings' && <Settings />}
-              </div>
-            </Suspense>
-          )}
-        </main>
-      </div>
+            </div>
+          </Suspense>
+        )}
+      </AegisShell>
     </div>
   );
 }
