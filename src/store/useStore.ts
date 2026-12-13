@@ -581,14 +581,9 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
           if (typeof meta?.localId === 'string') rollbackLocalWorkoutEntry(meta.localId);
         }
 
-        const isDailyCustomQuestLimit =
-          error.code === '42501' &&
-          /Daily non-canonical main quest XP budget reached/i.test(error.message || '');
         toast({
-          title: isDailyCustomQuestLimit ? 'Daily custom Main Quest limit reached' : 'Action not saved',
-          message: isDailyCustomQuestLimit
-            ? 'You have reached today’s allowance of 13 custom-created Main Quests or 600 base XP. Standard core quests are unaffected; this allowance resets with the daily rollover.'
-            : error.message || 'The server rejected this action. Your verified progress has been restored.',
+          title: 'Action not saved',
+          message: error.message || 'The server rejected this action. Your verified progress has been restored.',
           type: 'error',
         });
 
