@@ -51,7 +51,7 @@ export function StudyHistoryList({ sessions, limit = 25 }: StudyHistoryListProps
               <div key={session.id} className="px-4 sm:px-6 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <span
-                    className="h-9 w-1.5 rounded-[2px] shrink-0"
+                    className="h-9 w-1.5 rounded-sm shrink-0"
                     style={{ backgroundColor: session.subjectColor || '#38bdf8' }}
                     aria-hidden="true"
                   />
@@ -65,7 +65,7 @@ export function StudyHistoryList({ sessions, limit = 25 }: StudyHistoryListProps
                   </div>
                   <div className="flex items-center gap-3 ml-auto">
                     {session.xpAwarded > 0 && (
-                      <span className="font-mono text-xs font-bold tabular-nums text-accent-400 border border-accent-500/25 bg-accent-500/10 px-2 py-0.5 rounded-[3px]">
+                      <span className="font-mono text-xs font-bold tabular-nums text-accent-400 border border-accent-500/25 bg-accent-500/10 px-2 py-0.5 rounded-md">
                         +{session.xpAwarded} XP
                       </span>
                     )}
@@ -78,7 +78,7 @@ export function StudyHistoryList({ sessions, limit = 25 }: StudyHistoryListProps
                         onClick={() => setExpandedId(isExpanded ? null : session.id)}
                         aria-expanded={isExpanded}
                         aria-label={isExpanded ? 'Hide session notes' : 'Show session notes'}
-                        className="btn-ghost !min-h-[34px] !px-2.5 text-xs"
+                        className="btn-ghost !min-h-[40px] !px-3 text-xs"
                       >
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                         <span>Notes</span>
@@ -87,7 +87,7 @@ export function StudyHistoryList({ sessions, limit = 25 }: StudyHistoryListProps
                   </div>
                 </div>
                 {isExpanded && hasNotes && (
-                  <p className="mt-3 pl-4 border-l-2 border-white/[0.12] text-xs text-ink-300 leading-relaxed whitespace-pre-wrap break-words">
+                  <p className="mt-3 pt-3 border-t border-white/[0.08] text-xs text-ink-300 leading-relaxed whitespace-pre-wrap break-words">
                     {session.notes}
                   </p>
                 )}

@@ -18,7 +18,7 @@ import { isSupabaseConfigured } from './lib/supabase';
 
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Missions = lazy(() => import('./views/Missions').then((m) => ({ default: m.Missions })));
-const SixDayWorkout = lazy(() => import('./components/SixDayWorkout').then((m) => ({ default: m.SixDayWorkout })));
+const Training = lazy(() => import('./views/Training').then((m) => ({ default: m.Training })));
 const Study = lazy(() => import('./views/Study').then((m) => ({ default: m.Study })));
 const Leaderboard = lazy(() => import('./views/Leaderboard').then((m) => ({ default: m.Leaderboard })));
 const Profile = lazy(() => import('./views/Profile').then((m) => ({ default: m.Profile })));
@@ -375,7 +375,7 @@ function AppContent() {
                 </section>
               )}
               {view === 'quests' && <Missions />}
-              {view === 'workout' && <SixDayWorkout />}
+              {view === 'workout' && <Training />}
               {view === 'study' && <Study />}
               {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
               {view === 'profile' && <Profile />}

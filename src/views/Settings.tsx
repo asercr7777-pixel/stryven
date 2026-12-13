@@ -13,7 +13,12 @@ import { toast } from '../components/ui/Toast';
 import { playSound } from '../lib/sound';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { sanitizeCssHexColor } from '../lib/progression';
+import {
+  CUSTOM_BG_COLOR_OWNER_KEY,
+  customBgColorStorageKey,
+  readScopedCustomBgColor,
+  sanitizeCssHexColor,
+} from '../lib/progression';
 import { AppearancePanel } from '../components/settings/AppearancePanel';
 import { PersonalizationPanel } from '../components/settings/PersonalizationPanel';
 import { PreferencesPanel } from '../components/settings/PreferencesPanel';
@@ -49,7 +54,9 @@ export function Settings() {
     state,
     cloudLoaded,
     cloudError,
+    syncSnapshot,
     retryCloudLoad,
+    retrySyncNow,
     updateProfile,
     updateMainTask,
     setCustomBackground,
@@ -81,7 +88,7 @@ export function Settings() {
   const [codenameDraft, setCodenameDraft] = useState(state.username);
   const [codenameError, setCodenameError] = useState<string | null>(null);
   const [customSiteColor, setCustomSiteColor] = useState(() =>
-    sanitizeCssHexColor(localStorage.getItem('stryven-custom-bg-color'), ''),
+    readScopedCustomBgColor(localStorage, user?.id),
   );
 
   const mounted = useRef(true);
@@ -104,15 +111,15 @@ export function Settings() {
   }, [state.username]);
 
   useEffect(() => {
-    const onBackgroundChange = () =>
-      setCustomSiteColor(sanitizeCssHexColor(localStorage.getItem('stryven-custom-bg-color'), ''));
-    window.addEventListener('stryven-background-change', onBackgroundChange);
-    window.addEventListener('storage', onBackgroundChange);
+    const syncColor = () => setCustomSiteColor(readScopedCustomBgColor(localStorage, user?.id));
+    syncColor();
+    window.addEventListener('stryven-background-change', syncColor);
+    window.addEventListener('storage', syncColor);
     return () => {
-      window.removeEventListener('stryven-background-change', onBackgroundChange);
-      window.removeEventListener('storage', onBackgroundChange);
+      window.removeEventListener('stryven-background-change', syncColor);
+      window.removeEventListener('storage', syncColor);
     };
-  }, []);
+  }, [user?.id]);
 
   const commitCodename = () => {
     const normalized = codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20);
@@ -130,7 +137,12 @@ export function Settings() {
 
   const chooseTheme = (theme: SiteTheme) => {
     updateProfile({ theme });
-    localStorage.removeItem('stryven-custom-bg-color');
+    try {
+      localStorage.removeItem(customBgColorStorageKey(user?.id));
+      localStorage.removeItem('stryven-custom-bg-color');
+    } catch {
+      /* ignore storage errors */
+    }
     setCustomSiteColor('');
     window.dispatchEvent(new Event('stryven-background-change'));
     playSound('click');
@@ -139,7 +151,13 @@ export function Settings() {
   const chooseSiteColor = (color: string) => {
     const safeColor = sanitizeCssHexColor(color, '');
     if (!safeColor) return;
-    localStorage.setItem('stryven-custom-bg-color', safeColor);
+    const scopeKey = user?.id || 'offline-hunter';
+    try {
+      localStorage.setItem(CUSTOM_BG_COLOR_OWNER_KEY, scopeKey);
+      localStorage.setItem(customBgColorStorageKey(scopeKey), safeColor);
+    } catch {
+      /* ignore storage errors */
+    }
     setCustomSiteColor(safeColor);
     window.dispatchEvent(new Event('stryven-background-change'));
   };
@@ -468,6 +486,7 @@ export function Settings() {
               userEmail={user?.email ?? null}
               cloudLoaded={cloudLoaded}
               cloudError={cloudError}
+              syncSnapshot={syncSnapshot}
               syncingCloud={syncingCloud}
               sendingReset={sendingReset}
               signingOut={signingOut}
@@ -475,6 +494,7 @@ export function Settings() {
               isInstallable={isInstallable}
               clearingCache={clearingCache}
               onRetryCloudLoad={() => void retryCloudLoad()}
+              onRetrySyncNow={() => void retrySyncNow()}
               onSyncCloudNow={() => void syncCloudNow()}
               onSendPasswordReset={() => void sendPasswordReset()}
               onInstall={promptInstall}

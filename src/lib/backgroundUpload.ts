@@ -2,8 +2,45 @@ import { supabase, isSupabaseConfigured } from './supabase';
 
 const BUCKET = 'backgrounds';
 
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
+export const MAX_UPLOAD_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_VIDEO_BYTES = 50 * 1024 * 1024;
+
+const IMAGE_MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+const VIDEO_MIME_TO_EXT: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/ogg': 'ogg',
+};
+
+export function validateMediaUpload(
+  file: Pick<File, 'type' | 'size'>,
+  kind: 'image' | 'video',
+): { ok: true; extension: string } | { ok: false; error: string } {
+  const mime = (file.type || '').toLowerCase().trim();
+  const map = kind === 'image' ? IMAGE_MIME_TO_EXT : VIDEO_MIME_TO_EXT;
+  const extension = map[mime];
+  if (!extension) {
+    return {
+      ok: false,
+      error: `Invalid file type. Allowed: ${Object.keys(map).join(', ')}`,
+    };
+  }
+  const maxBytes = kind === 'image' ? MAX_UPLOAD_IMAGE_BYTES : MAX_UPLOAD_VIDEO_BYTES;
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return { ok: false, error: 'Selected file is empty.' };
+  }
+  if (file.size > maxBytes) {
+    const limitMb = Math.round(maxBytes / (1024 * 1024));
+    return { ok: false, error: `File exceeds the ${limitMb}MB ${kind} upload limit.` };
+  }
+  return { ok: true, extension };
+}
 
 function sanitizeError(message: string): string {
   if (/network|fetch|timeout/i.test(message)) return 'Network error. Please check your connection and try again.';
@@ -20,14 +57,16 @@ export async function uploadBackground(
   if (!isSupabaseConfigured()) {
     return { url: '', path: '', error: 'Cloud storage is not configured.' };
   }
-
-  const allowed = kind === 'image' ? ALLOWED_IMAGE_TYPES : ALLOWED_VIDEO_TYPES;
-  if (!allowed.includes(file.type)) {
-    return { url: '', path: '', error: `Invalid file type. Allowed: ${allowed.join(', ')}` };
+  if (!userId.trim()) {
+    return { url: '', path: '', error: 'Sign in required to upload backgrounds.' };
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? (kind === 'image' ? 'png' : 'mp4');
-  const path = `${userId}/${kind}-${Date.now()}.${ext}`;
+  const check = validateMediaUpload(file, kind);
+  if (!check.ok) {
+    return { url: '', path: '', error: check.error };
+  }
+
+  const path = `${userId}/${kind}-${Date.now()}.${check.extension}`;
 
   const { error: upErr } = await supabase.storage
     .from(BUCKET)

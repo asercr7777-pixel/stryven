@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  coalesceSyncQueueOp,
+  getCombinedSyncSnapshot,
+  hasPendingPrefOps,
+  hasPendingRpcOps,
+  isNetworkSyncError,
+  reportDomainSync,
+  resolveLwwTimestamp,
+  setActiveSyncUser,
+  shouldPreserveLocalProgressionSnapshot,
+  stripSentPrefKeys,
+  type QueuedSyncOp,
+} from './sync';
+
+test('coalesceSyncQueueOp merges sequential preference patches into one last-write-wins patch', () => {
+  const base: QueuedSyncOp[] = [];
+  const q1 = coalesceSyncQueueOp(base, {
+    userId: 'user-a',
+    kind: 'prefs',
+    payload: { theme: 'forge', soundEnabled: false },
+    createdAt: 1000,
+    updatedAt: 1000,
+  });
+  const q2 = coalesceSyncQueueOp(q1, {
+    userId: 'user-a',
+    kind: 'prefs',
+    payload: { theme: 'titan' },
+    createdAt: 2000,
+    updatedAt: 2000,
+  });
+
+  assert.equal(q2.length, 1);
+  assert.deepEqual(q2[0].payload, { theme: 'titan', soundEnabled: false });
+  assert.equal(q2[0].updatedAt, 2000);
+});
+
+test('coalesceSyncQueueOp collapses entity lifecycle (create+update, create+delete) cleanly', () => {
+  let queue: QueuedSyncOp[] = [];
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'study_task',
+    entityId: 'task-1',
+    op: 'create',
+    payload: { title: 'Chapter 1', priority: 'high' },
+    createdAt: 1000,
+    updatedAt: 1000,
+  });
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'study_task',
+    entityId: 'task-1',
+    op: 'update',
+    payload: { title: 'Chapter 1 & 2' },
+    createdAt: 1200,
+    updatedAt: 1200,
+  });
+
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].op, 'create');
+  assert.equal(queue[0].payload.title, 'Chapter 1 & 2');
+
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'study_task',
+    entityId: 'task-1',
+    op: 'delete',
+    payload: {},
+    createdAt: 1400,
+    updatedAt: 1400,
+  });
+  assert.equal(queue.length, 0);
+});
+
+test('coalesceSyncQueueOp deduplicates identical idempotent RPC actions', () => {
+  let queue: QueuedSyncOp[] = [];
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'rpc',
+    action: 'complete_core_task',
+    todayKey: '2026-12-08',
+    payload: { taskId: 'train' },
+    createdAt: 1000,
+    updatedAt: 1000,
+  });
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'rpc',
+    action: 'complete_core_task',
+    todayKey: '2026-12-08',
+    payload: { taskId: 'train' },
+    createdAt: 2000,
+    updatedAt: 2000,
+  });
+
+  assert.equal(queue.length, 1);
+});
+
+test('resolveLwwTimestamp picks newer timestamp across ISO and epoch inputs', () => {
+  assert.equal(resolveLwwTimestamp(1000, '2026-12-08T10:00:00.000Z'), 'remote');
+  assert.equal(resolveLwwTimestamp(Date.parse('2026-12-08T12:00:00.000Z'), '2026-12-08T10:00:00.000Z'), 'local');
+  assert.equal(resolveLwwTimestamp(5000, 5100), 'equal');
+});
+
+test('getCombinedSyncSnapshot never falsely reports saved when a domain fails or awaits migration', () => {
+  setActiveSyncUser('user-a');
+  reportDomainSync('store', { status: 'saved', lastError: null, missingMigration: false, lastSyncedAt: 5000 });
+  reportDomainSync('workout', { status: 'saved', lastError: null, missingMigration: false, lastSyncedAt: 6000 });
+  reportDomainSync('study', {
+    status: 'error',
+    lastError: 'Missing Study tables',
+    missingMigration: true,
+    lastSyncedAt: null,
+  });
+
+  const snap = getCombinedSyncSnapshot('user-a');
+  assert.equal(snap.status, 'error');
+  assert.equal(snap.missingMigration, true);
+  assert.match(snap.detail, /migration/i);
+
+  setActiveSyncUser(null);
+});
+
+test('coalesceSyncQueueOp merges privacy preferences and deduplicates complete_study_session RPC by localId', () => {
+  let queue: QueuedSyncOp[] = [];
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'prefs',
+    payload: { theme: 'eclipse' },
+    createdAt: 1000,
+    updatedAt: 1000,
+  });
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'prefs',
+    payload: { privacy: { showOnLeaderboard: false } },
+    createdAt: 2000,
+    updatedAt: 2000,
+  });
+
+  assert.equal(queue.length, 1);
+  assert.deepEqual(queue[0].payload, {
+    theme: 'eclipse',
+    privacy: { showOnLeaderboard: false },
+  });
+
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'rpc',
+    action: 'complete_study_session',
+    todayKey: '2026-12-09',
+    payload: { localId: 'study-abc', durationSeconds: 900 },
+    createdAt: 3000,
+    updatedAt: 3000,
+  });
+  queue = coalesceSyncQueueOp(queue, {
+    userId: 'user-a',
+    kind: 'rpc',
+    action: 'complete_study_session',
+    todayKey: '2026-12-09',
+    payload: { localId: 'study-abc', durationSeconds: 900 },
+    createdAt: 4000,
+    updatedAt: 4000,
+  });
+  assert.equal(queue.length, 2);
+});
+
+test('hasPendingRpcOps and shouldPreserveLocalProgressionSnapshot protect optimistic same-day progress', () => {
+  const prefOnlyQueue: QueuedSyncOp[] = [
+    {
+      id: 'p-1',
+      userId: 'user-a',
+      kind: 'prefs',
+      payload: { theme: 'eclipse' },
+      createdAt: 1000,
+      updatedAt: 1000,
+      attempts: 0,
+    },
+  ];
+  assert.equal(hasPendingRpcOps(prefOnlyQueue), false);
+  assert.equal(shouldPreserveLocalProgressionSnapshot(prefOnlyQueue, '2026-12-11', '2026-12-11'), false);
+
+  const rpcQueue: QueuedSyncOp[] = [
+    ...prefOnlyQueue,
+    {
+      id: 'r-1',
+      userId: 'user-a',
+      kind: 'rpc',
+      action: 'complete_core_task',
+      todayKey: '2026-12-11',
+      payload: { taskId: 'train' },
+      createdAt: 1500,
+      updatedAt: 1500,
+      attempts: 0,
+    },
+  ];
+  assert.equal(hasPendingRpcOps(rpcQueue), true);
+  assert.equal(shouldPreserveLocalProgressionSnapshot(rpcQueue, '2026-12-11', '2026-12-11'), true);
+  assert.equal(shouldPreserveLocalProgressionSnapshot(rpcQueue, '2026-12-11', null), true);
+  // If another device already advanced to a newer calendar day, server reset takes precedence
+  assert.equal(shouldPreserveLocalProgressionSnapshot(rpcQueue, '2026-12-10', '2026-12-11'), false);
+});
+
+test('isNetworkSyncError detects Supabase fetch/network error shapes reliably', () => {
+  assert.equal(isNetworkSyncError(new TypeError('Failed to fetch')), true);
+  assert.equal(isNetworkSyncError({ message: 'TypeError: NetworkError when attempting to fetch resource.' }), true);
+  assert.equal(isNetworkSyncError({ message: 'Load failed', details: '' }), true);
+  assert.equal(isNetworkSyncError({ message: 'duplicate key value violates unique constraint' }), false);
+  assert.equal(isNetworkSyncError(null), false);
+});
+
+test('stripSentPrefKeys removes only acknowledged pref keys while keeping un-flushed keys and non-pref ops', () => {
+  const queue: QueuedSyncOp[] = [
+    {
+      id: 'p-1',
+      userId: 'user-a',
+      kind: 'prefs',
+      payload: { username: 'SungJinWoo', avatar: '👑', theme: 'forge' },
+      createdAt: 1000,
+      updatedAt: 1500,
+      attempts: 0,
+    },
+    {
+      id: 'r-1',
+      userId: 'user-a',
+      kind: 'rpc',
+      action: 'complete_core_task',
+      todayKey: '2026-12-11',
+      payload: { taskId: 'train' },
+      createdAt: 1600,
+      updatedAt: 1600,
+      attempts: 0,
+    },
+  ];
+
+  const afterUsernameOnly = stripSentPrefKeys(queue, ['username']);
+  assert.equal(afterUsernameOnly.length, 2);
+  assert.equal(hasPendingPrefOps(afterUsernameOnly), true);
+  assert.deepEqual(afterUsernameOnly[0].payload, { avatar: '👑', theme: 'forge' });
+
+  const afterRemaining = stripSentPrefKeys(afterUsernameOnly, ['avatar', 'theme']);
+  assert.equal(afterRemaining.length, 1);
+  assert.equal(hasPendingPrefOps(afterRemaining), false);
+  assert.equal(afterRemaining[0].kind, 'rpc');
+});
+

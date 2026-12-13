@@ -48,7 +48,7 @@ export function SessionTimerDeck({
       </div>
 
       {/* Hardware Digital Readout */}
-      <div className="border-y border-white/[0.1] bg-ink-950/75 py-4 text-center rounded-sm">
+      <div className="border-y border-white/[0.1] bg-ink-950/75 py-4 text-center rounded-lg">
         <div
           className="font-mono text-4xl sm:text-5xl font-bold tracking-[0.06em] tabular-nums text-ink-100"
           aria-label={`Elapsed workout time ${formatTimerClock(elapsed)}`}

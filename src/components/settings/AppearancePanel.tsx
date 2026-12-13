@@ -10,14 +10,14 @@ type BgType = 'default' | 'image' | 'video' | 'animated';
 const SITE_COLORS = ['#050609', '#0b0d12', '#12151d', '#150f24', '#06161d', '#091a16', '#190b10', '#161309'];
 
 const THEMES: { id: SiteTheme; label: string; detail: string; primary: string; secondary: string }[] = [
-  { id: 'void', label: 'Void', detail: 'Violet / obsidian', primary: '#a78bfa', secondary: '#22d3ee' },
-  { id: 'nexus', label: 'Nexus', detail: 'Cyan / deep space', primary: '#22d3ee', secondary: '#a78bfa' },
-  { id: 'eclipse', label: 'Eclipse', detail: 'Amethyst / night', primary: '#8b5cf6', secondary: '#e879f9' },
-  { id: 'titan', label: 'Titan', detail: 'Gold / stone', primary: '#f4c95d', secondary: '#38bdf8' },
-  { id: 'forge', label: 'Forge', detail: 'Ember / graphite', primary: '#ff7a18', secondary: '#fbbf24' },
-  { id: 'shogun', label: 'Shogun', detail: 'Crimson / lacquer', primary: '#f43f5e', secondary: '#fb923c' },
-  { id: 'rogue', label: 'Rogue', detail: 'Emerald / forest', primary: '#10b981', secondary: '#2dd4bf' },
-  { id: 'overdrive', label: 'Overdrive', detail: 'Electric / steel', primary: '#3b82f6', secondary: '#60a5fa' },
+  { id: 'void', label: 'Void', detail: 'Indigo / obsidian', primary: '#6366f1', secondary: '#38bdf8' },
+  { id: 'nexus', label: 'Nexus', detail: 'Cyan / slate', primary: '#38bdf8', secondary: '#60a5fa' },
+  { id: 'eclipse', label: 'Eclipse', detail: 'Plum / midnight', primary: '#c084fc', secondary: '#f472b6' },
+  { id: 'titan', label: 'Titan', detail: 'Amber / bronze', primary: '#facc15', secondary: '#fb923c' },
+  { id: 'forge', label: 'Forge', detail: 'Ember / graphite', primary: '#fb923c', secondary: '#fbbf24' },
+  { id: 'shogun', label: 'Shogun', detail: 'Crimson / lacquer', primary: '#fb7185', secondary: '#fbbf24' },
+  { id: 'rogue', label: 'Rogue', detail: 'Emerald / carbon', primary: '#34d399', secondary: '#a3e635' },
+  { id: 'overdrive', label: 'Overdrive', detail: 'Cobalt / alloy', primary: '#60a5fa', secondary: '#38bdf8' },
 ];
 
 interface AppearancePanelProps {
@@ -77,10 +77,10 @@ export function AppearancePanel({
       {/* Section 1: Theme Palette */}
       <section className="p-4 sm:p-6 space-y-4">
         <div>
-          <span className="eyebrow-label text-accent-400">Appearance</span>
+          <span className="text-xs font-medium text-accent-400">Appearance</span>
           <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Interface Theme</h2>
           <p className="text-xs text-ink-400 mt-0.5">
-            Select the obsidian accent system applied across navigation, controls, charts, and surfaces.
+            Select the AEGIS obsidian accent system applied across navigation, controls, charts, and surfaces.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export function AppearancePanel({
                 key={item.id}
                 type="button"
                 onClick={() => onChooseTheme(item.id)}
-                className={`relative rounded-[4px] border p-3.5 text-left transition min-h-[84px] ${
+                className={`relative rounded-lg border p-3.5 text-left transition min-h-[84px] ${
                   selected
                     ? 'border-accent-400 bg-accent-500/[0.12]'
                     : 'border-white/[0.1] bg-ink-950/60 hover:border-white/25'
@@ -139,7 +139,7 @@ export function AppearancePanel({
               aria-label={`Backdrop color ${color}`}
               onClick={() => onChooseSiteColor(color)}
               style={{ background: color }}
-              className={`h-11 w-11 rounded-[4px] border-2 transition ${
+              className={`h-11 w-11 rounded-lg border-2 transition ${
                 customSiteColor.toLowerCase() === color.toLowerCase()
                   ? 'scale-105 border-accent-sec-400'
                   : 'border-white/20 hover:border-white/40'
@@ -202,7 +202,7 @@ export function AppearancePanel({
                 <button
                   type="button"
                   onClick={onClearBackgroundImage}
-                  className="flex items-center gap-1 text-xs text-danger-400 hover:underline min-h-[36px]"
+                  className="flex items-center gap-1 text-xs text-danger-400 hover:underline min-h-[40px]"
                 >
                   <Trash2 size={13} /> Remove
                 </button>

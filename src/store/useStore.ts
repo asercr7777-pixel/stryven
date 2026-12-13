@@ -19,6 +19,7 @@ import {
   hasCompletedStudyLocalId,
   MAX_STUDY_SESSION_SECONDS,
   normalizeStudyGoals,
+  reconcileStudySessionsFromCloud,
   sanitizeStudyColor,
   STUDY_ACTIVE_TIMER_STORAGE_KEY,
   type StudyGoals,
@@ -51,6 +52,26 @@ import { ALL_CHAPTERS, getTotalChapters } from '../data/story';
 import { getChestById } from '../data/chests';
 import { getBattlePassReward } from '../data/battlepass';
 import { getMilestoneById, type Milestone } from '../data/milestones';
+import {
+  consumePrefQueueKeys,
+  enqueueSyncOp,
+  getCombinedSyncSnapshot,
+  hasPendingPrefOps,
+  isNetworkSyncError,
+  markSyncOpFailure,
+  readPrefLocalUpdatedAt,
+  readSyncQueue,
+  removeSyncOp,
+  reportDomainSync,
+  resolveLwwTimestamp,
+  setActiveSyncUser,
+  shouldPreserveLocalProgressionSnapshot,
+  subscribeSyncSnapshot,
+  SYNC_RETRY_REQUEST_EVENT,
+  type DomainSyncState,
+  type SyncSnapshot,
+  writePrefLocalUpdatedAt,
+} from '../lib/sync';
 import { toast } from '../components/ui/Toast';
 import { triggerConfetti } from '../components/ui/Confetti';
 
@@ -74,53 +95,73 @@ let saveTimer: number | null = null;
 let leaderboardSyncTimer: number | null = null;
 let pendingPrefPatch: Record<string, unknown> = {};
 let cloudQueue: Promise<void> = Promise.resolve();
+let replayInFlight: Promise<void> | null = null;
 let missingDispatchRpc = false;
 let missingPreferencesRpc = false;
 let missingLeaderboardSyncRpc = false;
 let missingStudyCloudSchema = false;
 
-const PROGRESSION_QUEUE_KEY = 'stryven-progression-queue-v1';
-interface PendingProgressionAction {
-  id: string;
-  userId: string;
-  action: string;
-  payload: Record<string, unknown>;
-  todayKey: string;
-  createdAt: number;
-}
-
-function readPendingProgressionActions(): PendingProgressionAction[] {
-  try {
-    const raw = localStorage.getItem(PROGRESSION_QUEUE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is PendingProgressionAction =>
-      Boolean(item && typeof item.id === 'string' && typeof item.userId === 'string' &&
-        typeof item.action === 'string' && typeof item.todayKey === 'string' &&
-        item.payload && typeof item.payload === 'object'),
-    ).slice(-250);
-  } catch {
-    return [];
-  }
-}
-
-function writePendingProgressionActions(items: PendingProgressionAction[]) {
-  try {
-    localStorage.setItem(PROGRESSION_QUEUE_KEY, JSON.stringify(items.slice(-250)));
-  } catch {
-    console.error('[STRYVEN] Could not persist pending progression actions.');
-  }
-}
-
 function isTransientProgressionError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return true;
+  if (isNetworkSyncError(error)) return true;
+  if (!error || typeof error !== 'object') return false;
   const value = error as { code?: unknown; message?: unknown; status?: unknown };
   const code = typeof value.code === 'string' ? value.code.toUpperCase() : '';
   const message = typeof value.message === 'string' ? value.message.toLowerCase() : '';
   const status = typeof value.status === 'number' ? value.status : 0;
-  return status >= 500 || code.startsWith('08') ||
+  return (
+    status >= 500 ||
+    code.startsWith('08') ||
     ['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014'].includes(code) ||
-    /network|fetch failed|failed to fetch|timeout|timed out|connection reset|temporarily unavailable|offline/.test(message);
+    /network|fetch failed|failed to fetch|timeout|timed out|connection reset|temporarily unavailable|offline/.test(message)
+  );
+}
+
+function updateStoreSyncStatus(override?: Partial<DomainSyncState>) {
+  const missingMigration = missingDispatchRpc || missingPreferencesRpc || missingLeaderboardSyncRpc;
+  if (override) {
+    reportDomainSync('store', {
+      missingMigration,
+      ...override,
+    });
+    return;
+  }
+  const queue = readSyncQueue(globalUserId);
+  const hasPendingStoreOps =
+    Object.keys(pendingPrefPatch).length > 0 ||
+    queue.some((op) => op.kind === 'prefs' || op.kind === 'rpc');
+
+  if (missingMigration) {
+    reportDomainSync('store', {
+      status: 'error',
+      missingMigration: true,
+      lastError: 'Database migration required for full cloud sync',
+      detail: 'Database migration required',
+    });
+    return;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    reportDomainSync('store', {
+      status: 'offline',
+      missingMigration: false,
+      detail: hasPendingStoreOps ? 'Offline · changes queued' : 'Offline · changes will queue',
+    });
+    return;
+  }
+  if (hasPendingStoreOps) {
+    reportDomainSync('store', {
+      status: 'pending',
+      missingMigration: false,
+      detail: 'Pending account sync…',
+    });
+    return;
+  }
+  reportDomainSync('store', {
+    status: 'saved',
+    missingMigration: false,
+    lastError: null,
+    detail: 'All changes synced',
+    lastSyncedAt: Date.now(),
+  });
 }
 
 function queueFailedProgressionAction(
@@ -128,40 +169,82 @@ function queueFailedProgressionAction(
   action: string,
   payload: Record<string, unknown>,
   todayKey: string,
+  lastError?: string,
 ) {
-  const items = readPendingProgressionActions();
-  const duplicate = items.some((item) =>
-    item.userId === userId && item.action === action && item.todayKey === todayKey &&
-    JSON.stringify(item.payload) === JSON.stringify(payload),
-  );
-  if (duplicate) return;
-  items.push({ id: uid(), userId, action, payload, todayKey, createdAt: Date.now() });
-  writePendingProgressionActions(items);
+  enqueueSyncOp(userId, {
+    kind: 'rpc',
+    action,
+    payload,
+    todayKey,
+    lastError,
+  });
   writeScopedFallbackState(userId, globalState);
+  updateStoreSyncStatus();
 }
 
-async function replayPendingProgressionActions(userId: string) {
+async function replayPendingProgressionActions(userId: string): Promise<void> {
   if (!isSupabaseConfigured() || !globalCloudLoaded || userId !== globalUserId) return;
-  const todayKey = todayStr();
-  let items = readPendingProgressionActions();
-  const replayable = items.filter((item) => item.userId === userId && item.todayKey === todayKey);
-  for (const item of replayable) {
-    if (userId !== globalUserId || !globalCloudLoaded) return;
-    const { data, error } = await supabase.rpc('dispatch_stryven_action', {
-      p_action: item.action,
-      p_payload: item.payload,
-      p_today_key: item.todayKey,
-    });
-    if (error) {
-      console.warn('[STRYVEN] Pending progression action remains queued:', item.action, error.message);
-      return;
-    }
-    if (data && typeof data === 'object' && userId === globalUserId) {
-      applyServerStateSlice(data as AppState);
-    }
-    items = items.filter((queued) => queued.id !== item.id);
-    writePendingProgressionActions(items);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    updateStoreSyncStatus();
+    return;
   }
+  if (replayInFlight) return replayInFlight;
+
+  replayInFlight = (async () => {
+    try {
+      const queue = readSyncQueue(userId);
+      const pendingPrefs = queue.filter((item) => item.kind === 'prefs');
+      for (const prefOp of pendingPrefs) {
+        if (userId !== globalUserId || !globalCloudLoaded) return;
+        const ok = await savePreferencesRpcInternal(prefOp.payload);
+        if (!ok) return;
+      }
+
+      const pendingRpcs = readSyncQueue(userId).filter((item) => item.kind === 'rpc');
+      for (const item of pendingRpcs) {
+        if (userId !== globalUserId || !globalCloudLoaded) return;
+        const { data, error } = await supabase.rpc('dispatch_stryven_action', {
+          p_action: item.action,
+          p_payload: item.payload,
+          p_today_key: item.todayKey || todayStr(),
+        });
+        if (error) {
+          if (isMissingRpcError(error, 'dispatch_stryven_action')) {
+            missingDispatchRpc = true;
+            updateStoreSyncStatus({
+              status: 'error',
+              missingMigration: true,
+              lastError: error.message,
+              detail: 'Database migration required',
+            });
+            return;
+          }
+          if (isTransientProgressionError(error)) {
+            markSyncOpFailure(userId, item.id, error.message);
+            updateStoreSyncStatus({
+              status: isNetworkSyncError(error) ? 'offline' : 'error',
+              lastError: error.message,
+            });
+            return;
+          }
+          // Deterministic server rejection (e.g. expired date or duplicate): remove stuck op
+          console.warn('[STRYVEN] Dropping rejected queued action:', item.action, error.message);
+          removeSyncOp(userId, item.id);
+          continue;
+        }
+        if (data && typeof data === 'object' && userId === globalUserId) {
+          applyServerStateSlice(data as AppState);
+          writeScopedFallbackState(userId, globalState);
+        }
+        removeSyncOp(userId, item.id);
+      }
+      updateStoreSyncStatus();
+    } finally {
+      replayInFlight = null;
+    }
+  })();
+
+  return replayInFlight;
 }
 const listeners = new Set<() => void>();
 
@@ -429,10 +512,16 @@ function setState(updater: (s: AppState) => AppState) {
 async function savePreferencesRpcInternal(patch: Record<string, unknown>): Promise<boolean> {
   if (!isSupabaseConfigured() || !globalUserId) return false;
   const uidAtCall = globalUserId;
+  const sentKeys = Object.keys(patch);
   if (missingPreferencesRpc) {
+    if (sentKeys.length > 0) {
+      enqueueSyncOp(uidAtCall, { kind: 'prefs', payload: patch, lastError: 'Database migration required' });
+    }
     writeScopedFallbackState(uidAtCall, globalState);
+    updateStoreSyncStatus();
     return true;
   }
+  reportDomainSync('store', { status: 'syncing', detail: 'Saving preferences…' });
   try {
     const { data, error } = await supabase.rpc('save_user_preferences', {
       p_patch: patch,
@@ -444,10 +533,30 @@ async function savePreferencesRpcInternal(patch: Record<string, unknown>): Promi
           missingPreferencesRpc = true;
           console.warn('[STRYVEN] Cloud preferences RPC awaits database migration; persisting locally.');
         }
+        if (sentKeys.length > 0) {
+          enqueueSyncOp(uidAtCall, { kind: 'prefs', payload: patch, lastError: error.message });
+        }
         writeScopedFallbackState(uidAtCall, globalState);
+        updateStoreSyncStatus({ status: 'error', missingMigration: true, lastError: error.message });
         return true;
       }
       console.error('[savePreferences] rpc error:', error);
+      if (isTransientProgressionError(error)) {
+        if (sentKeys.length > 0) {
+          enqueueSyncOp(uidAtCall, { kind: 'prefs', payload: patch, lastError: error.message });
+        }
+        writeScopedFallbackState(uidAtCall, globalState);
+        updateStoreSyncStatus({
+          status: isNetworkSyncError(error) ? 'offline' : 'error',
+          lastError: error.message,
+        });
+        return false;
+      }
+      consumePrefQueueKeys(uidAtCall, sentKeys);
+      updateStoreSyncStatus({
+        status: 'error',
+        lastError: error.message || 'Could not save preferences',
+      });
       if ('username' in patch) {
         const msg = String(error.message || '');
         if (
@@ -470,14 +579,35 @@ async function savePreferencesRpcInternal(patch: Record<string, unknown>): Promi
       }
       return false;
     }
+    consumePrefQueueKeys(uidAtCall, sentKeys);
+    writePrefLocalUpdatedAt(uidAtCall, Date.now());
     if (uidAtCall === globalUserId && data && typeof data === 'object') {
       const normalized = normalizeLoadedState(data as AppState, createDefaultState());
-      globalState = { ...normalized, ...Object.fromEntries(Object.entries(pendingPrefPatch)) };
+      const remainingPrefOps = readSyncQueue(uidAtCall).filter((op) => op.kind === 'prefs');
+      const queuedPatch = remainingPrefOps.reduce<Record<string, unknown>>(
+        (acc, op) => ({ ...acc, ...op.payload }),
+        {},
+      );
+      globalState = { ...normalized, ...queuedPatch, ...Object.fromEntries(Object.entries(pendingPrefPatch)) };
+      writeScopedFallbackState(uidAtCall, globalState);
       notify();
     }
+    updateStoreSyncStatus();
     return true;
   } catch (err) {
     console.error('[savePreferences] error:', err);
+    if (sentKeys.length > 0) {
+      enqueueSyncOp(uidAtCall, {
+        kind: 'prefs',
+        payload: patch,
+        lastError: err instanceof Error ? err.message : 'Network error',
+      });
+    }
+    writeScopedFallbackState(uidAtCall, globalState);
+    updateStoreSyncStatus({
+      status: isNetworkSyncError(err) ? 'offline' : 'error',
+      lastError: err instanceof Error ? err.message : 'Could not save preferences',
+    });
     return false;
   }
 }
@@ -497,7 +627,12 @@ async function flushPreferencesInternal(): Promise<boolean> {
 
 function queuePreferencePatch(patch: Record<string, unknown>) {
   if (!isSupabaseConfigured() || !globalCloudLoaded || !globalUserId) return;
+  const now = Date.now();
+  writePrefLocalUpdatedAt(globalUserId, now);
+  enqueueSyncOp(globalUserId, { kind: 'prefs', payload: patch, updatedAt: now });
+  writeScopedFallbackState(globalUserId, globalState);
   pendingPrefPatch = { ...pendingPrefPatch, ...patch };
+  updateStoreSyncStatus();
   if (saveTimer !== null) window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     saveTimer = null;
@@ -517,12 +652,15 @@ function flushSave() {
 
 function rollbackLocalWorkoutEntry(localId: string) {
   try {
-    const raw = localStorage.getItem('stryven-workout-history-v1');
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return;
-    const filtered = parsed.filter((entry: { id?: string }) => entry?.id !== localId);
-    localStorage.setItem('stryven-workout-history-v1', JSON.stringify(filtered));
+    const scopeKey = globalUserId || 'offline-hunter';
+    for (const key of [`stryven-workout-history-v1:${scopeKey}`, 'stryven-workout-history-v1']) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) continue;
+      const filtered = parsed.filter((entry: { id?: string }) => entry?.id !== localId);
+      localStorage.setItem(key, JSON.stringify(filtered));
+    }
     window.dispatchEvent(new Event('stryven-workout-history-updated'));
   } catch {
     /* Ignore storage errors */
@@ -534,14 +672,18 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
   const uidAtCall = globalUserId;
   const todayKey = todayStr();
   if (missingDispatchRpc) {
-    queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+    queueFailedProgressionAction(uidAtCall, action, payload, todayKey, 'Database migration required');
     return Promise.resolve(true);
   }
+
+  enqueueSyncOp(uidAtCall, { kind: 'rpc', action, payload, todayKey });
+  writeScopedFallbackState(uidAtCall, globalState);
+  updateStoreSyncStatus({ status: 'syncing', detail: 'Syncing progression…' });
 
   const actionPromise = cloudQueue.then(async (): Promise<boolean> => {
     if (uidAtCall !== globalUserId) return false;
     if (missingDispatchRpc) {
-      queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+      queueFailedProgressionAction(uidAtCall, action, payload, todayKey, 'Database migration required');
       return true;
     }
 
@@ -549,9 +691,9 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
     const preferencesSaved = await flushPreferencesInternal();
     if (hasPendingPreferences && !preferencesSaved) {
       toast({
-        title: 'Quest setup not synced',
-        message: 'STRYVEN could not save the latest quest changes. Check your connection and try again.',
-        type: 'error',
+        title: 'Quest changes queued locally',
+        message: 'STRYVEN could not reach the server. Your progress is safely queued and will sync automatically.',
+        type: 'info',
       });
       return false;
     }
@@ -568,14 +710,26 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
             missingDispatchRpc = true;
             console.warn('[STRYVEN] Cloud progression RPC (dispatch_stryven_action) awaits database migration; using local session state.');
           }
-          queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+          queueFailedProgressionAction(uidAtCall, action, payload, todayKey, error.message);
           return true;
         }
 
         console.error(`[dispatch:${action}] rpc error:`, error);
         if (isTransientProgressionError(error)) {
-          queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+          queueFailedProgressionAction(uidAtCall, action, payload, todayKey, error.message);
+          toast({
+            title: 'Action queued for sync',
+            message: 'Connection interrupted. Your progress is saved locally and queued for retry.',
+            type: 'info',
+          });
+          return false;
         }
+
+        const pendingRpc = readSyncQueue(uidAtCall).find(
+          (op) => op.kind === 'rpc' && op.action === action && op.todayKey === todayKey,
+        );
+        if (pendingRpc) removeSyncOp(uidAtCall, pendingRpc.id);
+
         if (action === 'save_workout_session') {
           const meta = payload.metadata as Record<string, unknown> | undefined;
           if (typeof meta?.localId === 'string') rollbackLocalWorkoutEntry(meta.localId);
@@ -594,21 +748,36 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
           .maybeSingle();
         if (uidAtCall === globalUserId && fresh?.state) {
           applyServerStateSlice(fresh.state as AppState);
+          writeScopedFallbackState(uidAtCall, globalState);
         }
+        updateStoreSyncStatus();
         return false;
       }
 
+      const matching = readSyncQueue(uidAtCall).find(
+        (op) => op.kind === 'rpc' && op.action === action && op.todayKey === todayKey,
+      );
+      if (matching) removeSyncOp(uidAtCall, matching.id);
+
       if (uidAtCall === globalUserId && data && typeof data === 'object') {
         applyServerStateSlice(data as AppState);
+        writeScopedFallbackState(uidAtCall, globalState);
       }
+      updateStoreSyncStatus();
       return true;
     } catch (err) {
       console.error(`[dispatch:${action}] error:`, err);
-      queueFailedProgressionAction(uidAtCall, action, payload, todayKey);
+      queueFailedProgressionAction(
+        uidAtCall,
+        action,
+        payload,
+        todayKey,
+        err instanceof Error ? err.message : 'Network error',
+      );
       toast({
         title: 'Action queued for sync',
         message: 'STRYVEN could not reach the server. Your action is stored locally and will retry when the connection returns.',
-        type: 'error',
+        type: 'info',
       });
       return false;
     }
@@ -2225,6 +2394,7 @@ function completeStudySession(input: {
 async function loadFromCloud(userId: string, preferredUsername?: string) {
   const generation = ++cloudLoadGeneration;
   globalUserId = userId;
+  setActiveSyncUser(userId);
   globalCloudError = null;
   dailyResetDone = false;
   pendingPrefPatch = {};
@@ -2244,6 +2414,7 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
     if (generation === cloudLoadGeneration) {
       globalCloudLoaded = true;
       globalCloudError = null;
+      reportDomainSync('store', { status: 'saved', detail: 'Local offline mode', missingMigration: false });
       notify();
     }
     return;
@@ -2251,11 +2422,18 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
 
   let loadedOk = false;
   try {
-    const [stateRes, profileRes] = await Promise.all([
-      supabase.from('user_state').select('state').eq('user_id', userId).maybeSingle(),
-      supabase.from('profiles').select('username').eq('id', userId).maybeSingle(),
-    ]);
-    if (stateRes.error) throw stateRes.error;
+    reportDomainSync('store', { status: 'syncing', detail: 'Loading cloud state…' });
+    let stateQuery = await supabase.from('user_state').select('state, updated_at').eq('user_id', userId).maybeSingle();
+    if (stateQuery.error && String(stateQuery.error.message || '').toLowerCase().includes('updated_at')) {
+      const fallbackQuery = await supabase.from('user_state').select('state').eq('user_id', userId).maybeSingle();
+      stateQuery = {
+        ...fallbackQuery,
+        data: fallbackQuery.data ? { state: fallbackQuery.data.state, updated_at: null } : null,
+      } as typeof stateQuery;
+    }
+    const profileRes = await supabase.from('profiles').select('username').eq('id', userId).maybeSingle();
+
+    if (stateQuery.error) throw stateQuery.error;
     if (profileRes.error) console.warn('[loadFromCloud] profile username lookup skipped:', profileRes.error);
     if (generation !== cloudLoadGeneration || globalUserId !== userId) return;
 
@@ -2264,16 +2442,44 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
         ? profileRes.data.username.trim().slice(0, 20)
         : undefined;
 
-    if (stateRes.data?.state) {
-      const normalized = normalizeLoadedState(stateRes.data.state as AppState, createDefaultState());
-      globalState =
-        canonicalProfileName && normalized.username !== canonicalProfileName
-          ? { ...normalized, username: canonicalProfileName }
-          : normalized;
+    const queue = readSyncQueue(userId);
+    const scopedLocal = readScopedFallbackState(userId);
+
+    if (stateQuery.data?.state) {
+      const serverNormalized = normalizeLoadedState(stateQuery.data.state as AppState, createDefaultState());
+      let nextState: AppState =
+        canonicalProfileName && serverNormalized.username !== canonicalProfileName
+          ? { ...serverNormalized, username: canonicalProfileName }
+          : serverNormalized;
+
+      if (
+        scopedLocal &&
+        shouldPreserveLocalProgressionSnapshot(queue, scopedLocal.lastDailyResetDate, serverNormalized.lastDailyResetDate)
+      ) {
+        const merged = { ...nextState };
+        for (const key of SERVER_AUTHORITATIVE_KEYS) {
+          (merged as Record<string, unknown>)[key] = scopedLocal[key];
+        }
+        nextState = merged;
+      }
+
+      const lwwWinner = resolveLwwTimestamp(
+        readPrefLocalUpdatedAt(userId),
+        (stateQuery.data as { updated_at?: string | null }).updated_at,
+      );
+      if (hasPendingPrefOps(queue) || lwwWinner === 'local') {
+        const queuedPrefPatch = queue
+          .filter((op) => op.kind === 'prefs')
+          .reduce<Record<string, unknown>>((acc, op) => ({ ...acc, ...op.payload }), {});
+        if (Object.keys(queuedPrefPatch).length > 0) {
+          nextState = normalizeLoadedState({ ...nextState, ...queuedPrefPatch } as AppState, createDefaultState());
+        }
+      }
+
+      globalState = nextState;
       notify();
     } else {
       const fallbackName = canonicalProfileName || preferredUsername?.trim().slice(0, 20);
-      const scopedLocal = readScopedFallbackState(userId);
       if (scopedLocal) {
         globalState =
           fallbackName && scopedLocal.username !== fallbackName
@@ -2283,7 +2489,13 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
         globalState = fallbackName ? { ...createDefaultState(), username: fallbackName } : createDefaultState();
       }
       notify();
-      void savePreferencesRpcInternal(!canonicalProfileName && fallbackName ? { username: fallbackName } : {});
+      const initPatch: Record<string, unknown> = {
+        backgroundType: globalState.backgroundType || 'default',
+      };
+      if (!canonicalProfileName && fallbackName) {
+        initPatch.username = fallbackName;
+      }
+      void savePreferencesRpcInternal(initPatch);
     }
 
     const { data: sessions, error: sessionsError } = await supabase
@@ -2295,7 +2507,8 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
     if (sessionsError) throw sessionsError;
     if (generation !== cloudLoadGeneration || globalUserId !== userId) return;
 
-    if (sessions && sessions.length > 0) {
+    const pendingWorkoutOps = queue.some((op) => op.kind === 'rpc' && op.action === 'save_workout_session');
+    if (Array.isArray(sessions) && (!pendingWorkoutOps || sessions.length > 0)) {
       globalState = {
         ...globalState,
         workoutSessions: sessions.map((sess: WorkoutSessionRow) => ({
@@ -2348,14 +2561,22 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
           notes: row.notes || '',
         };
       });
-      if (mappedStudy.length > 0) {
-        globalState = {
-          ...globalState,
-          studySessions: mappedStudy,
-          totalStudySeconds: mappedStudy.reduce((acc, item) => acc + item.durationSeconds, 0),
-        };
-        notify();
-      }
+      const pendingStudyLocalIds = new Set(
+        queue
+          .filter((op) => op.kind === 'rpc' && op.action === 'complete_study_session' && typeof op.payload?.localId === 'string')
+          .map((op) => String(op.payload.localId)),
+      );
+      const reconciledStudy = reconcileStudySessionsFromCloud(
+        mappedStudy,
+        globalState.studySessions ?? [],
+        pendingStudyLocalIds,
+        todayStr(),
+      );
+      globalState = {
+        ...globalState,
+        ...reconciledStudy,
+      };
+      notify();
     }
     if (!studyGoalRes.error && studyGoalRes.data) {
       globalState = {
@@ -2367,6 +2588,7 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
       };
       notify();
     }
+    writeScopedFallbackState(userId, globalState);
     loadedOk = true;
     globalCloudError = null;
   } catch (err) {
@@ -2375,10 +2597,15 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
       globalCloudError =
         err instanceof Error && err.message ? err.message : 'Unable to load your saved progress from STRYVEN Cloud.';
       loadedOk = false;
+      updateStoreSyncStatus({
+        status: isNetworkSyncError(err) ? 'offline' : 'error',
+        lastError: globalCloudError,
+      });
     }
   } finally {
     if (generation === cloudLoadGeneration && globalUserId === userId) {
       globalCloudLoaded = loadedOk;
+      if (loadedOk) updateStoreSyncStatus();
       notify();
       if (loadedOk) void replayPendingProgressionActions(userId);
     }
@@ -2388,6 +2615,26 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
 async function retryCloudLoad(): Promise<void> {
   if (!globalUserId) return;
   await loadFromCloud(globalUserId, globalState.username);
+}
+
+async function retrySyncNow(): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    updateStoreSyncStatus();
+    return;
+  }
+  if (!globalUserId) return;
+  if (!globalCloudLoaded) {
+    await retryCloudLoad();
+  } else {
+    reportDomainSync('store', { status: 'syncing', detail: 'Syncing pending changes…' });
+    await flushPreferencesInternal();
+    await replayPendingProgressionActions(globalUserId);
+    await syncLeaderboardInternal(globalState);
+    updateStoreSyncStatus();
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('stryven-cloud-sync-tick'));
+  }
 }
 
 async function saveToCloud(userId: string): Promise<boolean> {
@@ -2401,6 +2648,7 @@ function setUserId(userId: string | null) {
       flushSave();
       cloudLoadGeneration++;
       globalUserId = userId;
+      setActiveSyncUser(userId);
       globalCloudLoaded = false;
       globalCloudError = null;
       dailyResetDone = false;
@@ -2425,6 +2673,7 @@ function setUserId(userId: string | null) {
     cloudQueue = Promise.resolve();
     cloudLoadGeneration++;
     globalUserId = null;
+    setActiveSyncUser(null);
     globalCloudLoaded = false;
     globalCloudError = null;
     dailyResetDone = false;
@@ -2460,9 +2709,12 @@ interface StudySessionRow {
 
 export interface StoreActions {
   state: AppState;
+  activeUserId: string | null;
   cloudLoaded: boolean;
   cloudError: string | null;
+  syncSnapshot: SyncSnapshot;
   retryCloudLoad: () => Promise<void>;
+  retrySyncNow: () => Promise<void>;
   updateProfile: (
     patch: Partial<Pick<AppState, 'username' | 'avatar' | 'avatarColor' | 'bannerColor' | 'nameColor' | 'theme'>>,
   ) => void;
@@ -2589,6 +2841,7 @@ export interface StoreActions {
 
 const STATIC_ACTIONS = {
   retryCloudLoad,
+  retrySyncNow,
   updateProfile,
   toggleCoreTask,
   toggleCustomTask,
@@ -2679,20 +2932,24 @@ export function useStoreSubscription(): StoreActions {
 
   useEffect(() => {
     listeners.add(forceRender);
+    const unsubscribeSync = subscribeSyncSnapshot(forceRender);
     return () => {
       listeners.delete(forceRender);
+      unsubscribeSync();
     };
   }, [forceRender]);
 
   return {
     state: globalState,
+    activeUserId: globalUserId,
     cloudLoaded: globalCloudLoaded,
     cloudError: globalCloudError,
+    syncSnapshot: getCombinedSyncSnapshot(globalUserId),
     ...STATIC_ACTIONS,
   };
 }
 
-export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean) {
+export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean, activeUserId: string | null) {
   useEffect(() => {
     if (dailyResetDone || !cloudLoaded) return;
     dailyResetDone = true;
@@ -2702,9 +2959,18 @@ export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean) 
   useEffect(() => {
     if (!cloudLoaded) return;
     const onOnline = () => {
-      if (globalUserId) void replayPendingProgressionActions(globalUserId);
+      void retrySyncNow();
+    };
+    const onOffline = () => {
+      updateStoreSyncStatus();
+    };
+    const onRetryRequested = () => {
+      void retrySyncNow();
     };
     window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener(SYNC_RETRY_REQUEST_EVENT, onRetryRequested);
+
     const checkAndReset = () => {
       const today = todayStr();
       if (globalState.lastDailyResetDate !== today) {
@@ -2713,14 +2979,59 @@ export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean) 
       }
     };
     const interval = window.setInterval(checkAndReset, 30000);
-    const onFocus = () => checkAndReset();
+    const onFocus = () => {
+      checkAndReset();
+      if (activeUserId && isSupabaseConfigured() && readSyncQueue(activeUserId).length > 0) {
+        void retrySyncNow();
+      }
+    };
     window.addEventListener('focus', onFocus);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener(SYNC_RETRY_REQUEST_EVENT, onRetryRequested);
     };
-  }, [cloudLoaded]);
+  }, [cloudLoaded, activeUserId]);
+
+  useEffect(() => {
+    if (!cloudLoaded || !activeUserId || !isSupabaseConfigured()) return;
+    const tables = [
+      'user_state',
+      'workout_plans',
+      'workout_sessions',
+      'study_subjects',
+      'study_tasks',
+      'study_revisions',
+      'study_goals',
+      'study_sessions',
+    ] as const;
+
+    let channel = supabase.channel(`stryven-sync:${activeUserId}`);
+    for (const table of tables) {
+      channel = channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table, filter: `user_id=eq.${activeUserId}` },
+        () => {
+          window.dispatchEvent(new CustomEvent('stryven-realtime-domain', { detail: { table } }));
+          if (table === 'user_state' && !replayInFlight) {
+            const pendingStore = readSyncQueue(activeUserId).some(
+              (op) => op.kind === 'rpc' || op.kind === 'prefs',
+            );
+            if (!pendingStore && Object.keys(pendingPrefPatch).length === 0) {
+              void loadFromCloud(activeUserId, globalState.username);
+            }
+          }
+        },
+      );
+    }
+    channel.subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [cloudLoaded, activeUserId]);
 
   useEffect(() => {
     if (!isSupabaseConfigured() || !cloudLoaded) return;
@@ -2743,7 +3054,11 @@ export function useStoreLifecycleEffects(state: AppState, cloudLoaded: boolean) 
 
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') flushSave();
+      if (document.visibilityState === 'hidden') {
+        flushSave();
+      } else if (document.visibilityState === 'visible' && globalCloudLoaded && globalUserId && isSupabaseConfigured()) {
+        void replayPendingProgressionActions(globalUserId);
+      }
     };
     window.addEventListener('beforeunload', flushSave);
     document.addEventListener('visibilitychange', handleVisibility);

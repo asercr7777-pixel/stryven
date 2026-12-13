@@ -1,10 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canClaimLegacyWorkoutData,
   clampWorkoutDayIndex,
   getAdjacentWorkoutDayIndex,
   getWorkoutDayBoundary,
   parseWorkoutSessionState,
+  reconcileWorkoutHistoryFromCloud,
   serializeWorkoutSessionState,
 } from './trainingNavigation.ts';
 
@@ -106,5 +108,76 @@ describe('trainingNavigation session state persistence across refresh', () => {
       elapsed: 0,
       startedAt: null,
     });
+  });
+});
+
+describe('reconcileWorkoutHistoryFromCloud convergence', () => {
+  it('clears remotely deleted workouts while keeping only pending unsent local entries', () => {
+    const cloudEntry = {
+      id: 'ws-cloud-1',
+      dayId: 'day-1',
+      dayName: 'Day 1',
+      startedAt: 1000,
+      completedAt: 2000,
+      durationSeconds: 1000,
+      completedExercises: 4,
+      totalExercises: 4,
+      exerciseResults: [],
+    };
+    const deletedRemoteLocalCopy = {
+      id: 'ws-deleted-remotely',
+      dayId: 'day-2',
+      dayName: 'Day 2',
+      startedAt: 500,
+      completedAt: 1500,
+      durationSeconds: 900,
+      completedExercises: 3,
+      totalExercises: 4,
+      exerciseResults: [],
+    };
+    const pendingLocalEntry = {
+      id: 'ws-pending-local',
+      dayId: 'day-3',
+      dayName: 'Day 3',
+      startedAt: 3000,
+      completedAt: 4000,
+      durationSeconds: 1200,
+      completedExercises: 5,
+      totalExercises: 5,
+      exerciseResults: [],
+    };
+
+    const resetCleared = reconcileWorkoutHistoryFromCloud([], [deletedRemoteLocalCopy], new Set());
+    assert.equal(resetCleared.length, 0);
+
+    const converged = reconcileWorkoutHistoryFromCloud(
+      [cloudEntry],
+      [deletedRemoteLocalCopy, pendingLocalEntry, { ...cloudEntry, dayName: 'Stale local copy' }],
+      new Set(['ws-pending-local']),
+    );
+    assert.deepEqual(
+      converged.map((e) => e.id),
+      ['ws-pending-local', 'ws-cloud-1'],
+    );
+    assert.equal(converged[1].dayName, 'Day 1');
+  });
+});
+
+describe('canClaimLegacyWorkoutData cross-account isolation', () => {
+  it('allows the first account to claim legacy days + history and blocks subsequent accounts', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    };
+
+    assert.equal(canClaimLegacyWorkoutData(storage, 'user-a'), true);
+    // Same account migrating history immediately afterward still owns the legacy record
+    assert.equal(canClaimLegacyWorkoutData(storage, 'user-a'), true);
+    // Second account on the same browser is blocked from inheriting user-a's legacy data
+    assert.equal(canClaimLegacyWorkoutData(storage, 'user-b'), false);
+    assert.equal(store.get('stryven-six-day-workout-owner-v1'), 'user-a');
   });
 });

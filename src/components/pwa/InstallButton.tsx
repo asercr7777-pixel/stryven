@@ -77,7 +77,7 @@ export function InstallButton({ isInstallable, isInstalled, onInstall, className
           onClick={openInstallDialog}
           disabled={isInstalled || installing}
           aria-label="Install STRYVEN"
-          className={`btn-ghost gap-2.5 text-xs uppercase tracking-wider ${className}`}
+          className={`btn-ghost gap-2.5 text-xs ${className}`}
         >
           <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent-500/35 bg-accent-500/15 text-accent-400">
             <Download size={14} />
@@ -88,7 +88,7 @@ export function InstallButton({ isInstallable, isInstalled, onInstall, className
 
       <Dialog open={showModal && !isInstalled} onClose={handleDismiss} title="Install STRYVEN" size="sm">
         <div className="mb-5 text-center">
-          <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl border border-accent-500/35 bg-accent-500/15">
+          <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-lg border border-accent-500/35 bg-accent-500/15">
             <Shield size={26} className="text-accent-400" />
           </div>
           <span className="eyebrow-label text-accent-sec-400">PWA INSTALLATION</span>
@@ -104,7 +104,7 @@ export function InstallButton({ isInstallable, isInstalled, onInstall, className
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.label} className="sv-well flex items-center gap-3 px-3 py-2.5">
+              <div key={item.label} className="border border-white/[0.1] rounded-lg bg-ink-950/60 flex items-center gap-3 px-3 py-2.5">
                 <Icon size={15} className="shrink-0 text-accent-sec-400" />
                 <span className="text-xs text-ink-200">{item.label}</span>
               </div>
@@ -128,7 +128,7 @@ export function InstallButton({ isInstallable, isInstalled, onInstall, className
 
       <Dialog open={showInstructions && !isInstalled} onClose={closeInstructions} title="Manual Install Guide" size="sm">
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent-sec-500/30 bg-accent-sec-500/10 text-accent-sec-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-accent-sec-500/30 bg-accent-sec-500/10 text-accent-sec-400">
             <Smartphone size={20} />
           </div>
           <p className="text-xs text-ink-400">Browser home-screen installation</p>

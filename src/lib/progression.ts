@@ -229,6 +229,37 @@ export function sanitizeCssHexColor(raw: unknown, fallback = '#ff7a18'): string 
   return HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
 }
 
+export const CUSTOM_BG_COLOR_STORAGE_PREFIX = 'stryven-custom-bg-color';
+export const CUSTOM_BG_COLOR_OWNER_KEY = 'stryven-custom-bg-color-owner-v1';
+
+export function customBgColorStorageKey(userId: string | null | undefined): string {
+  return `${CUSTOM_BG_COLOR_STORAGE_PREFIX}:${userId || 'offline-hunter'}`;
+}
+
+export function readScopedCustomBgColor(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  userId: string | null | undefined,
+): string {
+  const scopeKey = userId || 'offline-hunter';
+  try {
+    const scoped = storage.getItem(customBgColorStorageKey(scopeKey));
+    if (scoped !== null) return sanitizeCssHexColor(scoped, '');
+    const legacyOwner = storage.getItem(CUSTOM_BG_COLOR_OWNER_KEY);
+    const legacy = storage.getItem(CUSTOM_BG_COLOR_STORAGE_PREFIX);
+    if (legacy && (!legacyOwner || legacyOwner === scopeKey)) {
+      const safe = sanitizeCssHexColor(legacy, '');
+      if (safe) {
+        storage.setItem(CUSTOM_BG_COLOR_OWNER_KEY, scopeKey);
+        storage.setItem(customBgColorStorageKey(scopeKey), safe);
+        return safe;
+      }
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return '';
+}
+
 export function sanitizeMediaUrl(raw: unknown, kind: 'image' | 'video' | 'any' = 'any'): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();

@@ -42,3 +42,19 @@ test('buildRankRewardRoadmap marks E-Rank claimable at 0 XP and preserves weapon
 
   assert.deepEqual(getClaimableRankIds(500, ['E']), ['F']);
 });
+
+test('buildRankRewardRoadmap scales cleanly across all 20 ranks and boundary XP values', () => {
+  assert.equal(RANKS.length, 20);
+  const zeroRoadmap = buildRankRewardRoadmap(0, []);
+  assert.equal(zeroRoadmap.length, 20);
+  assert.equal(zeroRoadmap[0].rank.id, 'E');
+  assert.equal(zeroRoadmap[0].status, 'claimable');
+  assert.equal(zeroRoadmap[1].status, 'locked');
+  assert.equal(zeroRoadmap[1].xpRemaining, RANKS[1].xpRequired);
+
+  const maxRank = RANKS[RANKS.length - 1];
+  const maxedRoadmap = buildRankRewardRoadmap(maxRank.xpRequired, RANKS.slice(0, 19).map((r) => r.id));
+  assert.equal(maxedRoadmap.filter((r) => r.status === 'claimed').length, 19);
+  assert.equal(maxedRoadmap.filter((r) => r.status === 'claimable').length, 1);
+  assert.deepEqual(getClaimableRankIds(maxRank.xpRequired, RANKS.slice(0, 19).map((r) => r.id)), [maxRank.id]);
+});

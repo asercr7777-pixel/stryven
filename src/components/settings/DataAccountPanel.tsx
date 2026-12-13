@@ -1,12 +1,14 @@
-import { Cloud, KeyRound, LogOut, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cloud, KeyRound, LogOut, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
 import { InstallButton } from '../pwa/InstallButton';
 import { APP_VERSION } from '../../lib/version';
+import type { SyncSnapshot } from '../../lib/sync';
 
 interface DataAccountPanelProps {
   cloudConfigured: boolean;
   userEmail: string | null;
   cloudLoaded: boolean;
   cloudError: string | null;
+  syncSnapshot: SyncSnapshot;
   syncingCloud: boolean;
   sendingReset: boolean;
   signingOut: boolean;
@@ -14,6 +16,7 @@ interface DataAccountPanelProps {
   isInstallable: boolean;
   clearingCache: boolean;
   onRetryCloudLoad: () => void;
+  onRetrySyncNow: () => void;
   onSyncCloudNow: () => void;
   onSendPasswordReset: () => void;
   onInstall: () => Promise<boolean>;
@@ -22,11 +25,30 @@ interface DataAccountPanelProps {
   onRequestReset: () => void;
 }
 
+function formatSyncTimestamp(ts: number | null): string {
+  if (!ts) return 'Not yet synced';
+  return new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).format(ts);
+}
+
+function domainStatusLabel(status: SyncSnapshot['status'], missingMigration: boolean): string {
+  if (missingMigration) return 'Migration needed';
+  if (status === 'saved') return 'Synced';
+  if (status === 'syncing') return 'Syncing…';
+  if (status === 'offline') return 'Offline';
+  if (status === 'pending') return 'Pending';
+  return 'Sync failed';
+}
+
 export function DataAccountPanel({
   cloudConfigured,
   userEmail,
   cloudLoaded,
   cloudError,
+  syncSnapshot,
   syncingCloud,
   sendingReset,
   signingOut,
@@ -34,6 +56,7 @@ export function DataAccountPanel({
   isInstallable,
   clearingCache,
   onRetryCloudLoad,
+  onRetrySyncNow,
   onSyncCloudNow,
   onSendPasswordReset,
   onInstall,
@@ -41,10 +64,16 @@ export function DataAccountPanel({
   onRequestSignOut,
   onRequestReset,
 }: DataAccountPanelProps) {
+  const domainRows = [
+    { key: 'store', label: 'Account & Quests', state: syncSnapshot.domains.store },
+    { key: 'workout', label: 'Training Split', state: syncSnapshot.domains.workout },
+    { key: 'study', label: 'Study Workspace', state: syncSnapshot.domains.study },
+  ];
+
   return (
     <div className="divide-y divide-white/[0.08]">
-      {/* Cloud Sync */}
-      <section className="p-4 sm:p-6 space-y-4">
+      {/* Cloud Sync & Queue Health Telemetry */}
+      <section className="p-4 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/[0.1] bg-ink-950/75 text-accent-sec-400">
@@ -55,7 +84,7 @@ export function DataAccountPanel({
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Cloud Synchronization</h2>
               <p className="text-xs text-ink-400 mt-0.5 break-words">
                 {cloudConfigured && userEmail
-                  ? `Authenticated as ${userEmail}. Progression state and sessions sync automatically.`
+                  ? `Authenticated as ${userEmail}. Quests, preferences, training split, and study records sync across devices.`
                   : 'Running in offline local browser mode.'}
               </p>
               {cloudConfigured && cloudError && (
@@ -64,9 +93,19 @@ export function DataAccountPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+            {cloudConfigured && (syncSnapshot.pendingCount > 0 || syncSnapshot.status === 'error') && (
+              <button
+                type="button"
+                onClick={onRetrySyncNow}
+                className="btn-ghost text-xs w-full sm:w-auto whitespace-nowrap shrink-0"
+              >
+                <RefreshCw size={14} />
+                <span>Retry Sync Now</span>
+              </button>
+            )}
             {cloudConfigured && cloudError && (
-              <button type="button" onClick={onRetryCloudLoad} className="btn-ghost text-xs w-full sm:w-auto">
+              <button type="button" onClick={onRetryCloudLoad} className="btn-ghost text-xs w-full sm:w-auto whitespace-nowrap shrink-0">
                 <RefreshCw size={14} />
                 <span>Retry Load</span>
               </button>
@@ -75,13 +114,84 @@ export function DataAccountPanel({
               type="button"
               onClick={onSyncCloudNow}
               disabled={syncingCloud || !userEmail || !cloudLoaded || !cloudConfigured}
-              className="btn-primary text-xs w-full sm:w-auto"
+              className="btn-primary text-xs w-full sm:w-auto whitespace-nowrap shrink-0"
             >
               <Cloud size={14} />
               <span>{!cloudConfigured ? 'Cloud Unavailable' : syncingCloud ? 'Syncing…' : 'Sync Cloud Data Now'}</span>
             </button>
           </div>
         </div>
+
+        {/* Real-Time Sync Health Ledger */}
+        {cloudConfigured && (
+          <div className="border border-white/[0.09] rounded-lg bg-ink-950/55 overflow-hidden divide-y divide-white/[0.08]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+              <div className="p-3.5">
+                <span className="eyebrow-label block">Sync State</span>
+                <strong
+                  className={`mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-bold ${
+                    syncSnapshot.status === 'saved'
+                      ? 'text-emerald-400'
+                      : syncSnapshot.status === 'error'
+                        ? 'text-danger-400'
+                        : syncSnapshot.status === 'offline'
+                          ? 'text-ink-300'
+                          : 'text-gold-400'
+                  }`}
+                >
+                  {syncSnapshot.status === 'saved' ? (
+                    <CheckCircle2 size={13} />
+                  ) : (
+                    <AlertTriangle size={13} />
+                  )}
+                  <span>{domainStatusLabel(syncSnapshot.status, syncSnapshot.missingMigration)}</span>
+                </strong>
+              </div>
+              <div className="p-3.5">
+                <span className="eyebrow-label block">Queued Changes</span>
+                <strong className="mt-1 block font-mono text-xs font-bold tabular-nums text-ink-100">
+                  {syncSnapshot.pendingCount} pending
+                </strong>
+              </div>
+              <div className="p-3.5">
+                <span className="eyebrow-label block">Last Synced</span>
+                <strong className="mt-1 block font-mono text-xs font-bold tabular-nums text-ink-200">
+                  {formatSyncTimestamp(syncSnapshot.lastSyncedAt)}
+                </strong>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+              {domainRows.map((row) => (
+                <div key={row.key} className="p-3.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-ink-300 font-medium">{row.label}</span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      row.state.status === 'saved'
+                        ? 'text-emerald-400'
+                        : row.state.status === 'error' || row.state.missingMigration
+                          ? 'text-danger-400'
+                          : 'text-gold-400'
+                    }`}
+                  >
+                    {domainStatusLabel(row.state.status, row.state.missingMigration)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {(syncSnapshot.missingMigration || syncSnapshot.lastError) && (
+              <div className="px-4 py-3 bg-danger-500/[0.07] text-xs text-danger-300 flex items-start gap-2.5">
+                <AlertTriangle size={15} className="shrink-0 text-danger-400 mt-0.5" />
+                <span className="leading-relaxed">
+                  {syncSnapshot.missingMigration
+                    ? 'Cloud database tables or RPCs await SQL recovery migrations (20261114000000–20261210000000). Local changes remain safely queued on this device until applied.'
+                    : syncSnapshot.lastError}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Account Credentials & Session */}

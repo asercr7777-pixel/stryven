@@ -39,7 +39,7 @@ body {
 }
 
 ::selection {
-  background: rgb(var(--accent-500) / 0.42);
+  background: rgb(var(--accent-500) / 0.4);
   color: #ffffff;
 }
 
@@ -53,12 +53,12 @@ body {
   --line-hairline: 226 232 240;
 }
 
+[data-high-contrast='true'] .aegis-sheet,
+[data-high-contrast='true'] .aegis-band,
 [data-high-contrast='true'] .sv-panel,
-[data-high-contrast='true'] .sv-surface,
-[data-high-contrast='true'] .sv-monolith,
-[data-high-contrast='true'] .sv-ledger {
-  border-color: rgba(226, 232, 240, 0.46) !important;
-  background-color: #080b13 !important;
+[data-high-contrast='true'] .sv-monolith {
+  border-color: rgba(226, 232, 240, 0.45) !important;
+  background-color: #090c12 !important;
 }
 
 [data-high-contrast='true'] .text-ink-400,
@@ -75,14 +75,13 @@ body {
   scroll-behavior: auto !important;
 }
 
-[data-compact-density='true'] .sv-panel,
-[data-compact-density='true'] .sv-monolith,
-[data-compact-density='true'] .sv-surface {
+[data-compact-density='true'] .aegis-sheet,
+[data-compact-density='true'] .sv-panel {
   padding: 0.875rem !important;
 }
 
 [data-compact-density='true'] main {
-  padding-top: 0.875rem;
+  padding-top: 0.75rem;
   padding-bottom: 4.5rem;
 }
 
@@ -106,8 +105,8 @@ body {
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: rgb(var(--site-bg));
@@ -117,7 +116,7 @@ body {
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--accent-500) / 0.72);
+  background: rgb(var(--accent-500) / 0.8);
 }
 
 .tabular-nums {
@@ -125,103 +124,89 @@ body {
 }
 
 @layer components {
-  .sv-panel,
-  .sv-surface,
-  .card {
-    background: rgb(var(--bg-elevated-1) / 0.9);
-    border: 1px solid rgb(var(--line-hairline) / 0.14);
+  .aegis-sheet {
+    background: rgb(var(--bg-elevated-1) / 0.82);
+    border: 1px solid rgb(var(--line-hairline) / 0.12);
+    border-radius: var(--theme-radius);
+  }
+
+  .aegis-band {
+    border-top: 1px solid rgb(var(--line-hairline) / 0.11);
+    border-bottom: 1px solid rgb(var(--line-hairline) / 0.11);
+  }
+
+  .aegis-hairline {
+    border-color: rgb(var(--line-hairline) / 0.11);
+  }
+
+  .sv-panel {
+    background: rgb(var(--bg-elevated-1) / 0.82);
+    border: 1px solid rgb(var(--line-hairline) / 0.12);
     border-radius: var(--theme-radius);
   }
 
   .sv-monolith {
-    position: relative;
-    background: linear-gradient(180deg, rgb(var(--bg-elevated-1) / 0.98), rgb(var(--bg-canvas) / 0.99));
-    border: 1px solid rgb(var(--line-hairline) / 0.18);
-    border-radius: var(--theme-radius);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 40px -24px rgba(0, 0, 0, 0.75);
-  }
-
-  .sv-well,
-  .glass-soft {
-    background: rgb(var(--bg-elevated-2) / 0.5);
-    border: 1px solid rgb(var(--line-hairline) / 0.11);
-    border-radius: var(--theme-radius);
-  }
-
-  .sv-ledger {
+    background: rgb(var(--bg-elevated-1) / 0.92);
     border: 1px solid rgb(var(--line-hairline) / 0.14);
     border-radius: var(--theme-radius);
-    background: rgb(var(--bg-elevated-1) / 0.72);
-    overflow: hidden;
-  }
-
-  .sv-divider {
-    border-top: 1px solid rgb(var(--line-hairline) / 0.11);
-  }
-
-  .sv-band-seam {
-    border-bottom: 1px solid rgb(var(--line-hairline) / 0.11);
   }
 
   .btn-primary,
   .btn-ghost,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold transition-all duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none active:scale-[0.985];
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:pointer-events-none active:scale-[0.99];
     min-height: 44px;
-    border-radius: var(--theme-radius);
+    border-radius: 8px;
   }
 
   .btn-primary {
-    background: linear-gradient(180deg, rgb(var(--accent-500)), rgb(var(--accent-600)));
-    color: #ffffff;
-    border: 1px solid rgb(var(--accent-400) / 0.55);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 20px -10px rgb(var(--accent-500) / 0.65);
+    background-color: rgb(var(--accent-500));
+    color: rgb(var(--accent-fg));
+    border: 1px solid rgb(var(--accent-400) / 0.45);
   }
   .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.08);
-    border-color: rgb(var(--accent-400) / 0.9);
+    background-color: rgb(var(--accent-600));
+    border-color: rgb(var(--accent-400) / 0.75);
   }
 
   .btn-ghost {
-    background: rgb(var(--bg-elevated-2) / 0.72);
+    background: rgb(var(--bg-elevated-2) / 0.65);
     color: rgb(var(--ink-100));
-    border: 1px solid rgb(var(--line-hairline) / 0.18);
+    border: 1px solid rgb(var(--line-hairline) / 0.16);
   }
   .btn-ghost:hover:not(:disabled) {
-    background: rgb(var(--ink-800) / 0.96);
-    border-color: rgb(var(--line-hairline) / 0.36);
+    background: rgb(var(--bg-elevated-2));
+    border-color: rgb(var(--line-hairline) / 0.32);
   }
 
   .btn-danger {
-    background: linear-gradient(180deg, #dc2626, #b91c1c);
+    background-color: #dc2626;
     color: #ffffff;
-    border: 1px solid rgba(252, 165, 165, 0.35);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(252, 165, 165, 0.3);
   }
   .btn-danger:hover:not(:disabled) {
-    filter: brightness(1.08);
+    background-color: #b91c1c;
   }
 
   .input {
-    @apply w-full px-3.5 py-2.5 text-sm text-ink-100 placeholder-ink-400 transition-colors focus:outline-none;
+    @apply w-full px-3.5 py-2.5 text-sm text-ink-100 placeholder-ink-500 transition-colors focus:outline-none;
     min-height: 44px;
-    border-radius: var(--theme-radius);
-    background: rgb(var(--ink-950) / 0.96);
-    border: 1px solid rgb(var(--line-hairline) / 0.22);
+    border-radius: 8px;
+    background: rgb(var(--ink-950) / 0.9);
+    border: 1px solid rgb(var(--line-hairline) / 0.18);
   }
   .input:focus {
     border-color: rgb(var(--accent-400));
-    box-shadow: 0 0 0 2px rgb(var(--accent-500) / 0.24);
+    box-shadow: 0 0 0 2px rgb(var(--accent-500) / 0.22);
   }
 
   .eyebrow-label {
-    @apply font-mono text-xs font-semibold uppercase tracking-[0.15em] text-ink-400;
+    @apply text-xs font-medium tracking-wide text-ink-400;
   }
 }
 
 .xp-bar-fill {
-  background: linear-gradient(90deg, rgb(var(--accent-600)), rgb(var(--accent-400)), rgb(var(--accent-sec-400)));
-  background-size: 200% 100%;
+  background: linear-gradient(90deg, rgb(var(--accent-500)), rgb(var(--accent-sec-400)));
 }
 
 input[type='number']::-webkit-inner-spin-button,

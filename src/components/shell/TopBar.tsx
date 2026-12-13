@@ -3,6 +3,8 @@ import { CalendarClock, Flame, Settings, UserRound, Zap } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { getRankByXp } from '../../data/ranks';
+import { isSupabaseConfigured } from '../../lib/supabase';
+import { SyncStatusBadge } from './SyncStatusBadge';
 
 interface TopBarProps {
   current: ViewId;
@@ -76,6 +78,12 @@ export function TopBar({ current, onNavigate }: TopBarProps) {
             {rank.name}
           </span>
         </button>
+
+        {isSupabaseConfigured() && (
+          <div className="flex items-center px-3">
+            <SyncStatusBadge compact />
+          </div>
+        )}
 
         <button
           type="button"

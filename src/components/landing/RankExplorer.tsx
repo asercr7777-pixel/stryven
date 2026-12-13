@@ -18,8 +18,7 @@ export function RankExplorer() {
   const visibleRanks = RANKS.slice(activeBand.start, activeBand.end);
   const [selectedId, setSelectedId] = useState<string>(visibleRanks[0].id);
 
-  const selectedRank =
-    visibleRanks.find((r) => r.id === selectedId) ?? visibleRanks[0];
+  const selectedRank = visibleRanks.find((r) => r.id === selectedId) ?? visibleRanks[0];
 
   const handleBandChange = (nextBand: BandId) => {
     setBand(nextBand);
@@ -28,15 +27,15 @@ export function RankExplorer() {
   };
 
   return (
-    <article className="border border-white/[0.1] rounded-md bg-elevated1/65 overflow-hidden">
+    <article className="aegis-sheet overflow-hidden">
       <div className="p-6 sm:p-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.08]">
         <div>
-          <span className="eyebrow-label text-gold-400">Hunter Rank Atlas · 20 Progression Tiers</span>
+          <span className="text-xs font-medium text-gold-400">20 Progression Tiers</span>
           <h3 className="mt-1 font-display text-xl sm:text-2xl font-bold text-ink-100">
-            Inspect Every Canonical Rank &amp; Unlock
+            Hunter Rank Atlas
           </h3>
           <p className="text-xs sm:text-sm text-ink-300 mt-1 max-w-2xl">
-            Select a band and inspect individual tiers—each rank grants matching Auras, Titles, Weapons, and Shields upon reaching its XP mark.
+            Inspect each rank threshold and the exact Weapons, Shields, Auras, and Titles unlocked along the ladder.
           </p>
         </div>
 
@@ -48,9 +47,8 @@ export function RankExplorer() {
         />
       </div>
 
-      {/* Interactive Split Atlas: Clickable Rank Rail + Selected Rank Dossier */}
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 divide-y divide-white/[0.07] border-b lg:border-b-0 lg:border-r border-white/[0.08] max-h-[420px] overflow-y-auto">
+        <div className="lg:col-span-7 divide-y divide-white/[0.07] border-b lg:border-b-0 lg:border-r border-white/[0.08] max-h-[400px] overflow-y-auto">
           {visibleRanks.map((r) => {
             const active = selectedRank.id === r.id;
             const globalIndex = RANKS.findIndex((x) => x.id === r.id) + 1;
@@ -60,7 +58,7 @@ export function RankExplorer() {
                 type="button"
                 onClick={() => setSelectedId(r.id)}
                 className={`w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors min-h-[52px] ${
-                  active ? 'bg-accent-500/[0.1] text-ink-100' : 'hover:bg-white/[0.03] text-ink-300'
+                  active ? 'bg-accent-500/[0.11] text-ink-100' : 'hover:bg-white/[0.03] text-ink-300'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -79,21 +77,18 @@ export function RankExplorer() {
                   <span className="font-mono text-xs font-semibold tabular-nums text-accent-sec-400">
                     {r.xpRequired.toLocaleString()} XP
                   </span>
-                  <ChevronRight
-                    size={15}
-                    className={active ? 'text-accent-400' : 'text-ink-500'}
-                  />
+                  <ChevronRight size={15} className={active ? 'text-accent-400' : 'text-ink-500'} />
                 </div>
               </button>
             );
           })}
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6 bg-ink-950/60">
+        <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6 bg-ink-950/45">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="eyebrow-label text-gold-400">Selected Tier Specification</span>
-              <span className="font-mono text-xs tabular-nums text-ink-300">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="font-medium text-gold-400">Selected Tier</span>
+              <span className="font-mono tabular-nums text-ink-300">
                 {selectedRank.xpRequired.toLocaleString()} XP Required
               </span>
             </div>
@@ -118,7 +113,7 @@ export function RankExplorer() {
               {selectedRank.rewards.map((rw) => (
                 <div key={rw.label} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-ink-100">{rw.label}</span>
-                  <span className="font-mono uppercase tracking-wider text-accent-sec-400">{rw.type}</span>
+                  <span className="font-mono text-accent-sec-400 capitalize">{rw.type}</span>
                 </div>
               ))}
             </div>

@@ -35,7 +35,7 @@ export function ExerciseRow({
       <button
         type="button"
         onClick={() => onToggle(exercise.id)}
-        className={`h-11 w-11 shrink-0 rounded-[4px] border flex items-center justify-center transition ${
+        className={`h-11 w-11 shrink-0 rounded-lg border flex items-center justify-center transition ${
           exercise.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-white/20 text-ink-300 hover:border-accent-400'
         }`}
         aria-label={exercise.done ? `Mark ${exercise.name} incomplete` : `Mark ${exercise.name} complete`}

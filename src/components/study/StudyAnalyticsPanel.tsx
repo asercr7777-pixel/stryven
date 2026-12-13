@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, Clock, Flame, TrendingUp } from 'lucide-react';
+import { BarChart3, CheckSquare, Clock, Flame, RotateCcw, TrendingUp } from 'lucide-react';
 import type { StudyAnalytics } from '../../lib/study';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -8,15 +8,24 @@ interface StudyAnalyticsPanelProps {
 }
 
 export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
-  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(Math.max(0, analytics.dailySeries14d.length - 1));
-  const safeIdx = Math.min(Math.max(0, selectedDayIdx), Math.max(0, analytics.dailySeries14d.length - 1));
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(
+    Math.max(0, analytics.dailySeries14d.length - 1),
+  );
+  const safeIdx = Math.min(
+    Math.max(0, selectedDayIdx),
+    Math.max(0, analytics.dailySeries14d.length - 1),
+  );
   const inspectedDay = analytics.dailySeries14d[safeIdx];
-  const maxDayMinutes = Math.max(analytics.dailyGoalMinutes, 30, ...analytics.dailySeries14d.map((d) => d.minutes));
+  const maxDayMinutes = Math.max(
+    analytics.dailyGoalMinutes,
+    30,
+    ...analytics.dailySeries14d.map((d) => d.minutes),
+  );
 
   return (
     <div className="space-y-6">
-      {/* Top 4 Telemetry Cells */}
-      <div className="sv-panel grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-white/[0.08] overflow-hidden">
+      {/* Top Telemetry Strip */}
+      <div className="sv-panel grid grid-cols-2 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-white/[0.08] overflow-hidden">
         <MetricCell
           icon={<Flame size={15} />}
           label="Study Streak"
@@ -27,19 +36,31 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
           icon={<Clock size={15} />}
           label="Total Hours"
           value={`${analytics.totalHours}h`}
-          detail={`${analytics.totalSessions} completed blocks`}
+          detail={`${analytics.totalSessions} sessions`}
         />
         <MetricCell
           icon={<TrendingUp size={15} />}
-          label="Avg Session"
+          label="Avg Block"
           value={`${analytics.averageSessionMinutes}m`}
-          detail={`${analytics.todayStudyXp} XP earned today`}
+          detail={`${analytics.todayStudyXp} XP today`}
         />
         <MetricCell
           icon={<BarChart3 size={15} />}
-          label="14D Consistency"
+          label="14D Active"
           value={`${analytics.consistency14dPercent}%`}
-          detail={analytics.topSubject ? `Top: ${analytics.topSubject.title}` : 'No sessions logged yet'}
+          detail={analytics.topSubject ? `Top: ${analytics.topSubject.title}` : 'No sessions yet'}
+        />
+        <MetricCell
+          icon={<CheckSquare size={15} />}
+          label="Tasks Done"
+          value={`${analytics.tasksCompletedCount}`}
+          detail={`${analytics.tasksPendingCount} pending`}
+        />
+        <MetricCell
+          icon={<RotateCcw size={15} />}
+          label="Reviews Logged"
+          value={`${analytics.totalReviewsCompleted}`}
+          detail={`${analytics.revisionsDueCount} due now`}
         />
       </div>
 
@@ -61,9 +82,10 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
         </div>
 
         <div className="border border-white/[0.08] rounded-[4px] bg-ink-950/55 p-4">
-          <div className="grid grid-cols-14 gap-1.5 sm:gap-2 items-end h-44">
+          <div className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5 sm:gap-2 items-end h-44">
             {analytics.dailySeries14d.map((pt, idx) => {
-              const heightPct = pt.minutes > 0 ? Math.max(8, Math.round((pt.minutes / maxDayMinutes) * 100)) : 3;
+              const heightPct =
+                pt.minutes > 0 ? Math.max(8, Math.round((pt.minutes / maxDayMinutes) * 100)) : 3;
               const isSelected = idx === safeIdx;
               return (
                 <button
@@ -89,7 +111,9 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
                     />
                   </div>
                   <span className="text-[10px] font-mono tabular-nums text-ink-500 hidden sm:block">
-                    {idx % 2 === 0 || idx === analytics.dailySeries14d.length - 1 ? pt.label.split(' ')[1] : ''}
+                    {idx % 2 === 0 || idx === analytics.dailySeries14d.length - 1
+                      ? pt.label.split(' ')[1]
+                      : ''}
                   </span>
                 </button>
               );
@@ -97,7 +121,10 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-400">
             <span>Daily target benchmark: {analytics.dailyGoalMinutes}m (green bars meet goal)</span>
-            <span>{analytics.dailySeries14d[0]?.label} – {analytics.dailySeries14d[analytics.dailySeries14d.length - 1]?.label}</span>
+            <span>
+              {analytics.dailySeries14d[0]?.label} –{' '}
+              {analytics.dailySeries14d[analytics.dailySeries14d.length - 1]?.label}
+            </span>
           </div>
         </div>
       </section>

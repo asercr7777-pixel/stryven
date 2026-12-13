@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { X } from 'lucide-react';
 
 export interface ToastItem {
   id: string;
@@ -36,6 +37,10 @@ export function ToastContainer() {
     };
   }, []);
 
+  const dismissToast = (id: string) => {
+    setItems((prev) => prev.filter((i) => i.id !== id));
+  };
+
   return (
     <div
       aria-live="polite"
@@ -45,7 +50,7 @@ export function ToastContainer() {
       {items.map((t) => (
         <div
           key={t.id}
-          className={`rounded-xl border backdrop-blur-xl bg-ink-950/95 p-3.5 shadow-2xl flex items-start gap-3 animate-slide-up pointer-events-auto min-w-0 max-h-32 overflow-hidden ${
+          className={`rounded-lg border backdrop-blur-xl bg-ink-950/95 p-3.5 shadow-2xl flex items-start gap-3 animate-slide-up pointer-events-auto min-w-0 max-h-32 overflow-hidden ${
             t.type === 'reward'
               ? 'border-gold-500/45'
               : t.type === 'error'
@@ -60,6 +65,14 @@ export function ToastContainer() {
             <p className="font-semibold text-sm text-ink-100 truncate">{t.title}</p>
             {t.message && <p className="text-xs text-ink-400 mt-0.5 leading-4 break-words line-clamp-3">{t.message}</p>}
           </div>
+          <button
+            type="button"
+            onClick={() => dismissToast(t.id)}
+            aria-label="Dismiss notification"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-400 hover:bg-white/[0.08] hover:text-ink-100 transition"
+          >
+            <X size={14} />
+          </button>
         </div>
       ))}
     </div>

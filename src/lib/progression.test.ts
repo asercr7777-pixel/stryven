@@ -23,6 +23,8 @@ import {
   computeElapsedSeconds,
   isMissingRpcError,
   isMissingSchemaError,
+  customBgColorStorageKey,
+  readScopedCustomBgColor,
   type ProgressionSnapshot,
 } from './progression.ts';
 import { BOSS_CHALLENGES } from '../data/challenges.ts';
@@ -333,6 +335,26 @@ describe('isMissingRpcError and isMissingSchemaError', () => {
     assert.equal(isMissingSchemaError({ code: 'PGRST205', message: 'Could not find table public.study_goals in the schema cache' }), true);
     assert.equal(isMissingSchemaError({ code: '42P01', message: 'relation "public.study_sessions" does not exist' }), true);
     assert.equal(isMissingSchemaError({ code: '42501', message: 'new row violates row-level security policy' }), false);
+  });
+});
+
+describe('readScopedCustomBgColor cross-account isolation', () => {
+  it('migrates legacy custom bg color once to first user without leaking to another account', () => {
+    const map = new Map<string, string>([['stryven-custom-bg-color', '#1e1b4b']]);
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        map.set(k, v);
+      },
+    };
+
+    assert.equal(readScopedCustomBgColor(storage, 'user-1'), '#1e1b4b');
+    assert.equal(map.get(customBgColorStorageKey('user-1')), '#1e1b4b');
+    assert.equal(readScopedCustomBgColor(storage, 'user-2'), '');
+
+    map.set(customBgColorStorageKey('user-2'), '#0c4a6e');
+    assert.equal(readScopedCustomBgColor(storage, 'user-2'), '#0c4a6e');
+    assert.equal(readScopedCustomBgColor(storage, 'user-1'), '#1e1b4b');
   });
 });
 

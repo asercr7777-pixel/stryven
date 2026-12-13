@@ -54,7 +54,7 @@ export function WorkoutHistory({
             return (
               <div key={entry.id} className="px-5 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-accent-500/10 text-accent-400">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-500/10 text-accent-400">
                     <Clock size={16} />
                   </div>
                   <div className="flex-1 min-w-[140px]">

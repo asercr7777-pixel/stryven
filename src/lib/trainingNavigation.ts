@@ -1,4 +1,5 @@
 import { sanitizeDayIndex } from './progression';
+import type { WorkoutHistoryEntry } from '../components/training/types';
 
 export interface ActiveWorkoutSessionSnapshot {
   active: number;
@@ -82,4 +83,47 @@ export function parseWorkoutSessionState(
   } catch {
     return { active: 0, elapsed: 0, startedAt: null };
   }
+}
+
+export function reconcileWorkoutHistoryFromCloud(
+  cloudEntries: ReadonlyArray<WorkoutHistoryEntry>,
+  localEntries: ReadonlyArray<WorkoutHistoryEntry>,
+  pendingLocalIds: ReadonlySet<string>,
+): WorkoutHistoryEntry[] {
+  const seen = new Set<string>();
+  const merged: WorkoutHistoryEntry[] = [];
+
+  for (const entry of cloudEntries) {
+    if (!entry?.id || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    merged.push(entry);
+  }
+
+  for (const local of localEntries) {
+    if (!local?.id || seen.has(local.id)) continue;
+    if (!pendingLocalIds.has(local.id)) continue;
+    seen.add(local.id);
+    merged.push(local);
+  }
+
+  merged.sort((a, b) => b.completedAt - a.completedAt);
+  return merged.slice(0, 120);
+}
+
+export interface LegacyWorkoutClaimStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export function canClaimLegacyWorkoutData(
+  storage: LegacyWorkoutClaimStorage,
+  scopeKey: string,
+  ownerKey = 'stryven-six-day-workout-owner-v1',
+): boolean {
+  const existingOwner = storage.getItem(ownerKey);
+  if (!existingOwner) {
+    storage.setItem(ownerKey, scopeKey);
+    return true;
+  }
+  return existingOwner === scopeKey;
 }

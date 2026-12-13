@@ -25,7 +25,7 @@ import {
 } from '../data/landing';
 import { RankBadge } from '../components/ui/RankBadge';
 import { Drawer } from '../components/ui/Drawer';
-import { LandingPreview } from '../components/landing/LandingPreview';
+import { AegisSystemPreview as LandingPreview } from '../components/landing/AegisSystemPreview';
 import { RankExplorer } from '../components/landing/RankExplorer';
 
 interface LandingPageProps {

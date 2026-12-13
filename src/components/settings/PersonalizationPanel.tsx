@@ -1,4 +1,4 @@
-import { sanitizeCssHexColor } from '../../lib/progression';
+import { sanitizeCssHexColor, sanitizeMediaUrl } from '../../lib/progression';
 
 const AVATARS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲', '💀', '🤴', '🥷', '🧙'];
 const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
@@ -35,6 +35,7 @@ export function PersonalizationPanel({
 }: PersonalizationPanelProps) {
   const safeBanner = sanitizeCssHexColor(bannerColor, '#1e1b4b');
   const safeName = nameColor ? sanitizeCssHexColor(nameColor, '') || undefined : undefined;
+  const safeAvatarImg = /^(?:https?:|data:|blob:)/i.test(avatar.trim()) ? sanitizeMediaUrl(avatar, 'image') : null;
 
   return (
     <div className="divide-y divide-white/[0.08]">
@@ -49,13 +50,22 @@ export function PersonalizationPanel({
         </div>
 
         <div
-          className="rounded-[4px] border border-white/[0.1] p-4 flex items-center gap-4"
+          className="rounded-lg border border-white/[0.1] p-4 flex items-center gap-4"
           style={{
             background: `linear-gradient(120deg, ${safeBanner}99, rgb(var(--bg-canvas)))`,
           }}
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-[4px] border border-white/20 bg-ink-950/75 text-2xl shrink-0">
-            {avatar.startsWith('http') || avatar.startsWith('data:') ? '🛡️' : avatar || '🐺'}
+          <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-white/20 bg-ink-950/75 text-2xl shrink-0">
+            {safeAvatarImg ? (
+              <img
+                src={safeAvatarImg}
+                alt="Uploaded Hunter portrait"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              avatar || '🐺'
+            )}
           </div>
           <div className="min-w-0">
             <span className="eyebrow-label block">Live Identity Preview</span>
@@ -117,7 +127,7 @@ export function PersonalizationPanel({
               type="button"
               aria-label={`Avatar ${item}`}
               onClick={() => onSelectAvatar(item)}
-              className={`flex h-11 items-center justify-center rounded-[4px] text-xl transition ${
+              className={`flex h-11 items-center justify-center rounded-lg text-xl transition ${
                 avatar === item
                   ? 'border-2 border-accent-sec-400 bg-accent-500/20'
                   : 'border border-white/[0.1] bg-ink-950/60 hover:border-white/30'
