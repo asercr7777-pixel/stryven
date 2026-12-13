@@ -17,7 +17,6 @@ import {
   sanitizeMediaUrl,
   formatStreakDays,
   clampSetsCount,
-  MAX_MAIN_TASKS,
   MAX_CUSTOM_TASKS,
   MAX_CUSTOM_TASK_XP,
   MAX_WORKOUT_SESSION_SECONDS,
@@ -233,9 +232,9 @@ describe('sanitizeCssHexColor, sanitizeMediaUrl, formatStreakDays, clampSetsCoun
 });
 
 describe('quest caps and computeElapsedSeconds', () => {
-  it('exposes server-aligned task limits and 4-hour workout cap', () => {
-    assert.equal(MAX_MAIN_TASKS, 20);
-    assert.equal(MAX_CUSTOM_TASKS, 15);
+  it('keeps the 10,000 XP daily ceiling while retaining workout safety limits', () => {
+    assert.equal(calculateDailyXpAward(9950, 100, false, 10000).awardedXp, 50);
+    assert.equal(MAX_CUSTOM_TASKS, 15); // Legacy Extra Quest state compatibility only.
     assert.equal(MAX_WORKOUT_SESSION_SECONDS, 14400);
   });
 
