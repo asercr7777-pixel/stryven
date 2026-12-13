@@ -158,7 +158,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
       </Drawer>
 
       {/* CHAPTER 1: FULL-BLEED OBSIDIAN HERO STAGE */}
-      <section aria-labelledby="hero-heading" className="stryven-landing-hero relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
+      <section aria-labelledby="hero-heading" className="stryven-landing-hero ascension-landing-stage relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
         <div className="pointer-events-none absolute inset-0 lg:left-[38%]">
           {!heroImgFailed ? (
             <img
@@ -186,8 +186,8 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
         </div>
 
         <div className="relative mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 pt-14 pb-12 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-end gap-10">
-            <div className="lg:col-span-7 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-end gap-10 ascension-hero-grid">
+            <div className="lg:col-span-7 space-y-6 ascension-hero-copy">
               <div className="flex items-center gap-3 text-xs font-mono text-accent-sec-400">
                 <span className="h-[1px] w-7 bg-accent-sec-400/70" aria-hidden="true" />
                 <span className="uppercase tracking-[0.18em]">Personal Development Operating System</span>
@@ -224,18 +224,35 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex lg:justify-end">
-              <div className="sv-monolith p-5 space-y-3 max-w-xs w-full">
-                <div className="flex items-center justify-between gap-2">
-                  <RankBadge rank={RANKS[0]} size="sm" />
-                  <span className="font-mono text-xs text-ink-400">Tier 01 / 20</span>
+            <div className="lg:col-span-5 flex lg:justify-end ascension-hero-console-wrap">
+              <div className="ascension-hero-console" aria-label="Illustrative STRYVEN system preview">
+                <div className="ascension-console-topline">
+                  <span><i /> SYSTEM PREVIEW</span>
+                  <small>DEMO DATA · 01 / 20</small>
                 </div>
-                <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-200">
-                  E-Rank to System Overlord
-                </p>
-                <p className="text-xs text-ink-400 leading-relaxed">
-                  Collect Weapons, Shields, Auras &amp; Titles at every threshold. Cloud &amp; offline PWA ready.
-                </p>
+                <div className="ascension-console-identity">
+                  <div className="ascension-console-emblem"><Shield size={25} /></div>
+                  <div>
+                    <span className="ascension-console-overline">HUNTER DOSSIER</span>
+                    <strong>THE AWAKENED</strong>
+                    <small>LEVEL 08 <b>·</b> B-RANK</small>
+                  </div>
+                  <div className="ascension-console-rank"><RankBadge rank={RANKS[0]} size="sm" /></div>
+                </div>
+                <div className="ascension-console-progression">
+                  <div className="ascension-console-statline"><span>RANK PROGRESSION</span><strong>72%</strong></div>
+                  <div className="ascension-console-track"><i /></div>
+                  <div className="ascension-console-footline"><span>3,420 XP EARNED</span><span>4,800 XP NEXT TIER</span></div>
+                </div>
+                <div className="ascension-console-grid">
+                  <div><span>QUESTS</span><strong>04 <small>/ 06</small></strong><i className="ascension-console-mini-track"><b style={{ width: '66%' }} /></i></div>
+                  <div><span>DEEP FOCUS</span><strong>02<small>h</small> 41<small>m</small></strong><i className="ascension-console-mini-track"><b style={{ width: '78%' }} /></i></div>
+                  <div><span>STREAK</span><strong>07 <small>DAYS</small></strong><i className="ascension-console-mini-track"><b style={{ width: '88%' }} /></i></div>
+                </div>
+                <div className="ascension-console-bottom">
+                  <span><i /> ALL MODULES OPERATIONAL</span>
+                  <span>STRYVEN / 01</span>
+                </div>
               </div>
             </div>
           </div>
