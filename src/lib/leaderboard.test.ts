@@ -179,11 +179,11 @@ test('Security Migration 20261114010000 implements user_state progression guard,
   }
 });
 
-test('Frontend store routes leaderboard sync strictly through server RPCs with zero direct upsert/insert/update calls', () => {
+test('Frontend store routes all leaderboard writes strictly through server RPCs', () => {
   const storeSource = fs.readFileSync(path.join(ROOT_DIR, 'src/store/useStore.ts'), 'utf8');
   assert.match(storeSource, /supabase\.rpc\('sync_my_leaderboard_entry'/);
   assert.match(storeSource, /supabase\.rpc\('hide_my_leaderboard_entry'\)/);
-  assert.doesNotMatch(storeSource, /from\('leaderboard'\)\s*\.\s*(upsert|insert|update)\(/);
+  assert.doesNotMatch(storeSource, /from\('leaderboard'\)\s*\.\s*(upsert|insert|update|delete)\(/);
 });
 
 test('Progression invariants enforce daily XP ceiling, canonical rank & level, weekly XP caps, and +1/day streak bounds', () => {
