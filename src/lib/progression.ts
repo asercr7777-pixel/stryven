@@ -2,7 +2,6 @@ import type { AppState } from '../store/types';
 import { getLocalDateKey } from './streak';
 
 export const DAILY_XP_CAP_DEFAULT = 10000;
-export const MAX_MAIN_TASKS = 20;
 export const MAX_CUSTOM_TASKS = 15;
 export const MAX_CUSTOM_TASK_XP = 100;
 export const MAX_WORKOUT_SESSION_SECONDS = 14400;
