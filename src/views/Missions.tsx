@@ -21,7 +21,6 @@ import {
   capCustomTaskXp,
   isCanonicalCoreTask,
   MAX_CUSTOM_TASK_XP,
-  MAX_MAIN_TASKS,
 } from '../lib/progression';
 import { PageHeader } from '../components/ui/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -80,7 +79,6 @@ export function Missions() {
     filter === 'all' ? true : filter === 'completed' ? completed : !completed;
 
   const visibleEssential = essential.filter((t) => filterMatch(Boolean(state.coreCompleted[t.id])));
-  const mainSlotsFull = state.mainTasks.length >= MAX_MAIN_TASKS;
 
   const categorySummary = useMemo(
     () =>
@@ -101,14 +99,6 @@ export function Missions() {
     event.preventDefault();
     const clean = essentialLabel.trim();
     if (!clean) return;
-    if (mainSlotsFull) {
-      toast({
-        title: 'Main quest limit reached',
-        message: `You can keep up to ${MAX_MAIN_TASKS} main quests.`,
-        type: 'info',
-      });
-      return;
-    }
     const ok = addMainTask({
       label: clean,
       emoji: '◆',
@@ -116,11 +106,7 @@ export function Missions() {
       category: essentialCategory,
     });
     if (!ok) {
-      toast({
-        title: 'Could not add quest',
-        message: `Maximum ${MAX_MAIN_TASKS} main quests allowed.`,
-        type: 'error',
-      });
+      toast({ title: 'Could not add quest', message: 'Check the quest name and try again.', type: 'error' });
       return;
     }
     setEssentialLabel('');
@@ -225,7 +211,7 @@ export function Missions() {
             <p className="eyebrow-label text-accent-400">Core Protocol</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Main Quests</h2>
             <p className="text-xs text-ink-400 mt-0.5">
-              Essential daily commitments · {state.mainTasks.length}/{MAX_MAIN_TASKS} slots used.
+              Unlimited custom Main Quests · XP rewards remain subject to the daily 10,000 XP cap.
             </p>
           </div>
           <span className="font-mono text-sm font-bold tabular-nums text-ink-200">
@@ -350,10 +336,8 @@ export function Missions() {
             value={essentialLabel}
             onChange={(e) => setEssentialLabel(e.target.value)}
             maxLength={90}
-            disabled={mainSlotsFull}
-            placeholder={
-              mainSlotsFull ? `Main quest limit reached (${MAX_MAIN_TASKS}/${MAX_MAIN_TASKS})` : 'Add a main daily quest…'
-            }
+           
+            placeholder="Add a main daily quest…"
             aria-label="New main quest name"
             required
           />
@@ -361,7 +345,7 @@ export function Missions() {
             className="input sm:col-span-3"
             aria-label="New main quest category"
             value={essentialCategory}
-            disabled={mainSlotsFull}
+           
             onChange={(e) => setEssentialCategory(e.target.value as TaskCategory)}
           >
             <option value="body">Physical</option>
@@ -373,15 +357,15 @@ export function Missions() {
             type="number"
             min="0"
             max={MAX_CUSTOM_TASK_XP}
-            disabled={mainSlotsFull}
+           
             className="input sm:col-span-2 tabular-nums"
             value={essentialXp}
             onChange={(e) => setEssentialXp(e.target.value)}
             aria-label={`Main quest XP reward (max ${MAX_CUSTOM_TASK_XP})`}
           />
-          <button type="submit" disabled={mainSlotsFull} className="btn-primary sm:col-span-2">
+          <button type="submit" className="btn-primary sm:col-span-2">
             <Plus size={16} />
-            <span>{mainSlotsFull ? 'Full' : 'Add Quest'}</span>
+            <span>Add Quest</span>
           </button>
         </form>
       </section>
