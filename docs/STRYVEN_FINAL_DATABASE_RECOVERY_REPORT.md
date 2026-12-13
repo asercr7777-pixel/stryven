@@ -1,133 +1,141 @@
 # STRYVEN — Final Database Recovery & Restoration Report
 
-**Date:** 2026-12-11  
+**Audit date:** 13 December 2026  
 **Repository:** `asercr7777-pixel/stryven` (`main`)  
-**Target Supabase Project:** `qpjnxqrkyrfhxvadvhmv` (`https://qpjnxqrkyrfhxvadvhmv.supabase.co`)  
-**Dev Runtime Inspected:** `http://localhost:3000`  
+**Audited HEAD at report preparation:** `249d4c5fa1cbba979e7b1942ac2c2f5b8dde2369`  
+**Production URL:** https://stryven.vercel.app  
+**Supabase project:** `qpjnxqrkyrfhxvadvhmv`
 
-All 11 mandated recovery report sections below are classified strictly using:
-- `COMPLETED AND VERIFIED`
-- `COMPLETED BUT NOT FULLY VERIFIED`
-- `BLOCKED BY MISSING ACCESS`
-- `NOT COMPLETED`
+## 1. Production target and deployment — COMPLETED AND VERIFIED
 
----
+- The repository and production alias are confirmed.
+- The latest Vercel Production deployment for the audited branch was **READY**.
+- GitHub Actions quality gate for the audited branch: success.
+- Vercel runtime-error check over the last 24 hours: no runtime errors reported.
 
-## 1. Actual Remote Database Project (`COMPLETED AND VERIFIED`)
+## 2. Backup and data preservation — COMPLETED WITH A DOCUMENTED LIMIT
 
-- **Target Project Ref:** `qpjnxqrkyrfhxvadvhmv`
-- **Configured Endpoint:** `https://qpjnxqrkyrfhxvadvhmv.supabase.co`
-- **Verified Client Key:** Public `anon` JWT embedded in Vite runtime targeting `qpjnxqrkyrfhxvadvhmv`.
-- **Container Admin Tooling Check:** Verified via shell that `supabase` CLI, `psql`, `pg_dump`, `SUPABASE_ACCESS_TOKEN`, `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `~/.supabase` credentials are absent from this container.
+A private, non-API-exposed schema named `stryven_pre_study_v3_backup_20261213` contains pre-change row copies of the original data tables.
 
----
+| Table | Current live rows | Snapshot rows |
+|---|---:|---:|
+| profiles | 28 | 28 |
+| user_state | 15 | 15 |
+| leaderboard | 15 | 15 |
+| workout_sessions | 26 | 26 |
+| workout_plans | 5 | 5 |
+| study_subjects | 2 | 2 |
+| study_goals | 1 | 1 |
+| study_sessions | 2 | 2 |
 
-## 2. Backup Status (`BLOCKED BY MISSING ACCESS`)
+The live counts match the copied snapshot counts. `study_tasks` and `study_revisions` are newly created collections and currently have zero rows; they did not exist at snapshot time.
 
-- **Status:** `BLOCKED BY MISSING ACCESS`
-- **Details:** No Supabase Dashboard login, Management API token (`SUPABASE_ACCESS_TOKEN`), PostgreSQL connection string (`DATABASE_URL`), or `pg_dump` access exists inside this container. A genuine recoverable backup or PITR checkpoint could not be created or verified, so the mandatory **STOP** rule against remote SQL/DDL execution was strictly enforced. Zero remote data or schema was altered.
+**Important limit:** the snapshot copies table rows only. It is not a Supabase PITR checkpoint or a full schema backup; constraints, indexes, grants, RLS policies, triggers, and extension configuration are not duplicated. Existing user rows were preserved through the forward migrations and count comparisons. All smoke-test transactions were rolled back.
 
----
+## 3. Migration history — COMPLETED AND VERIFIED
 
-## 3. Exact Migrations Applied (`BLOCKED BY MISSING ACCESS`)
+- Remote Supabase migration ledger: **97 records**.
+- Current GitHub repository migration files: **48**.
+- Local migration versions absent from remote history: **0**.
+- Remote-only historical records: **49**; their original SQL source files are absent from the current repository.
 
-- **Remote Applied by This Session:** **None (0)** — execution blocked per STOP rule due to missing recoverable backup and missing DB admin credentials.
-- **Confirmed Pending Remote Chronological Queue (`20261114000000`–`20261210000000`):**
-  1. `supabase/migrations/20261114000000_leaderboard_weekly_and_streak_integrity.sql`
-  2. `supabase/migrations/20261114010000_leaderboard_and_state_integrity_hardening.sql`
-  3. `supabase/migrations/20261114020000_server_authoritative_user_state_anticheat.sql`
-  4. `supabase/migrations/20261119000000_handle_new_user_username_conflict_and_guards.sql`
-  5. `supabase/migrations/20261119010000_security_blocker_remediation.sql`
-  6. `supabase/migrations/20261203000000_fix_streak_shield_rollover.sql`
-  7. `supabase/migrations/20261206000000_study_system_and_leaderboard_convergence.sql`
-  8. `supabase/migrations/20261208000000_study_v3_and_cross_device_sync.sql`
-  9. `supabase/migrations/20261209000000_sync_study_xp_and_convergence.sql`
-  10. `supabase/migrations/20261210000000_recovery_integrity_convergence.sql`
+Nine previously missing historical version entries were repaired in the remote history table only, after checking that their schema effects already existed or were safely superseded by later forward migrations. The old SQL scripts were not replayed, because some contain earlier versions of progression/preferences RPCs that could regress the live application.
 
-*(Note: Never re-run historical baseline migrations `20260801*` or `20260805*` and never use blind `supabase db push` without first inspecting remote `workout_plans`.)*
+Recent forward recovery entries cover:
+- the pre-change row snapshot;
+- Study v3 tables/columns, RLS, Realtime, timestamp triggers, and preference convergence;
+- leaderboard media/progression integrity;
+- Study/Workout RLS optimization;
+- removal of the stale Main Quest count cap;
+- collision-safe signup, leaderboard constraints, and weekly index;
+- Streak Shield last-active-date continuity;
+- locking legacy Syrox/clan RPCs and direct leaderboard write paths.
 
----
+Do **not** run blind `supabase db push` or `supabase db reset --linked` against production. The current local migration ledger has no pending versions; future changes still require dry-run and manual review.
 
-## 4. Database Changes (`BLOCKED BY MISSING ACCESS` remotely / `COMPLETED AND VERIFIED` locally in code & SQL artifacts)
+## 4. Database schema and cloud persistence — COMPLETED AND SMOKE-TESTED
 
-### Remote Schema State (Read-Only PostgREST Probes Verified `2026-12-11`)
-- `profiles`, `user_state`, `leaderboard`, `workout_sessions`, `workout_plans`: Present remotely in pre-`20261114` shape (`user_state.progression_epoch` missing `42703`, `leaderboard.weekly_xp` / `monthly_xp` missing `42703`, `workout_plans` returns `401 (42501)` / schema drift vs `20261210000000` expecting `(user_id, days, created_at, updated_at)`).
-- `progression_events`, `study_subjects`, `study_tasks`, `study_revisions`, `study_goals`, `study_sessions`: Missing remotely (`404 PGRST205`).
-- `rpc/dispatch_stryven_action`, `rpc/save_user_preferences`, `rpc/sync_my_leaderboard_entry`: Missing remotely (`404 PGRST202`).
+### Study
+- `study_subjects` has the v3 fields `description`, `priority`, `target_date`, and `sort_order`.
+- `study_tasks` and `study_revisions` exist.
+- Owner-scoped RLS policies and server timestamp triggers are installed.
+- Study tables are members of `supabase_realtime`.
+- The active `useStudy` hook uses subjects, tasks, and revisions with the local/offline queue and reconciliation code.
 
-### Local Frontend & Sync Repairs Completed (`COMPLETED AND VERIFIED`)
-1. **`src/lib/sync.ts` & `src/store/useStore.ts`:**
-   - Protected queued same-day optimistic progression (`hasPendingRpcOps`, `shouldPreserveLocalProgressionSnapshot`) during partial loads and preference saves.
-   - Added `stripSentPrefKeys`, `consumePrefQueueKeys`, and `hasPendingPrefOps` so partial preference RPC flushes (such as `{ username }`) retain un-flushed queued keys (`avatar`, `theme`, `mainTasks`, `studyGoals`, etc.) and preserve accurate `'pending'` status.
-2. **`src/hooks/useStudy.ts`:**
-   - Fixed silent/false-synced error reporting across Study CRUD mutations, queue replay (`flushStudyQueue`), and cloud pulls (`pullStudyCloud`).
-3. **`src/views/Settings.tsx`, `src/views/Profile.tsx`, & `src/components/onboarding/OnboardingWizard.tsx`:**
-   - Awaited `updateProfile({ username })` with submit guards so duplicate codename conflicts (`23505`) and invalid short codenames keep the user in edit mode and display errors instead of false-success toasts or skipping onboarding Step 1.
-   - Hardened `Settings.tsx` `handleClearCache` to await `reg.update()` before page reload.
-4. **`src/lib/progression.ts`, `src/lib/trainingNavigation.ts`, `src/hooks/useWorkoutSplit.ts`, & `src/components/Background.tsx`:**
-   - Scoped `stryven-custom-bg-color` per user ID with single-owner one-time legacy migration (`readScopedCustomBgColor`) and persisted `stryven-six-day-workout-owner-v1` (`canClaimLegacyWorkoutData`) so legacy background colors, workout splits, and workout history cannot leak between accounts on the same browser.
-5. **`src/components/settings/DataAccountPanel.tsx`:**
-   - Updated the missing-migration range notice to `20261114000000–20261210000000`.
+### Training and progression
+- `workout_plans.created_at` exists.
+- `workout_sessions` persistence goes through the server-authoritative `dispatch_stryven_action` RPC rather than direct client table mutation.
+- Workout-plan sync uses the tested cloud/local freshness helper.
+- Progression dispatch remains row-locked and idempotent. The daily awarded XP cap remains 10,000 while Main Quest count is unlimited.
+- Streak Shield rollover preserves a qualifying one-day gap, consumes one shield, and advances `lastActiveDate` to yesterday.
 
----
+### Leaderboard
+- Authenticated clients have SELECT only on the leaderboard table; direct INSERT, UPDATE, and DELETE table grants are revoked.
+- Owner hide/sync actions remain available through their authenticated SECURITY DEFINER RPCs.
+- A BEFORE INSERT/UPDATE integrity trigger clamps progression values, recalculates rank, and prevents unsafe media values from being published.
+- Four leaderboard integrity constraints and the weekly leaderboard index exist.
 
-## 5. Data Preservation Verification (`BLOCKED BY MISSING ACCESS` remotely / `COMPLETED AND VERIFIED` locally)
+## 5. RPC and RLS verification — COMPLETED AND SMOKE-TESTED
 
-- **Remote Data:** Untouched. Zero tables dropped, zero rows modified, zero remote resets executed.
-- **Pre-Migration `workout_plans` Guard:** Verified against `20261210000000_recovery_integrity_convergence.sql` and `useWorkoutSplit.ts` that `public.workout_plans` uses JSONB `days` along with `(user_id, created_at, updated_at)`—remotely `workout_plans` lacks `created_at` (and potentially `user_id` PK/unique). Follow `PF-1`–`PF-8` in `docs/STRYVEN_DATABASE_RECOVERY_EXECUTION_PLAN.md` to inspect row counts and preserve/alter existing `workout_plans` rows before running `20261210000000`.
-- **Local Data Isolation:** Verified by unit tests that legacy local workout plans/history and custom background tints claim at most one owner (`stryven-six-day-workout-owner-v1`, `stryven-custom-bg-color-owner-v1`) and do not bleed across subsequent user IDs.
+Rollback-only authenticated-role probes verified:
+- Study subject/task/revision owner-scoped INSERT/SELECT/UPDATE and server-side `updated_at`;
+- `save_user_preferences` execution, Study goals, profile cosmetics, and background preference propagation;
+- `complete_study_session` persistence;
+- `save_workout_session` persistence;
+- `hide_my_leaderboard_entry` and `sync_my_leaderboard_entry`;
+- leaderboard media sanitization, XP clamping, and rank recalculation;
+- Streak Shield rollover with streak/shield/date assertions.
 
----
+All probes were rolled back. They establish backend behavior under an authenticated claim, but are not a real user session on two separate devices.
 
-## 6. RPC Verification (`BLOCKED BY MISSING ACCESS`)
+## 6. Code, Auth, and product surface — COMPLETED AND REVIEWED
 
-- Live remote PostgREST probe confirmed `dispatch_stryven_action`, `save_user_preferences`, and `sync_my_leaderboard_entry` currently return `404 (PGRST202)` on `qpjnxqrkyrfhxvadvhmv`.
-- Live RPC execution and `progression_events` idempotency verification remain `BLOCKED BY MISSING ACCESS` until migrations `20261114000000`–`20261210000000` are applied in SQL Editor and `NOTIFY pgrst, 'reload schema';` runs.
+- `App.tsx` renders the Aegis workspace shell.
+- Active routes: Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile, and Settings.
+- Settings has seven separate categories: Appearance, Personalization, Preferences, Notifications, Privacy, Accessibility, and Data & Account.
+- Authentication uses email/password; no Google OAuth action is present in the active Auth view.
+- Main Quests are unlimited in count; Extra Quests/Challenge pages and Evolution are not part of active navigation.
+- Hunter Profile shows Study statistics and the 20-rank reward roadmap.
+- Four retired UI components were removed after import checks.
+- The active Training flow no longer calls hidden Story Mode workout-completion logic.
 
----
+## 7. Design and responsive review — PARTIALLY VERIFIED
 
-## 7. RLS and Security Verification (`BLOCKED BY MISSING ACCESS` remotely / `COMPLETED AND VERIFIED` by static SQL audit)
+The live public Landing and Auth/Create Account screens were opened in Chromium and reviewed at desktop (1280×800) and a narrow mobile viewport (~430px). The Aegis dark hero, responsive navigation, sign-in/create-account composition, signup fields, and primary actions rendered without visible horizontal overflow in the inspected screenshots.
 
-- Audited `20261119010000_security_blocker_remediation.sql`, `20261209000000_sync_study_xp_and_convergence.sql`, and `20261210000000_recovery_integrity_convergence.sql`: RLS policies scope `user_state`, `workout_plans`, `workout_sessions`, `progression_events`, and all 5 `study_*` tables to `auth.uid() = user_id`, with server-authoritative progression enforcement (`dispatch_stryven_action`).
-- Live remote RLS policy verification cannot run until the migrations are applied and an authenticated session is available.
+The signed-in Dashboard, Quests, Training, Study, Leaderboard, Profile, and Settings pages were not visually inspected with a real authenticated account.
 
----
+## 8. Automated verification — COMPLETED AND VERIFIED
 
-## 8. Synchronization Results (`COMPLETED BUT NOT FULLY VERIFIED` — local queue verified; live 2-device sync `BLOCKED BY MISSING ACCESS`)
+- Unit tests: **97 passed, 0 failed**.
+- TypeScript typecheck: passed.
+- ESLint: passed.
+- Vite production build: passed (1,625 modules transformed).
+- GitHub Actions for the audited branch: success.
+- Vercel Production deployment for the audited branch: READY.
 
-- **Local Queue & Convergence Logic (`COMPLETED AND VERIFIED`):** Pure queue coalescing, partial preference consumption, LWW timestamp resolution, workout history reconciliation, Study session/collection reconciliation, and cross-account isolation all pass deterministic unit tests.
-- **Live Two-Device Cloud Synchronization (`BLOCKED BY MISSING ACCESS`):** Multi-device convergence for `asercr7777@gmail.com` cannot run until remote migrations `20261114000000`–`20261210000000` are applied and authenticated account credentials are available.
+A static import graph found 95 runtime-reachable modules among 109 source modules. The remaining files are tests, the tested entitlement helper reserved for the deferred subscription phase, and the Vite declaration file; no production file was removed based solely on its name.
 
----
+## 9. Secrets and security advisories — REVIEWED, WITH OPEN CONFIGURATION WARNINGS
 
-## 9. Feature-by-Feature Results
+- No tracked `.env` file exists; only `.env.example` is tracked.
+- Current tracked-tree scanning found no private-key block, GitHub token, Stripe secret, or Supabase service-role key value.
+- Vercel Production metadata showed encrypted `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` client variables.
+- Seven SECURITY DEFINER functions remain executable by authenticated users: four active application RPCs and three clan RLS helper functions still referenced by policies. They are not executable by `anon`; caller-identity/manager checks were reviewed.
+- Supabase Auth Leaked Password Protection remains disabled.
+- Supabase reports `pg_net` in the `public` schema. This extension was left untouched pending a dependency review.
 
-| Feature / Surface | Status | Verification Scope |
-| :--- | :--- | :--- |
-| Public Landing Page (`/` desktop `1440x900` & mobile `390x844`) | `COMPLETED AND VERIFIED` | Live Chromium UI: hero, workspace preview tabs (`Training`, `Study`, etc.), 20-Rank Atlas (`Elite`), FAQ toggle, mobile drawer, `overflowX: false`. |
-| Auth (`Sign In`, `Create Account`, `Forgot password?`) & Reset Password (`/?view=auth&reset=1`) | `COMPLETED AND VERIFIED` | Live Chromium UI verified cleanly on desktop and mobile (`overflowX: false`). Live signup mutation skipped intentionally to protect `qpjnxqrkyrfhxvadvhmv`. |
-| Offline/Sync Queue & Preferences Partial Flush Protection | `COMPLETED AND VERIFIED` | Fixed in `src/lib/sync.ts` & `src/store/useStore.ts`; verified by unit tests. |
-| Identity / Codename Error Handling (`Settings`, `Profile`, `OnboardingWizard`) | `COMPLETED AND VERIFIED` | Fixed async `await updateProfile(...)` flows; verified via TypeScript, ESLint, and build. |
-| Cross-Account Local Storage Isolation (`useWorkoutSplit`, `Settings`, `Background`) | `COMPLETED AND VERIFIED` | Scoped and single-owner guarded; verified by unit tests. |
-| Study Focus, Tasks, Revisions, Goals, & Cloud Sync | `COMPLETED BUT NOT FULLY VERIFIED` | Frontend error/offline handling and XP math verified by code audit & unit tests; live cloud table sync blocked by missing remote migrations (`study_*` absent). |
-| 6-Day Training Split & Workout History Sync | `COMPLETED BUT NOT FULLY VERIFIED` | Navigation boundaries, active timer snapshot, owner claim, and history reconciliation verified by unit tests; live `workout_plans` / `save_workout_session` RPC blocked by missing remote migrations. |
-| Quests, Leaderboard, 20-Rank Rewards, & Authenticated Multi-Device Sync | `BLOCKED BY MISSING ACCESS` | Requires remote migrations `20261114000000`–`20261210000000` and live `asercr7777@gmail.com` authentication. |
+The secret scan covers the current tracked tree and Vercel project-variable metadata, not every historical Git object or external secret store.
 
----
+## 10. Outstanding end-to-end work — NOT FULLY VERIFIED
 
-## 10. Automated Test Results (`COMPLETED AND VERIFIED`)
+1. Sign into the same real STRYVEN account on a phone and laptop; create a Study subject/task/session on one device and verify it appears on the other.
+2. Verify Training history, leaderboard values, and Hunter Profile progression on the same two-device session.
+3. Visually inspect all signed-in pages and all seven Settings categories at desktop and mobile widths.
+4. Enable Leaked Password Protection in Supabase Auth when the project owner is ready to apply that Auth-setting change.
+5. Review `pg_net` placement with Supabase; do not move it blindly.
+6. Preserve the 49 remote-only migration records as a historical provenance gap; do not fabricate SQL files or change already-applied history records.
 
-Executed cleanly after all final code edits:
-- `npm run typecheck` (`tsc --noEmit`): **PASS** (0 errors)
-- `npm run lint` (`eslint .`): **PASS** (0 errors)
-- `npx --yes tsx --test src/lib/*.test.ts`: **PASS** (**89/89** tests across **20** suites: `anticheat`, `entitlements`, `format`, `leaderboard`, `progression`, `quotes`, `rankRewards`, `streak`, `study`, `sync`, `trainingNavigation`)
-- `npm run build` (`vite build`): **PASS** (production bundle emitted cleanly)
+## Final status
 
----
-
-## 11. Remaining Blockers & Exact Next Operator Steps (`BLOCKED BY MISSING ACCESS`)
-
-1. **Create Backup First:** In Supabase Dashboard -> project `qpjnxqrkyrfhxvadvhmv` -> **Database -> Backups**, create a manual backup or record the PITR timestamp.
-2. **Run Pre-Flight Inspection (`PF-1`–`PF-8` in `docs/STRYVEN_DATABASE_RECOVERY_EXECUTION_PLAN.md`):** Inspect existing `public.workout_plans` columns (`user_id`, `days`, `updated_at`, missing `created_at`/constraints) and row count before applying `20261210000000`.
-3. **Execute Migrations `20261114000000` through `20261210000000` in Exact Order** in the Supabase SQL Editor, then run `NOTIFY pgrst, 'reload schema';`.
-4. **Verify Post-Migration Probes & Two-Device Sync:** Confirm `dispatch_stryven_action`, `save_user_preferences`, `sync_my_leaderboard_entry`, `progression_events`, `workout_plans` (`user_id, days, created_at, updated_at`), and all 5 `study_*` tables resolve cleanly, then sign in as `asercr7777@gmail.com` across two devices to verify live end-to-end sync.
+The Aegis design shell is restored, the database/schema recovery and security hardening are installed, no local migrations are pending, and automated checks plus the production deployment are green. Full release certification still requires a real authenticated two-device test and a visual pass over the signed-in modules; neither is claimed complete.
