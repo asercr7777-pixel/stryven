@@ -2,7 +2,7 @@
 
 **Audit date:** 13 December 2026  
 **Repository:** `asercr7777-pixel/stryven` (`main`)  
-**Audited HEAD at report preparation:** `249d4c5fa1cbba979e7b1942ac2c2f5b8dde2369`  
+**Audited HEAD at report preparation:** `3fa37e6f3ed6949900978adc9ac4c55a183ad004`  
 **Production URL:** https://stryven.vercel.app  
 **Supabase project:** `qpjnxqrkyrfhxvadvhmv`
 
@@ -34,8 +34,8 @@ The live counts match the copied snapshot counts. `study_tasks` and `study_revis
 
 ## 3. Migration history — COMPLETED AND VERIFIED
 
-- Remote Supabase migration ledger: **97 records**.
-- Current GitHub repository migration files: **48**.
+- Remote Supabase migration ledger: **98 records**.
+- Current GitHub repository migration files: **49**.
 - Local migration versions absent from remote history: **0**.
 - Remote-only historical records: **49**; their original SQL source files are absent from the current repository.
 
@@ -98,6 +98,7 @@ All probes were rolled back. They establish backend behavior under an authentica
 - Hunter Profile shows Study statistics and the 20-rank reward roadmap.
 - Four retired UI components were removed after import checks.
 - The active Training flow no longer calls hidden Story Mode workout-completion logic.
+- The public progression RPC now rejects the retired Story and Challenge actions while forwarding all supported operations to a private internal dispatcher. The internal dispatcher retains row locking and replay protection; a rollback-only probe confirmed retired actions are blocked while valid Training and Study actions still work.
 
 ## 7. Design and responsive review — PARTIALLY VERIFIED
 
@@ -107,12 +108,13 @@ The signed-in Dashboard, Quests, Training, Study, Leaderboard, Profile, and Sett
 
 ## 8. Automated verification — COMPLETED AND VERIFIED
 
-- Unit tests: **97 passed, 0 failed**.
+- Unit tests: **98 passed, 0 failed**.
 - TypeScript typecheck: passed.
 - ESLint: passed.
 - Vite production build: passed (1,625 modules transformed).
-- GitHub Actions for the audited branch: success.
+- Final local verification against the audited branch: 98 tests passed, TypeScript passed, ESLint passed, and Vite production build passed.
 - Vercel Production deployment for the audited branch: READY.
+- GitHub Actions for the latest test-only commit was still running at the final status check; preceding application/security commits passed.
 
 A static import graph found 95 runtime-reachable modules among 109 source modules. The remaining files are tests, the tested entitlement helper reserved for the deferred subscription phase, and the Vite declaration file; no production file was removed based solely on its name.
 
