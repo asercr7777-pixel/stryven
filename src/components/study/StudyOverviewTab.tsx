@@ -17,7 +17,9 @@ import {
   type StudyRevision,
   type StudySubject,
   type StudyTask,
+  type StudySession,
 } from '../../lib/study';
+import { StudyHistoryList } from './StudyHistoryList';
 import { todayStr } from '../../store/defaults';
 import { ProgressBar } from '../ui/ProgressBar';
 import { StudyGoalsPanel } from './StudyGoalsPanel';
@@ -29,6 +31,7 @@ interface StudyOverviewTabProps {
   revisions: StudyRevision[];
   goals: StudyGoals;
   analytics: StudyAnalytics;
+  sessions: StudySession[];
   recommendation: StudyFocusRecommendation | null;
   onSaveGoals: (patch: Partial<StudyGoals>) => void;
   onStartFocusFromRecommendation: (rec: StudyFocusRecommendation | null) => void;
@@ -46,6 +49,7 @@ export function StudyOverviewTab({
   revisions,
   goals,
   analytics,
+  sessions,
   recommendation,
   onSaveGoals,
   onStartFocusFromRecommendation,
@@ -341,6 +345,21 @@ export function StudyOverviewTab({
             })}
           </div>
         )}
+      </section>
+
+      {/* Recent sessions are visible on the default Overview, not hidden behind Analytics. */}
+      <section className="study-overview-history" aria-label="Recent study sessions">
+        <div className="study-overview-history-heading">
+          <div>
+            <span className="eyebrow-label">YOUR RECENT WORK</span>
+            <h3>Study history</h3>
+            <p>Your completed focus blocks, saved across devices.</p>
+          </div>
+          <button type="button" className="btn-ghost" onClick={() => onNavigateTab('progress')}>
+            Full history <ArrowRight size={14} />
+          </button>
+        </div>
+        <StudyHistoryList sessions={sessions} limit={5} />
       </section>
     </div>
   );
