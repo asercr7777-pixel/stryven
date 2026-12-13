@@ -345,7 +345,16 @@ export function useStudy() {
           updateStudySyncDomain({ status: 'offline', lastError: error.message ?? 'Network error' });
           return;
         }
-        console.warn(`[useStudy] dropping rejected study op (${table}):`, error);
+        // Keep rejected writes queued: removing a non-network failure here would
+        // make the UI report a clean sync while the user's change exists only locally.
+        const message = error.message ?? 'The server rejected this Study change.';
+        markSyncOpFailure(userId, op.id, message);
+        reportDomainSync('study', {
+          status: 'error',
+          lastError: message,
+          detail: 'A Study change could not be saved. It remains queued for retry.',
+        });
+        return;
       }
       removeSyncOp(userId, op.id);
     }
