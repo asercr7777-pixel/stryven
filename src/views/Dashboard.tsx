@@ -331,13 +331,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   }, [state.workoutSessions, state.history, studySessions]);
 
   return (
-    <div className="stryven-dashboard space-y-6">
+    <div className="stryven-dashboard ascension-dashboard space-y-6">
       {/* 1. Architectural Command Overview Stage */}
-      <section className="stryven-command-hero sv-monolith overflow-hidden" aria-label="Command Overview">
+      <section className="stryven-command-hero ascension-dashboard-hero sv-monolith overflow-hidden" aria-label="Command Overview">
         <div className="h-[2px] w-full bg-gradient-to-r from-accent-500/90 via-accent-sec-400/70 to-transparent" />
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-6 p-6 sm:p-8">
-          <div className="xl:col-span-7 space-y-5">
+        <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-6 p-6 sm:p-8 ascension-dashboard-hero-grid">
+          <div className="xl:col-span-7 space-y-5 ascension-dashboard-welcome">
             <div className="flex flex-wrap items-center gap-4">
               <UserAvatar
                 avatar={state.avatar}
@@ -388,7 +388,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </div>
           </div>
 
-          <div className="xl:col-span-5 xl:pl-7 xl:border-l xl:border-white/[0.08] space-y-4">
+          <div className="xl:col-span-5 xl:pl-7 xl:border-l xl:border-white/[0.08] space-y-4 ascension-progression-panel">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="eyebrow-label">Total Progression</span>
@@ -427,14 +427,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         {/* Bottom 4-Cell Telemetry Bar */}
         <div
           className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/65"
-          aria-label="Key metrics"
+          aria-label="Key metrics" className="ascension-telemetry"
         >
           <TelemetryCell
             accent
             icon={<Zap size={16} />}
-            label="Total XP"
-            value={state.xp.toLocaleString()}
-            detail={`Level ${state.level} · +${state.dailyXp.toLocaleString()} today`}
+            label="XP Today"
+            value={state.dailyXp.toLocaleString()}
+            detail={`Level ${state.level} · 10,000 daily cap`}
           />
           <TelemetryCell
             icon={<CheckCircle2 size={16} />}
@@ -458,7 +458,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       </section>
 
       {/* 2. Primary Workspace: Mission Ledger + Study & Training Readiness */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start ascension-dashboard-grid">
         <div className="lg:col-span-7 space-y-6">
           <section className="sv-panel overflow-hidden">
             <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
