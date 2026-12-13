@@ -63,7 +63,7 @@ export function Training() {
   const totalTargetSets = current.exercises.reduce((sum, e) => sum + e.sets, 0);
 
   return (
-    <div className="stryven-training space-y-7">
+    <div className="stryven-training ascension-training space-y-7">
       {/* Header Band + 6-Day Timeline Ribbon */}
       <header className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/[0.1]">
