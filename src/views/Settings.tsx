@@ -312,7 +312,7 @@ export function Settings() {
   };
 
   return (
-    <div className="stryven-settings space-y-6">
+    <div className="stryven-settings ascension-settings space-y-6">
       <PageHeader
         eyebrow="System Control"
         title="Settings"
