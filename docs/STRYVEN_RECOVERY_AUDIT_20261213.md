@@ -5,8 +5,8 @@
 - Repository: `asercr7777-pixel/stryven`, branch `main`.
 - Production URL: https://stryven.vercel.app
 - Supabase project: `qpjnxqrkyrfhxvadvhmv`.
-- Latest application/security hardening commit at this audit update: `b410daade82dcce2b833e6f1099ed74d0a8a1f23` on `main`.
-- The prior production deployment was `READY`; the newest documentation/migration-only commit is being checked separately before calling the release closed.
+- Latest `main` commit at this audit update: `346558ee64eea583b6b64269ad2dd1d9afb10a78` (final database migration only).
+- Latest verified application bundle deployment: commit `249d4c5fa1cbba979e7b1942ac2c2f5b8dde2369`, state `READY`, serving the `stryven.vercel.app` production alias. No frontend source changed after that application bundle.
 - The latest checked Vercel runtime-error window reported no errors.
 
 ## Code and application repairs
@@ -71,7 +71,7 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 - Vite production build: passed (1,625 modules transformed).
 - Production dependency audit: `npm audit --omit=dev --audit-level=high` reported 0 vulnerabilities.
 - GitHub Actions quality gate: success for the last checked application commit.
-- Vercel production deployment: the application/security hardening deployment was `READY` before the final migration-documentation-only commit; the current latest deployment is checked after the report update.
+- Vercel production deployment for the latest verified application bundle: `READY`; `https://stryven.vercel.app` returned HTTP 200. Subsequent commits in this audit window changed migration files and documentation only, not the frontend bundle.
 - Vercel runtime errors in the checked 24-hour window: none.
 
 ## Secrets review
@@ -91,6 +91,7 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 - **Training:** removed the old hidden Story Mode completion hook; the active workout-plan path uses the tested cloud/local freshness helper.
 - **PWA:** service worker version is `v2.9.3-unlimited-main-quests`; it calls `skipWaiting()`, claims clients on activation, purges older STRYVEN caches, and uses network-first navigation with an offline shell fallback.
 - **Leaderboard:** frontend writes now go through the server RPCs only. The unsafe direct-delete fallback for privacy removal was removed, and a regression test now forbids direct insert/update/delete calls to the leaderboard table.
+- **Retired feature API actions:** the generic progression RPC retains its original client-facing signature but delegates to a private-ACL internal function. Its wrapper rejects the four obsolete Story/Challenge actions (`complete_story_mission`, `claim_daily_challenge`, `claim_weekly_mission`, `claim_boss_challenge`) while passing supported progression and Study actions to the existing server-authoritative engine. A transactional probe confirmed all four retired actions are rejected and a valid `complete_study_session` still works. Old persisted Story-related state keys were not deleted, to avoid wiping historical user state.
 - **Database permissions:** all public tables were checked with RLS enabled. Authenticated users retain SELECT but have no direct INSERT/UPDATE/DELETE grant on `public.leaderboard`. The current app's four required progression/preferences/leaderboard RPCs remain executable. Direct execution of retired Syrox workout RPCs and seven unused clan action RPCs was revoked. Two unused clan leader-check helpers were also closed to direct client execution; the three helpers still required by clan RLS policies remain.
 - **Security scan:** Supabase warnings for authenticated SECURITY DEFINER execution dropped from 23 to **7**. The remaining seven are the four active application RPCs plus three clan RLS helpers that are still referenced by live policies. Other warnings remain: Leaked Password Protection is disabled in Auth, and `pg_net` is installed in `public`. Neither was changed blindly.
 - **Data preservation:** the final row-count comparison still matches the pre-change backup exactly: profiles 28, user_state 15, leaderboard 15, workout_sessions 26, workout_plans 5, study_subjects 2, study_goals 1, and study_sessions 2.
@@ -99,11 +100,11 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 
 ## Migration history status — verified 13 December 2026
 
-- Supabase reports **97 applied migration records**; the current repository contains **48 migration files**.
-- Every one of the 48 local migration version IDs has a matching applied record in the remote ledger: **0 local-only pending migrations**.
+- Supabase reports **98 applied migration records**; the current repository contains **49 migration files**.
+- Every one of the 49 local migration version IDs has a matching applied record in the remote ledger: **0 local-only pending migrations**.
 - There are **49 remote-only historical migration records** whose original SQL files are absent from the current repository and could not be recovered from the available Git history. They are already recorded as applied in production. Do not invent empty replacement files, delete these records, or mark them reverted just to make the lists look identical.
 - Current local migration files are therefore not waiting to be replayed. For future schema changes, review `supabase migration list` and `supabase db push --dry-run` before applying anything. Never run `supabase db reset --linked` against this production project.
-- The old Study/leaderboard convergence SQL is not replayed as part of this recovery; the live authoritative RPCs were retained, and the missing Study v3 pieces were applied through the forward recovery migrations.
+- The older Study/leaderboard convergence migrations have matching applied records. The live authoritative RPCs were checked after recovery; Study v3 fields, tables, triggers, RLS, Realtime and preference synchronization are present. Do not replay older function definitions over the current dispatcher.
 
 ## Remaining configuration and end-to-end checks
 
