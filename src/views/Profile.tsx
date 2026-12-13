@@ -231,7 +231,7 @@ export function Profile() {
   };
 
   return (
-    <div className="stryven-profile space-y-6">
+    <div className="stryven-profile ascension-profile space-y-6">
       <PageHeader
         eyebrow="Hunter Dossier"
         title="Hunter Profile"
