@@ -209,6 +209,7 @@ export function Study() {
           revisions={revisions}
           goals={goals}
           analytics={analytics}
+          sessions={sessions}
           recommendation={recommendation}
           onSaveGoals={updateStudyGoals}
           onStartFocusFromRecommendation={(rec) => {
