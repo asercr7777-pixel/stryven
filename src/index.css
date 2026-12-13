@@ -1798,7 +1798,7 @@ button,a { -webkit-tap-highlight-color:transparent; }
 .ascension-progression-panel { position:relative;z-index:1;padding:20px;border:1px solid rgba(184,199,216,.13);border-radius:13px;background:rgba(5,9,14,.35); }
 .ascension-progression-panel .eyebrow-label { color:#a8b4bf !important;font:700 8px/1 'JetBrains Mono',monospace;letter-spacing:.15em; }
 .ascension-progression-panel > div:first-child p { font:800 clamp(28px,3vw,39px)/1 'Outfit',sans-serif;letter-spacing:-.045em; }
-.ascension-progression-panel .xl\\:border-l { border:0 !important; }
+.ascension-progression-panel .xl\:border-l { border:0 !important; }
 .ascension-telemetry {
   position:relative;z-index:1;background:rgba(5,8,12,.46) !important;
   border-top:1px solid rgba(213,166,106,.16) !important;
