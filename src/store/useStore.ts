@@ -40,7 +40,6 @@ import {
   isMissingRpcError,
   isMissingSchemaError,
   MAX_CUSTOM_TASKS,
-  MAX_MAIN_TASKS,
   MAX_WORKOUT_SESSION_SECONDS,
   resolveCanonicalMainTaskPoints,
   sanitizeCssHexColor,
@@ -1038,7 +1037,6 @@ function addMainTask(data: {
   if (!clean) return false;
   let added = false;
   setState((s) => {
-    if (s.mainTasks.length >= MAX_MAIN_TASKS) return s;
     added = true;
     const newTask: MainTask = {
       id: uid(),
