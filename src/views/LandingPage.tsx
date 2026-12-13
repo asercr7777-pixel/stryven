@@ -157,7 +157,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
         </div>
       </Drawer>
 
-      {/* CHAPTER 1: FULL-BLEED OBSIDIAN HERO STAGE */}
+      {/* CHAPTER 1: NIGHTFALL HUNTER AWAKENING */}
       <section aria-labelledby="hero-heading" className="stryven-landing-hero ascension-landing-stage relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
         <div className="pointer-events-none absolute inset-0 lg:left-[38%]">
           {!heroImgFailed ? (
@@ -190,7 +190,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
             <div className="lg:col-span-7 space-y-6 ascension-hero-copy">
               <div className="flex items-center gap-3 text-xs font-mono text-accent-sec-400">
                 <span className="h-[1px] w-7 bg-accent-sec-400/70" aria-hidden="true" />
-                <span className="uppercase tracking-[0.18em]">Personal Development Operating System</span>
+                <span className="uppercase tracking-[0.18em]">THE HUNTER SYSTEM // YOUR NEXT EVOLUTION</span>
               </div>
 
               <h1
@@ -198,11 +198,11 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                 className="font-display font-bold tracking-[-0.025em] text-ink-100 leading-[1.01] text-balance"
                 style={{ fontSize: 'clamp(2.4rem, 4.7vw, 4.25rem)' }}
               >
-                Execute daily. Train hard. Master deep focus.
+                Become the hunter. <span>Build your legend.</span>
               </h1>
 
               <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-ink-300 max-w-xl">
-                STRYVEN unifies non-negotiable daily quests, six-day strength splits, timed Study blocks, and calendar-verified streaks into deterministic XP and twenty Hunter Ranks.
+                Turn your real life into a progression system. Complete daily missions, build strength, master your studies, and climb through 20 Hunter Ranks. Every action moves your character—and your future—forward.
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -211,7 +211,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   onClick={() => onStartAuth('signup')}
                   className="btn-primary px-6 text-xs sm:text-sm uppercase tracking-wider font-bold whitespace-nowrap shrink-0"
                 >
-                  <span>Start Your Journey</span>
+                  <span>AWAKEN YOUR HUNTER</span>
                   <ArrowRight size={16} />
                 </button>
                 <button
@@ -219,7 +219,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   onClick={() => scrollToSection('#preview')}
                   className="btn-ghost px-5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
                 >
-                  <span>Inspect Live Console</span>
+                  <span>EXPLORE THE SYSTEM</span>
                 </button>
               </div>
             </div>
