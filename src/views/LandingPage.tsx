@@ -237,12 +237,12 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                     <strong>THE AWAKENED</strong>
                     <small>LEVEL 08 <b>·</b> B-RANK</small>
                   </div>
-                  <div className="ascension-console-rank"><RankBadge rank={RANKS[0]} size="sm" /></div>
+                  <div className="ascension-console-rank"><RankBadge rank={RANKS[3]} size="sm" /></div>
                 </div>
                 <div className="ascension-console-progression">
-                  <div className="ascension-console-statline"><span>RANK PROGRESSION</span><strong>72%</strong></div>
+                  <div className="ascension-console-statline"><span>RANK PROGRESSION</span><strong>64%</strong></div>
                   <div className="ascension-console-track"><i /></div>
-                  <div className="ascension-console-footline"><span>3,420 XP EARNED</span><span>4,800 XP NEXT TIER</span></div>
+                  <div className="ascension-console-footline"><span>3,420 XP EARNED</span><span>4,000 XP NEXT TIER</span></div>
                 </div>
                 <div className="ascension-console-grid">
                   <div><span>QUESTS</span><strong>04 <small>/ 06</small></strong><i className="ascension-console-mini-track"><b style={{ width: '66%' }} /></i></div>
