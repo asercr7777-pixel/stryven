@@ -1198,3 +1198,10 @@ main.sv-workspace-canvas { max-width:none !important; }
   .stryven-auth-visual h1 { font-size:2.6rem !important; }
   .stryven-auth-form > div { padding:23px 19px !important; border-radius:19px !important; }
 }
+
+/* Five-metric Study cockpit: sessions and lifetime focus are first-class data. */
+.stryven-study-page .study-overview-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:13px; }
+.stryven-study-page .study-overview-total { border-color:rgba(105,217,208,.22) !important; background:radial-gradient(ellipse at 90% 0%,rgba(105,217,208,.1),transparent 68%),linear-gradient(145deg,#142127,#101820) !important; }
+.stryven-study-page .study-overview-total .study-overview-icon { color:#83e5d7; background:rgba(105,217,208,.1); }
+@media(max-width:1200px) { .stryven-study-page .study-overview-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:640px) { .stryven-study-page .study-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .stryven-study-page .study-overview-card { min-height:140px; padding:15px !important; } }
