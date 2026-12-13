@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v3.1.0-ascension';
+const CACHE_VERSION = 'v3.2.0-nightfall';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
