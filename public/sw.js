@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.9.3-unlimited-main-quests';
+const CACHE_VERSION = 'v3.0.0-reforged';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
