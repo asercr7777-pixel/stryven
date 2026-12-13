@@ -115,3 +115,30 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 3. **Public visual check:** the live Landing and Auth/Create Account screens were screenshot-reviewed in Chromium at desktop (1280×800) and narrow mobile (~430px). The Aegis hero, responsive header/menu, Auth split layout, signup fields, and primary actions rendered without visible horizontal overflow in the checked screenshots. Signed-in pages were not visually screenshot-reviewed with a real account.
 4. **Real two-device check:** backend transactions, RLS, queue logic, and Realtime wiring were inspected, but a live session using the same account on a phone and laptop was not performed. Confirm that a Study subject/task/session created on one device appears on the other and that Training/progression remain consistent.
 5. **Historical migration source archive:** the 49 remote-only versions are applied and not pending, but their original SQL files are absent from Git. Keep this as a historical provenance gap rather than fabricating SQL or changing the production ledger.
+
+
+## Final follow-up — 13 December 2026
+
+### Additional recovery and least-privilege fixes
+
+- Fixed a Study sync failure mode: non-network server rejections are no longer silently removed from the local queue. The failed operation is retained, its retry count/error are recorded, and the Study sync domain remains visibly in an error state until the operation succeeds or is deliberately resolved.
+- Removed unused anonymous (anon) INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER grants from all current tables in the exposed public schema while preserving SELECT access. Verification returned zero current anonymous write grants; every public table still has RLS enabled.
+- Hardened the PostgreSQL migration role's default privileges so future public tables it creates do not inherit anonymous write privileges. This was verified directly from pg_default_acl. Supabase-managed supabase_admin default privileges were not changed because the available database connection does not have permission to alter that role's defaults.
+- Added both applied SQL migrations to the repository so the local migration directory records the exact changes.
+
+### Latest release evidence
+
+- Latest main commit: ce01e670c462a4b7835edc93faeb7d1f0c45f0dc.
+- GitHub Actions quality gate for that commit: **success** — dependency audit, unit/security regression tests, TypeScript, ESLint, and production build all passed.
+- Latest Vercel production deployment: **READY**, built from that same commit and assigned to https://stryven.vercel.app.
+- Migration ledger: **100 applied records**; repository: **51 migration files**; **0 local-only pending versions** and 49 remote-only historical records whose original SQL is unavailable. Do not invent or delete historical migration records.
+
+### Remaining external/manual release gates
+
+1. A real two-device test with the same signed-in account is still required to certify Study, Training, and progression sync across separate clients. Transactional SQL probes are not a substitute for this.
+2. Signed-in visual review of Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile, and all seven Settings categories on desktop and mobile remains unverified in a real user session.
+3. Supabase organization plan is **Free**. Supabase documents leaked-password protection as Pro-plan-and-above, so the auth_leaked_password_protection warning cannot be cleared on the current plan. Signup and reset forms already require at least eight characters, but this is not equivalent to server-side HaveIBeenPwned enforcement.
+4. pg_net is installed in public and reports extrelocatable = false; leave it in place rather than attempting an unsafe schema move.
+5. Seven authenticated SECURITY DEFINER warnings remain for the four required application RPCs and three clan helpers referenced by live RLS policies. They have fixed search paths and are not executable by anon; do not revoke them blindly.
+
+**Certification status:** production deployment and automated quality gates are green. STRYVEN is not honestly certifiable as 10/10 until the two signed-in manual gates above are completed; the leaked-password protection feature is additionally plan-gated.
