@@ -284,10 +284,14 @@ export function useStudy() {
         return;
       }
       if (pendingStudyOps.length > 0) {
+        const failedOp = pendingStudyOps.find((op) => Boolean(op.lastError));
         reportDomainSync('study', {
-          status: 'pending',
+          status: failedOp ? 'error' : 'pending',
           missingMigration: false,
-          detail: `${pendingStudyOps.length} queued study change${pendingStudyOps.length === 1 ? '' : 's'}`,
+          lastError: failedOp?.lastError ?? null,
+          detail: failedOp
+            ? `${pendingStudyOps.length} queued Study change${pendingStudyOps.length === 1 ? '' : 's'} need attention`
+            : `${pendingStudyOps.length} queued study change${pendingStudyOps.length === 1 ? '' : 's'}`,
         });
         return;
       }
