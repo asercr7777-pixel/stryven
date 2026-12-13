@@ -6,7 +6,7 @@
 - Production URL: https://stryven.vercel.app
 - Supabase project: `qpjnxqrkyrfhxvadvhmv`.
 - Latest `main` commit at this audit update: `346558ee64eea583b6b64269ad2dd1d9afb10a78` (final database migration only).
-- Latest verified application bundle deployment: commit `249d4c5fa1cbba979e7b1942ac2c2f5b8dde2369`, state `READY`, serving the `stryven.vercel.app` production alias. No frontend source changed after that application bundle.
+- Latest verified production deployment: commit `3fa37e6f3ed6949900978adc9ac4c55a183ad004`, state `READY`, serving the `stryven.vercel.app` production alias. This commit changes only a source-level regression assertion; no frontend runtime code changed.
 - The latest checked Vercel runtime-error window reported no errors.
 
 ## Code and application repairs
@@ -67,7 +67,7 @@ All probes ran inside transactions and were rolled back; no probe rows were reta
 
 ## Verification
 
-- Unit tests: **97 passed, 0 failed**.
+- Unit tests: **98 passed, 0 failed**.
 - TypeScript: passed.
 - ESLint: passed.
 - Vite production build: passed (1,625 modules transformed).
