@@ -75,7 +75,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
                   <span className="sv-nav-icon"><Icon size={18} strokeWidth={active ? 2.2 : 1.8} /></span>
                   <span className="sv-nav-copy">
                     <span>{item.label}</span>
-                    {active && <span className="sv-nav-current">ACTIVE MODULE</span>}
+                    {active && <span className="sv-nav-current">ACTIVE QUESTLINE</span>}
                   </span>
                   {active && <span className="sv-nav-indicator" aria-hidden="true" />}
                 </button>
@@ -94,13 +94,13 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
           <span className="sv-brand-mark"><Shield size={21} strokeWidth={1.7} /></span>
           <span className="sv-brand-type">
             <strong>STRYVEN</strong>
-            <small>THE HUNTER OPERATING SYSTEM</small>
+            <small>HUNTER PROGRESSION SYSTEM</small>
           </span>
         </button>
 
         <div className="ascension-sidebar-status">
           <span className="ascension-online-dot" />
-          <span>COMMAND NETWORK</span>
+          <span>HUNTER NETWORK</span>
           <strong>ONLINE</strong>
         </div>
 
@@ -121,13 +121,13 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
         <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout">
           <LogOut size={16} /> Sign out
         </button>
-        <div className="sv-sidebar-foot">STRYVEN <span>•</span> ASCENSION / 01</div>
+        <div className="sv-sidebar-foot">STRYVEN <span>•</span> NIGHTFALL / 01</div>
       </aside>
 
       <div className="sv-shell-main">
         <header className="sv-topbar ascension-topbar hidden lg:flex">
           <div className="sv-topbar-context">
-            <span className="sv-topbar-kicker">COMMAND CENTER <span className="ascension-breadcrumb-slash">/</span> {currentItem.id.toString().toUpperCase()}</span>
+            <span className="sv-topbar-kicker">HUNTER INTERFACE <span className="ascension-breadcrumb-slash">/</span> {currentItem.id.toString().toUpperCase()}</span>
             <strong>{currentItem.label}</strong>
           </div>
           <div className="sv-topbar-actions">
