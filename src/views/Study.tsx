@@ -109,7 +109,7 @@ export function Study() {
   }
 
   return (
-    <div className="stryven-study-page space-y-7">
+    <div className="stryven-study-page ascension-study space-y-7">
       <PageHeader
         eyebrow="Learning Intelligence / Study v3"
         title="Study Command"
