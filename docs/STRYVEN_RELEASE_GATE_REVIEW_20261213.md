@@ -53,3 +53,17 @@ This review uses source, database catalog/permission checks, authenticated rollb
 **PRODUCTION DEPLOYMENT: READY**
 
 STRYVEN's current main branch and production deployment are stable by the checks performed. Core recovery is complete; full release certification remains conditional on authenticated two-device and signed-in visual checks, plus the remaining Supabase configuration warnings.
+
+
+## Final follow-up — 13 December 2026
+
+The final follow-up fixes are recorded in STRYVEN_RECOVERY_AUDIT_20261213.md.
+
+- Latest main: ce01e670c462a4b7835edc93faeb7d1f0c45f0dc; quality gate successful; production deployment READY.
+- Study sync now retains rejected writes and exposes a persistent error instead of silently discarding the local change.
+- Anonymous write grants were removed from all current public tables; RLS remains enabled and public SELECT is preserved. PostgreSQL-role default privileges were hardened and verified.
+- Migration history now contains 100 applied versions and 51 local migration files, with no local-only pending versions. The 49 remote-only entries are historical and must not be fabricated or removed.
+- Supabase organization plan is Free, so leaked-password protection is not available without upgrading to Pro or above. pg_net is non-relocatable and remains untouched.
+- The only remaining certification blockers are a real signed-in two-device sync test and signed-in visual review across all authenticated modules and Settings. No account credentials or user data were accessed to simulate those tests.
+
+**Updated verdict:** production-ready by automated/code/database checks; final 10/10 certification remains conditional on the signed-in manual checks and the plan-gated Auth setting.
