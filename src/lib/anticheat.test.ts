@@ -16,6 +16,7 @@ const m3 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/202611190000
 const m4 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261119010000_security_blocker_remediation.sql'), 'utf8');
 const m5 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261212134239_restore_server_authoritative_security.sql'), 'utf8');
 const m6 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261213193928_unlimited_main_quests_preserve_daily_xp_cap.sql'), 'utf8');
+const m7 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261213213204_retire_story_and_challenge_dispatch_actions.sql'), 'utf8');
 const retiredNotificationsSource = fs.readFileSync(path.join(ROOT_DIR, 'supabase/functions/send-scheduled-notifications/index.ts'), 'utf8');
 const workoutHookSource = fs.readFileSync(path.join(ROOT_DIR, 'src/hooks/useWorkoutSplit.ts'), 'utf8');
 const trainingViewSource = fs.readFileSync(path.join(ROOT_DIR, 'src/views/Training.tsx'), 'utf8');
@@ -207,6 +208,22 @@ test('Latest recovery migration restores the progression guard and blocks direct
   assert.match(m5, /REVOKE INSERT, UPDATE, DELETE ON TABLE public\.workout_sessions FROM authenticated/i);
   assert.match(m5, /CREATE POLICY select_own_state/i);
   assert.match(m5, /CREATE POLICY select_own_workouts/i);
+});
+
+test('Retired Story and Challenge progression actions are blocked at the public RPC boundary', () => {
+  assert.match(m7, /ALTER FUNCTION public\.dispatch_stryven_action\(text, jsonb, text\)\s+RENAME TO dispatch_stryven_action_internal/i);
+  assert.match(m7, /REVOKE ALL ON FUNCTION public\.dispatch_stryven_action_internal\(text, jsonb, text\) FROM PUBLIC, anon, authenticated/i);
+  for (const action of [
+    'claim_boss_challenge',
+    'claim_daily_challenge',
+    'claim_weekly_mission',
+    'complete_story_mission',
+  ]) {
+    assert.ok(m7.includes(`'${action}'`), `Retired progression action remains callable: ${action}`);
+  }
+  assert.match(m7, /RAISE EXCEPTION 'This progression action has been retired'/);
+  assert.match(m7, /RETURN public\.dispatch_stryven_action_internal\(p_action, p_payload, p_today_key\)/);
+  assert.match(m7, /GRANT EXECUTE ON FUNCTION public\.dispatch_stryven_action\(text, jsonb, text\)\s+TO authenticated/i);
 });
 
 test('Retired reminder endpoint is JWT-gated and cannot call OneSignal or service-role APIs', () => {
