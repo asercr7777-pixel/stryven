@@ -3,10 +3,10 @@
 ## Current production evidence
 
 - Repository: `asercr7777-pixel/stryven`, `main`.
-- Audited HEAD: `3fa37e6f3ed6949900978adc9ac4c55a183ad004`.
+- Latest application/test commit reviewed: `3fa37e6f3ed6949900978adc9ac4c55a183ad004`; later `main` commits in this audit window update documentation only.
 - Production alias: https://stryven.vercel.app.
-- Latest Vercel Production deployment: `READY`, built from the audited HEAD.
-- GitHub Actions quality gate: success.
+- Latest verified application deployment: `READY`, built from commit `3fa37e6f3ed6949900978adc9ac4c55a183ad004`, serving `stryven.vercel.app`.
+- GitHub Actions quality gate for commit `3fa37e6f3ed6949900978adc9ac4c55a183ad004`: success.
 - Vercel runtime errors in the checked 24-hour window: none.
 
 This review uses source, database catalog/permission checks, authenticated rollback-only SQL probes, and public Landing/Auth browser screenshots. It is not a substitute for a real signed-in user session.
@@ -22,9 +22,9 @@ This review uses source, database catalog/permission checks, authenticated rollb
 - Streak Shield one-day-gap rollover preserves streak continuity, uses one shield, and advances `lastActiveDate`.
 - The leaderboard has no direct authenticated INSERT/UPDATE/DELETE grant; its owner hide/sync paths remain available through SECURITY DEFINER RPCs.
 - Signup username normalization/collision handling is installed.
-- Supabase migration ledger: 98 records; repository: 49 migration files; no local-only pending migration versions.
+- Supabase migration ledger: 98 records; repository: 49 migration files; no local-only pending migration versions; 49 already-applied historical versions have no original SQL file in the current repository.
 - Snapshot row counts match current row counts for the original data tables.
-- Automated quality: 98 tests, TypeScript, ESLint, and production build all pass locally; Vercel deployment is READY. GitHub Actions for the latest test-only commit was still running at the final status check.
+- Automated quality: 98 tests, TypeScript, ESLint, Vite production build, and `npm audit --omit=dev --audit-level=high` (0 vulnerabilities) all pass locally; GitHub Actions quality gate is successful and Vercel deployment is READY.
 
 ## Security and configuration warnings
 
@@ -36,6 +36,7 @@ This review uses source, database catalog/permission checks, authenticated rollb
 ## Legacy code and cleanup decision
 
 - Four retired UI modules were removed after import checks.
+- The public progression RPC blocks the four retired Story/Challenge actions while forwarding supported operations to a private, non-client-executable internal dispatcher. Rollback-only SQL probes confirmed retired-action rejection and supported Study/Training behavior.
 - The static import graph has 95 runtime-reachable modules among 109 TS/TSX/JS/CSS source files. Remaining entries are tests, the unit-tested entitlement helper reserved for the deferred subscription phase, and the Vite type declaration.
 - Legacy Story/Challenge/Dungeon data definitions still have compatibility references in the persisted state/server progression model. Their removal requires a separate state migration; do not bulk-delete them now.
 
