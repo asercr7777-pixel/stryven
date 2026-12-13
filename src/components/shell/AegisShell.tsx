@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Flame, LogOut, Menu, Shield, Zap } from 'lucide-react';
+import { ArrowUpRight, Flame, LogOut, Menu, Shield, Sparkles, Zap } from 'lucide-react';
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
@@ -20,9 +20,8 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
   const { signOut } = useAuth();
   const { state } = useStore();
   const [moreOpen, setMoreOpen] = useState(false);
-
   const rank = getRankByXp(state.xp);
-  const currentItem = NAV_ITEMS.find((i) => i.id === current) ?? NAV_ITEMS[0];
+  const currentItem = NAV_ITEMS.find((item) => item.id === current) ?? NAV_ITEMS[0];
 
   const handleNav = (view: ViewId) => {
     playSound('click');
@@ -36,225 +35,117 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
     await signOut();
   };
 
-  return (
-    <div className="relative z-10 min-h-[100dvh] flex flex-col text-ink-100" data-theme={state.theme}>
-      {/* Desktop Top OS Command Bar (>= 1024px) */}
-      <header
-        aria-label="AEGIS workspace header"
-        className="hidden lg:block sticky top-0 z-40 border-b border-white/[0.1] bg-canvas/95 backdrop-blur-md"
-      >
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 xl:gap-5 px-4 xl:px-6">
-          {/* Zone 1: Brand Wordmark */}
+  const renderNav = (compact = false) => (
+    <nav aria-label="Main navigation" className={compact ? 'sv-sidebar-nav sv-sidebar-nav-compact' : 'sv-sidebar-nav'}>
+      <p className="sv-sidebar-label">WORKSPACE</p>
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const active = current === item.id;
+        return (
           <button
+            key={item.id}
             type="button"
-            onClick={() => handleNav('dashboard')}
-            aria-label="STRYVEN Dashboard"
-            className="flex items-center gap-2 min-h-[44px] whitespace-nowrap shrink-0 text-left hover:opacity-90 transition-opacity"
+            onClick={() => handleNav(item.id)}
+            aria-current={active ? 'page' : undefined}
+            className={`sv-nav-item ${active ? 'is-active' : ''}`}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-500/15 border border-accent-400/35 text-accent-400">
-              <Shield size={16} />
+            <span className="sv-nav-icon"><Icon size={18} strokeWidth={active ? 2.2 : 1.8} /></span>
+            <span className="sv-nav-copy">
+              <span>{item.label}</span>
+              {active && <span className="sv-nav-current">CURRENT</span>}
             </span>
-            <span className="font-display text-sm xl:text-base font-bold tracking-[0.16em] text-ink-100">
-              STRYVEN
-            </span>
+            {active && <span className="sv-nav-indicator" aria-hidden="true" />}
           </button>
+        );
+      })}
+    </nav>
+  );
 
-          {/* Zone 2: Horizontal Module Rail — fits all 7 views unclipped from 1024px+ */}
-          <nav aria-label="Main navigation" className="flex items-center gap-0.5 xl:gap-1 shrink-0">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = current === item.id;
-              const navLabel = item.id === 'profile' ? 'Profile' : item.label;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNav(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={item.label}
-                  className={`relative inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[44px] rounded-lg text-[13px] xl:text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
-                    active
-                      ? 'text-ink-100 bg-white/[0.06] font-semibold'
-                      : 'text-ink-400 hover:text-ink-100 hover:bg-white/[0.03]'
-                  }`}
-                >
-                  <Icon size={15} className={active ? 'text-accent-400' : 'text-ink-500'} />
-                  <span>{navLabel}</span>
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-2.5 bottom-0 h-[2px] rounded-full bg-accent-400"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: Telemetry & Identity Actions */}
-          <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
-            <div className="hidden 2xl:flex items-center gap-3 pr-2.5 border-r border-white/[0.1] text-xs font-mono tabular-nums text-ink-300">
-              <span className="inline-flex items-center gap-1.5" title="Today's XP">
-                <Zap size={13} className="text-accent-400 shrink-0" />
-                <strong className="text-ink-100">{state.dailyXp.toLocaleString()}</strong>
-                <span className="text-ink-500">XP</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5" title="Current Streak">
-                <Flame size={13} className="text-gold-400 shrink-0" />
-                <strong className="text-ink-100">{state.streak}d</strong>
-              </span>
-            </div>
-
-            <div className="2xl:hidden">
-              <SyncStatusBadge compact />
-            </div>
-            <div className="hidden 2xl:block">
-              <SyncStatusBadge />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleNav('profile')}
-              aria-label="Open Hunter Profile"
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 min-h-[38px] rounded-lg border border-white/[0.1] bg-elevated1/80 hover:border-white/[0.22] text-xs transition-colors whitespace-nowrap shrink-0"
-            >
-              <span className="font-semibold text-ink-100 max-w-[88px] truncate">
-                {state.username || 'Hunter'}
-              </span>
-              <span aria-hidden="true" className="text-ink-600">·</span>
-              <span className="font-mono font-medium tabular-nums" style={{ color: rank.color }}>
-                {rank.name}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              aria-label="Sign Out"
-              title="Sign Out"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.1] text-ink-400 hover:text-danger-400 hover:border-danger-500/35 hover:bg-danger-500/10 transition-colors shrink-0"
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Compact Header (< 1024px) */}
-      <header className="lg:hidden sticky top-0 z-40 flex h-12 items-center justify-between gap-2 border-b border-white/[0.1] bg-canvas/95 px-3 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => handleNav('dashboard')}
-          aria-label="STRYVEN Dashboard"
-          className="flex items-center gap-2 min-h-[44px] min-w-0 text-left"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-500/15 border border-accent-400/35 text-accent-400">
-            <Shield size={13} />
+  return (
+    <div className="sv-app-shell relative z-10 min-h-[100dvh] text-ink-100" data-theme={state.theme}>
+      <aside className="sv-sidebar hidden lg:flex" aria-label="STRYVEN workspace sidebar">
+        <button type="button" onClick={() => handleNav('dashboard')} className="sv-brand-lockup" aria-label="STRYVEN Dashboard">
+          <span className="sv-brand-mark"><Shield size={20} strokeWidth={1.8} /></span>
+          <span className="sv-brand-type">
+            <strong>STRYVEN</strong>
+            <small>HUNTER OPERATING SYSTEM</small>
           </span>
-          <span className="font-display text-sm font-bold tracking-[0.14em] text-ink-100">STRYVEN</span>
-          <span className="text-ink-600" aria-hidden="true">·</span>
-          <span className="truncate text-xs font-medium text-ink-300">{currentItem.label}</span>
         </button>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <SyncStatusBadge compact />
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={moreOpen}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-200 hover:bg-white/[0.06]"
-          >
-            <Menu size={18} />
-          </button>
-        </div>
-      </header>
+        <div className="sv-sidebar-divider" />
+        {renderNav()}
 
-      {/* Mobile Drawer for all 7 modules + Sign Out */}
-      <Drawer
-        open={moreOpen}
-        onClose={() => setMoreOpen(false)}
-        title={`${state.username || 'Hunter'} · Level ${state.level} ${rank.name}`}
-        placement="bottom"
-      >
-        <div className="grid grid-cols-1 gap-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = current === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNav(item.id)}
-                aria-current={active ? 'page' : undefined}
-                className={`flex items-center justify-between gap-3 rounded-lg px-3.5 min-h-[46px] text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-accent-500/15 text-ink-100 font-semibold border border-accent-400/30'
-                    : 'text-ink-300 hover:bg-white/[0.05]'
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <Icon size={18} className={active ? 'text-accent-400' : 'text-ink-400'} />
-                  <span>{item.label}</span>
-                </span>
-                {active && <span className="text-xs font-mono text-accent-400">Active</span>}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-3 px-3.5 min-h-[46px] text-sm font-semibold text-danger-400 hover:bg-danger-500/10 rounded-lg"
-          >
-            <LogOut size={18} />
-            <span>Sign Out</span>
+        <div className="sv-sidebar-spacer" />
+        <button type="button" onClick={() => handleNav('profile')} className="sv-rank-card">
+          <span className="sv-rank-card-top"><Sparkles size={13} /> HUNTER STATUS <ArrowUpRight size={13} /></span>
+          <span className="sv-rank-card-identity">
+            <span className="sv-rank-avatar">{(state.username || 'H').slice(0, 1).toUpperCase()}</span>
+            <span className="sv-rank-name"><strong>{state.username || 'Hunter'}</strong><small style={{ color: rank.color }}>{rank.name}</small></span>
+          </span>
+          <span className="sv-rank-xp-line"><span>{state.xp.toLocaleString()} TOTAL XP</span><span>LVL {state.level}</span></span>
+          <span className="sv-rank-track"><i style={{ width: `${Math.max(3, Math.min(100, rank.progress ?? 0))}%` }} /></span>
+        </button>
+        <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout">
+          <LogOut size={16} /> Sign out
+        </button>
+        <div className="sv-sidebar-foot">AEGIS SYSTEM <span>•</span> BUILD 2.6</div>
+      </aside>
+
+      <div className="sv-shell-main">
+        <header className="sv-topbar hidden lg:flex">
+          <div className="sv-topbar-context">
+            <span className="sv-topbar-kicker">STRYVEN / WORKSPACE</span>
+            <strong>{currentItem.label}</strong>
+          </div>
+          <div className="sv-topbar-actions">
+            <span className="sv-topbar-stat"><Zap size={14} /> {state.dailyXp.toLocaleString()} <small>XP TODAY</small></span>
+            <span className="sv-topbar-stat"><Flame size={14} /> {state.streak} <small>DAY STREAK</small></span>
+            <SyncStatusBadge />
+            <button type="button" onClick={() => handleNav('profile')} className="sv-topbar-avatar" aria-label="Open Hunter Profile">
+              {(state.username || 'H').slice(0, 1).toUpperCase()}
+            </button>
+          </div>
+        </header>
+
+        <header className="sv-mobile-header lg:hidden">
+          <button type="button" onClick={() => handleNav('dashboard')} className="sv-mobile-brand" aria-label="STRYVEN Dashboard">
+            <span className="sv-brand-mark"><Shield size={17} /></span>
+            <strong>STRYVEN</strong>
+            <span className="sv-mobile-current">{currentItem.label}</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <SyncStatusBadge compact />
+            <button type="button" onClick={() => setMoreOpen(true)} aria-label="Open navigation" aria-expanded={moreOpen} className="sv-mobile-menu"><Menu size={19} /></button>
+          </div>
+        </header>
+
+        <main className="sv-workspace-canvas">
+          <div className="sv-workspace-content">{children}</div>
+        </main>
+      </div>
+
+      <Drawer open={moreOpen} onClose={() => setMoreOpen(false)} title={`${state.username || 'Hunter'} · Level ${state.level} ${rank.name}`} placement="bottom">
+        <div className="sv-mobile-drawer-content">
+          {renderNav(true)}
+          <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout sv-mobile-signout">
+            <LogOut size={16} /> Sign out
           </button>
         </div>
       </Drawer>
 
-      {/* Workspace Canvas */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-8 pt-6 pb-24 lg:py-8">
-        {children}
-      </main>
-
-      {/* Mobile Bottom Dock (< 1024px) */}
-      <nav
-        aria-label="Mobile primary navigation"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/[0.1] bg-canvas/96 backdrop-blur-md px-1 pt-0.5"
-        style={{ paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }}
-      >
+      <nav aria-label="Mobile primary navigation" className="sv-mobile-dock lg:hidden">
         {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.id)).map((item) => {
           const Icon = item.icon;
           const active = current === item.id;
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNav(item.id)}
-              aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-lg transition-colors ${
-                active ? 'text-ink-100' : 'text-ink-400 hover:text-ink-200'
-              }`}
-            >
-              {active && <span aria-hidden="true" className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-accent-400" />}
-              <Icon size={17} strokeWidth={active ? 2.2 : 1.75} className={active ? 'text-accent-400' : undefined} />
-              <span className="text-[11px] font-semibold leading-none truncate max-w-full px-1">
-                {item.shortLabel}
-              </span>
+            <button key={item.id} type="button" onClick={() => handleNav(item.id)} aria-current={active ? 'page' : undefined} className={`sv-dock-item ${active ? 'is-active' : ''}`}>
+              <Icon size={18} strokeWidth={active ? 2.3 : 1.8} />
+              <span>{item.shortLabel}</span>
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          aria-label="More pages"
-          aria-expanded={moreOpen}
-          className={`flex flex-col items-center justify-center gap-1 min-h-[46px] py-1 rounded-lg transition-colors ${
-            !MOBILE_PRIMARY.has(current) ? 'text-accent-400' : 'text-ink-400 hover:text-ink-200'
-          }`}
-        >
-          <Menu size={17} />
-          <span className="text-[11px] font-semibold leading-none">More</span>
+        <button type="button" onClick={() => setMoreOpen(true)} className="sv-dock-item" aria-label="More pages">
+          <Menu size={18} /><span>More</span>
         </button>
       </nav>
     </div>
