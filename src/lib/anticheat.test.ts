@@ -212,7 +212,7 @@ test('Latest recovery migration restores the progression guard and blocks direct
 
 test('Retired Story and Challenge progression actions are blocked at the public RPC boundary', () => {
   assert.match(m7, /ALTER FUNCTION public\.dispatch_stryven_action\(text, jsonb, text\)\s+RENAME TO dispatch_stryven_action_internal/i);
-  assert.match(m7, /REVOKE ALL ON FUNCTION public\.dispatch_stryven_action_internal\(text, jsonb, text\) FROM PUBLIC, anon, authenticated/i);
+  assert.match(m7, /REVOKE ALL ON FUNCTION public\.dispatch_stryven_action_internal\(text, jsonb, text\)\s+FROM PUBLIC, anon, authenticated/i);
   for (const action of [
     'claim_boss_challenge',
     'claim_daily_challenge',
