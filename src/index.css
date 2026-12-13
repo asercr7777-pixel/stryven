@@ -2349,3 +2349,72 @@ input:focus,textarea:focus,select:focus {
   .ascension-hero-console { animation:none !important; }
 }
 [data-reduced-motion='true'] .ascension-hero-console { animation:none !important; }
+
+
+/* NIGHTFALL auth gateway — registration is part of the RPG entrance. */
+.stryven-auth {
+  isolation:isolate;color:#f7f1ff !important;
+  background:
+    radial-gradient(ellipse at 10% 15%,rgba(121,55,207,.25),transparent 48%),
+    radial-gradient(ellipse at 90% 90%,rgba(178,65,224,.12),transparent 45%),
+    #090612 !important;
+}
+.stryven-auth-visual {
+  border-color:rgba(181,137,255,.2) !important;
+  background:linear-gradient(145deg,#140b24,#080611) !important;
+}
+.stryven-auth-visual > img {
+  opacity:.56 !important;filter:saturate(.9) hue-rotate(24deg) contrast(1.12) brightness(.72) !important;
+  mask-image:linear-gradient(90deg,black 0%,rgba(0,0,0,.9) 68%,transparent 100%);
+}
+.stryven-auth-visual::before {
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(115deg,rgba(15,7,27,.84),rgba(42,13,65,.3) 58%,rgba(9,6,18,.68));
+}
+.stryven-auth-visual::after {
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:linear-gradient(rgba(184,146,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(184,146,255,.07) 1px,transparent 1px);
+  background-size:54px 54px;opacity:.24;mask-image:linear-gradient(180deg,#000,transparent 90%);
+}
+.stryven-auth-visual > * { position:relative;z-index:2; }
+.stryven-auth-visual h1 {
+  color:#fff !important;font:850 clamp(2.6rem,4.6vw,4.6rem)/.98 'Outfit',sans-serif !important;
+  letter-spacing:-.065em !important;text-shadow:0 0 42px rgba(155,92,255,.18);
+}
+.stryven-auth-visual .eyebrow-label { color:#d1aaff !important;letter-spacing:.18em !important; }
+.stryven-auth-visual p,.stryven-auth-visual li { color:#c7bad9 !important; }
+.stryven-auth-visual li svg { color:#c49aff !important; }
+.stryven-auth-visual .text-gold-400 { color:#d6b5ff !important; }
+.stryven-auth-form { position:relative;background:rgba(8,5,15,.38) !important; }
+.stryven-auth-form > div {
+  padding:clamp(24px,3.4vw,42px) !important;border:1px solid rgba(181,137,255,.2);
+  border-radius:18px;background:linear-gradient(145deg,rgba(28,17,45,.88),rgba(13,8,23,.94));
+  box-shadow:0 30px 90px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.07);
+}
+.stryven-auth-form h2 { color:#fff !important;font:800 clamp(25px,2.6vw,34px)/1.08 'Outfit',sans-serif !important;letter-spacing:-.045em; }
+.stryven-auth-form .eyebrow-label { color:#c9a6ff !important;letter-spacing:.13em !important; }
+.stryven-auth-form [role="tablist"] { border-color:rgba(181,137,255,.2) !important; }
+.stryven-auth-form [role="tab"] { transition:color .2s,border-color .2s,background .2s; }
+.stryven-auth-form [role="tab"][aria-selected="true"] {
+  color:#fff !important;border-color:#b58aff !important;
+  background:linear-gradient(180deg,rgba(155,92,255,.12),transparent) !important;
+}
+.stryven-auth-form input:not([type="checkbox"]) {
+  min-height:48px;border-radius:9px !important;background:rgba(7,4,14,.78) !important;
+  border-color:rgba(181,137,255,.22) !important;color:#fff !important;
+}
+.stryven-auth-form input:focus { border-color:#b58aff !important;box-shadow:0 0 0 3px rgba(155,92,255,.14) !important; }
+.stryven-auth-form .btn-primary { min-height:52px !important; }
+.stryven-auth-form > div > p { border-color:rgba(181,137,255,.15) !important;color:#a99bbb !important; }
+.stryven-auth-form > div > p button { color:#d3b1ff !important; }
+@media (max-width:1023px) {
+  .stryven-auth-visual { min-height:330px !important; }
+  .stryven-auth-visual > img { mask-image:linear-gradient(180deg,black 0%,rgba(0,0,0,.6) 60%,transparent 100%); }
+  .stryven-auth-form > div { max-width:560px !important; }
+}
+@media (max-width:640px) {
+  .stryven-auth-visual { min-height:300px !important;padding:22px !important; }
+  .stryven-auth-visual h1 { font-size:2.45rem !important; }
+  .stryven-auth-form { padding:18px !important; }
+  .stryven-auth-form > div { padding:22px !important; }
+}
