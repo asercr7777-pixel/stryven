@@ -15,12 +15,25 @@ const m2 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/202611140200
 const m3 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261119000000_handle_new_user_username_conflict_and_guards.sql'), 'utf8');
 const m4 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261119010000_security_blocker_remediation.sql'), 'utf8');
 const m5 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261212080000_restore_server_authoritative_security.sql'), 'utf8');
+const m6 = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261213000000_unlimited_main_quests_preserve_daily_xp_cap.sql'), 'utf8');
 const retiredNotificationsSource = fs.readFileSync(path.join(ROOT_DIR, 'supabase/functions/send-scheduled-notifications/index.ts'), 'utf8');
 const workoutSource = fs.readFileSync(path.join(ROOT_DIR, 'src/components/SixDayWorkout.tsx'), 'utf8');
 const storeSource = fs.readFileSync(path.join(ROOT_DIR, 'src/store/useStore.ts'), 'utf8');
 const authSource = fs.readFileSync(path.join(ROOT_DIR, 'src/lib/auth.tsx'), 'utf8');
 const missionsSource = fs.readFileSync(path.join(ROOT_DIR, 'src/views/Missions.tsx'), 'utf8');
 const settingsSource = fs.readFileSync(path.join(ROOT_DIR, 'src/views/Settings.tsx'), 'utf8');
+
+test('Latest migration removes Main Quest count and 600 Base XP budgets while preserving the 10,000 XP cap', () => {
+  assert.match(m6, /dispatch_stryven_action\(text,jsonb,text\)/);
+  assert.match(m6, /Daily non-canonical main quest XP budget reached/);
+  assert.match(m6, /Main quest limit exceeded \(20 max\)/);
+  assert.match(m6, /Main Quests are unlimited/);
+  assert.match(m6, /10,000 XP cap/);
+  assert.match(m6, /No count limit for Main Quests/);
+  assert.match(missionsSource, /Unlimited custom Main Quests/);
+  assert.doesNotMatch(missionsSource, /MAX_MAIN_TASKS|mainSlotsFull|Main quest limit reached/);
+  assert.doesNotMatch(storeSource, /MAX_MAIN_TASKS|Daily custom Main Quest limit reached|13 custom-created Main Quests/);
+});
 
 test('SQL migrations revoke direct client mutations on user_state, leaderboard, workout_sessions, and progression_events', () => {
   // public.leaderboard
