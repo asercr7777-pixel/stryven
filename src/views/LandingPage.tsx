@@ -235,7 +235,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   <div>
                     <span className="ascension-console-overline">HUNTER DOSSIER</span>
                     <strong>THE AWAKENED</strong>
-                    <small>LEVEL 08 <b>·</b> B-RANK</small>
+                    <small>LEVEL 08 <b>·</b> C-RANK</small>
                   </div>
                   <div className="ascension-console-rank"><RankBadge rank={RANKS[3]} size="sm" /></div>
                 </div>
