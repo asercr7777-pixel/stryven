@@ -3,7 +3,7 @@ import { ArrowUpRight, Flame, LogOut, Menu, Shield, Sparkles, Zap } from 'lucide
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
-import { getRankByXp } from '../../data/ranks';
+import { getRankByXp, getNextRank } from '../../data/ranks';
 import { playSound } from '../../lib/sound';
 import { Drawer } from '../ui/Drawer';
 import { SyncStatusBadge } from './SyncStatusBadge';
@@ -21,6 +21,10 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
   const { state } = useStore();
   const [moreOpen, setMoreOpen] = useState(false);
   const rank = getRankByXp(state.xp);
+  const nextRank = getNextRank(state.xp);
+  const rankProgress = nextRank
+    ? Math.max(0, Math.min(100, ((state.xp - rank.xpRequired) / Math.max(1, nextRank.xpRequired - rank.xpRequired)) * 100))
+    : 100;
   const currentItem = NAV_ITEMS.find((item) => item.id === current) ?? NAV_ITEMS[0];
 
   const handleNav = (view: ViewId) => {
@@ -83,7 +87,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
             <span className="sv-rank-name"><strong>{state.username || 'Hunter'}</strong><small style={{ color: rank.color }}>{rank.name}</small></span>
           </span>
           <span className="sv-rank-xp-line"><span>{state.xp.toLocaleString()} TOTAL XP</span><span>LVL {state.level}</span></span>
-          <span className="sv-rank-track"><i style={{ width: `${Math.max(3, Math.min(100, rank.progress ?? 0))}%` }} /></span>
+          <span className="sv-rank-track"><i style={{ width: `${Math.max(3, rankProgress)}%` }} /></span>
         </button>
         <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout">
           <LogOut size={16} /> Sign out
