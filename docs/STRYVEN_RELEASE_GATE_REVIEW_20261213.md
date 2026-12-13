@@ -3,7 +3,7 @@
 ## Current production evidence
 
 - Repository: `asercr7777-pixel/stryven`, `main`.
-- Audited HEAD: `249d4c5fa1cbba979e7b1942ac2c2f5b8dde2369`.
+- Audited HEAD: `3fa37e6f3ed6949900978adc9ac4c55a183ad004`.
 - Production alias: https://stryven.vercel.app.
 - Latest Vercel Production deployment: `READY`, built from the audited HEAD.
 - GitHub Actions quality gate: success.
@@ -22,9 +22,9 @@ This review uses source, database catalog/permission checks, authenticated rollb
 - Streak Shield one-day-gap rollover preserves streak continuity, uses one shield, and advances `lastActiveDate`.
 - The leaderboard has no direct authenticated INSERT/UPDATE/DELETE grant; its owner hide/sync paths remain available through SECURITY DEFINER RPCs.
 - Signup username normalization/collision handling is installed.
-- Supabase migration ledger: 97 records; repository: 48 migration files; no local-only pending migration versions.
+- Supabase migration ledger: 98 records; repository: 49 migration files; no local-only pending migration versions.
 - Snapshot row counts match current row counts for the original data tables.
-- Automated quality: 97 tests, TypeScript, ESLint, production build, GitHub CI, and Vercel deployment all pass/READY.
+- Automated quality: 98 tests, TypeScript, ESLint, and production build all pass locally; Vercel deployment is READY. GitHub Actions for the latest test-only commit was still running at the final status check.
 
 ## Security and configuration warnings
 
