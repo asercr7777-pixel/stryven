@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BookOpen } from 'lucide-react';
 import { Flame, Clock3, Target, CalendarDays, Sparkles } from 'lucide-react';
 import { useStudy } from '../hooks/useStudy';
 import { formatStudyDuration, type StudySubject } from '../lib/study';
@@ -176,6 +177,14 @@ export function Study() {
           <small>
             {analytics.totalSessions} completed blocks · {analytics.averageSessionMinutes}m avg
           </small>
+        </article>
+        <article className="study-overview-card study-overview-total">
+          <div className="study-overview-icon">
+            <BookOpen size={17} />
+          </div>
+          <span className="study-overview-label">TOTAL FOCUS</span>
+          <strong>{formatStudyDuration(analytics.totalMinutes * 60)}</strong>
+          <small>{analytics.totalSessions} completed sessions · all time</small>
         </article>
       </section>
 
