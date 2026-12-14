@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   coalesceSyncQueueOp,
+  readSyncQueue,
+  writeSyncQueue,
   getCombinedSyncSnapshot,
   hasPendingPrefOps,
   hasPendingRpcOps,
@@ -245,3 +247,49 @@ test('stripSentPrefKeys removes only acknowledged pref keys while keeping un-flu
   assert.equal(afterRemaining[0].kind, 'rpc');
 });
 
+
+
+test('writeSyncQueue preserves more than 200 pending operations without silently truncating them', () => {
+  const originalWindow = globalThis.window;
+  const storage = new Map<string, string>();
+  const fakeWindow = {
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => { storage.set(key, value); },
+      removeItem: (key: string) => { storage.delete(key); },
+    },
+  } as unknown as Window;
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    writable: true,
+    value: fakeWindow,
+  });
+
+  try {
+    const operations: QueuedSyncOp[] = Array.from({ length: 250 }, (_, index) => ({
+      id: `rpc-${index}`,
+      userId: 'user-queue-test',
+      kind: 'rpc',
+      action: 'complete_core_task',
+      todayKey: '2026-12-14',
+      payload: { taskId: `task-${index}` },
+      createdAt: 1000 + index,
+      updatedAt: 1000 + index,
+      attempts: 0,
+    }));
+
+    writeSyncQueue('user-queue-test', operations);
+    assert.equal(readSyncQueue('user-queue-test').length, 250);
+  } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      Reflect.deleteProperty(globalThis, 'window');
+    }
+  }
+});
