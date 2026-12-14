@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v4.0.0-hunter-command';
+const CACHE_VERSION = 'v4.1.0-hunter-command';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
