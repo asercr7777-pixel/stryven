@@ -12,7 +12,7 @@ export function PageHeader({ eyebrow, title, description, right }: PageHeaderPro
   return (
     <header className="hunter-page-heading">
       <div className="hunter-page-heading-main">
-        <div className="hunter-page-eyebrow"><Crosshair size={13} /><span>{eyebrow}</span><i /> <small>STRYVEN / FIELD {String(title.length).padStart(2, '0')}</small></div>
+        <div className="hunter-page-eyebrow"><Crosshair size={13} /><span>{eyebrow}</span><i /> <small>STRYVEN / FIELD {title.slice(0, 2).toUpperCase()}</small></div>
         <div className="hunter-page-title-row">
           <div className="hunter-page-title-copy">
             <h1 data-page-title>{title}</h1>
