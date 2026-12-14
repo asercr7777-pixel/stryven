@@ -74,7 +74,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
   );
 
   return (
-    <div className="hunter-shell" data-theme={state.theme} data-module={current}>
+    <div className="hunter-shell" data-theme={state.theme} data-rank={rank.id} data-module={current}>
       <aside className="hunter-sidebar" aria-label="STRYVEN workspace sidebar">
         <button type="button" onClick={() => handleNav('dashboard')} className="hunter-brand" aria-label="STRYVEN Dashboard">
           <span className="hunter-brand-symbol"><Shield size={21} strokeWidth={1.8} /><i /></span>
