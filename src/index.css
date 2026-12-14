@@ -642,3 +642,248 @@ input,textarea,select{accent-color:#4C9AFF}
 .stryven-onboarding h2{font:800 clamp(1.5rem,3vw,2.15rem)/1.08 'Chakra Petch',sans-serif;letter-spacing:-.04em}
 @media(max-width:1023px){.stryven-reset-form>div{border:0;background:transparent;box-shadow:none;padding:8px 0}}
 @media(prefers-reduced-motion:reduce){.stryven-reset,.stryven-onboarding{animation:none!important}}
+
+/* ── HUNTER COMMAND composition pass: real page structures ── */
+.stryven-dashboard,.stryven-quests,.stryven-training,.stryven-study-page,
+.stryven-leaderboard,.stryven-profile,.stryven-settings{
+  width:100%;max-width:1540px;margin-inline:auto;min-width:0;
+}
+.ascension-dashboard-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(105,165,230,.22)!important;
+  background:
+    radial-gradient(ellipse 44% 90% at 100% 0%,rgba(53,123,197,.19),transparent 72%),
+    linear-gradient(118deg,#12233A 0%,#0B1728 56%,#08111E 100%)!important;
+  box-shadow:0 24px 80px -54px rgba(39,113,189,.52),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.ascension-dashboard-hero:after{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.65;
+  background:linear-gradient(118deg,transparent 0 60%,rgba(106,174,241,.07) 60.2%,transparent 78%),
+    linear-gradient(rgba(133,181,232,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(133,181,232,.025) 1px,transparent 1px);
+  background-size:auto,48px 48px,48px 48px;
+  mask-image:linear-gradient(120deg,black,transparent 90%);
+}
+.ascension-dashboard-hero-grid{position:relative;z-index:1;min-height:270px}
+.ascension-dashboard-welcome{min-width:0}
+.ascension-dashboard-welcome>div:first-child{align-items:center}
+.ascension-dashboard-welcome .eyebrow-label{color:#80BFFF!important}
+.ascension-dashboard-welcome .btn-primary,.ascension-dashboard-welcome .btn-ghost{min-height:44px}
+.ascension-progression-panel{
+  min-width:0;padding:18px 0 18px 26px;
+  border-left:1px solid rgba(139,179,224,.16);
+}
+.ascension-progression-panel>div:first-child{align-items:center}
+.ascension-progression-panel .xp-bar{margin-top:8px}
+.ascension-progression-panel .pt-2{border-color:rgba(139,179,224,.14)!important}
+.ascension-telemetry{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  background:rgba(4,9,16,.58)!important;
+}
+.ascension-telemetry>*{
+  min-width:0;padding:17px 20px!important;
+  border-color:rgba(130,171,218,.13)!important;
+}
+.ascension-telemetry>*:first-child{background:linear-gradient(120deg,rgba(45,105,170,.13),transparent)}
+.ascension-telemetry svg{filter:drop-shadow(0 0 8px rgba(87,157,226,.2))}
+.ascension-dashboard-grid{align-items:start}
+.ascension-dashboard-grid>div{min-width:0}
+.stryven-dashboard .sv-panel,.stryven-leaderboard .sv-panel,
+.stryven-profile .sv-panel,.stryven-settings .sv-panel{
+  background:linear-gradient(145deg,rgba(15,26,43,.98),rgba(8,14,24,.99))!important;
+}
+.stryven-dashboard .sv-panel>div:first-child,
+.stryven-leaderboard .sv-panel>div:first-child,
+.stryven-profile .sv-panel>div:first-child{
+  border-color:rgba(130,171,218,.14)!important;
+}
+.stryven-dashboard .sv-panel h2,.stryven-leaderboard .sv-panel h2,
+.stryven-profile .sv-panel h2,.stryven-settings .sv-panel h2{
+  font-family:"Chakra Petch","Plus Jakarta Sans",sans-serif;
+  letter-spacing:-.025em;
+}
+.stryven-dashboard .sv-panel .divide-y>*,
+.stryven-quests .sv-panel .divide-y>*{
+  border-color:rgba(130,171,218,.11)!important;
+}
+.stryven-dashboard .sv-panel button[aria-label^="Complete"]{
+  border:1px solid transparent;border-radius:8px;
+}
+.stryven-dashboard .sv-panel button[aria-label^="Complete"]:hover:not(:disabled){
+  color:#A9D5FF!important;background:rgba(66,132,201,.13)!important;
+  border-color:rgba(105,169,232,.18);
+}
+
+/* Quest ledger: clear task hierarchy and deliberate completion feedback. */
+.stryven-quests .sv-monolith{box-shadow:0 18px 60px -44px rgba(41,112,186,.4)!important}
+.stryven-quests .quest-row{
+  min-height:76px;background:rgba(8,15,26,.36);
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.stryven-quests .quest-row:hover{background:rgba(50,106,164,.095)!important}
+.stryven-quests .quest-row-complete{background:rgba(35,110,92,.085)!important}
+.stryven-quests .quest-complete-control{
+  border:1px solid rgba(126,165,209,.18);background:rgba(5,11,19,.5);
+}
+.stryven-quests .quest-row-complete .quest-complete-control{
+  color:#70D8B0!important;border-color:rgba(75,196,149,.3);background:rgba(29,125,91,.13);
+}
+.stryven-quests .quest-row .quest-complete-control:focus-visible{
+  outline:2px solid #8BC6FF;outline-offset:2px;
+}
+
+/* Training: make the six-day selector and session workspace read as one console. */
+.ascension-training>header>div:first-child{align-items:flex-end}
+.stryven-training .aegis-sheet{
+  background:linear-gradient(145deg,#101E32,#091321)!important;
+  border-color:rgba(124,169,221,.19)!important;
+  box-shadow:0 18px 55px -42px rgba(30,100,174,.42)!important;
+}
+.stryven-training .aegis-sheet button{
+  transition:background .16s,color .16s,border-color .16s,transform .16s;
+}
+.stryven-training .aegis-sheet button:hover:not(:disabled){
+  background:rgba(64,126,190,.1)!important;
+}
+.stryven-training .aegis-sheet button[aria-pressed="true"],
+.stryven-training [role="tab"][aria-selected="true"]{
+  background:linear-gradient(135deg,rgba(50,116,183,.24),rgba(29,68,111,.2))!important;
+  border-color:rgba(111,177,242,.3)!important;
+}
+.stryven-training .aegis-sheet h2,.stryven-training .aegis-sheet h3{
+  color:#EAF3FF;
+}
+
+/* Study: retain its dedicated workspace, align its rhythm with the shell. */
+.stryven-study-page .study-overview-card{border-radius:12px!important}
+.stryven-study-page .study-timer-stage,.stryven-study-page .study-goals-rail{border-radius:13px!important}
+.stryven-study-page .study-workspace-heading{border-color:rgba(130,171,218,.14)}
+.stryven-study-page .study-history-stage>section{border:1px solid var(--hc-line)!important;background:#0B1524!important}
+.stryven-study-page .study-overview-total{background:linear-gradient(145deg,#101C2E,#091321)!important}
+.stryven-study-page .study-overview-card small{line-height:1.55}
+
+/* Leaderboard and dossier: keep dense information calm and scannable. */
+.stryven-leaderboard .sv-monolith{
+  border-color:rgba(114,170,229,.23)!important;
+  background:linear-gradient(130deg,#12243B,#0A1423)!important;
+}
+.stryven-leaderboard table thead{background:#0A1422!important}
+.stryven-leaderboard tbody tr{transition:background .15s}
+.stryven-leaderboard tbody tr:hover{background:rgba(71,132,195,.09)!important}
+.stryven-leaderboard tbody td{border-color:rgba(130,171,218,.1)!important}
+.stryven-profile .sv-monolith{
+  background:radial-gradient(ellipse 50% 70% at 90% 0%,rgba(48,112,181,.16),transparent 75%),
+    linear-gradient(145deg,#122239,#091321)!important;
+}
+.stryven-profile .sv-monolith>div:nth-child(2){position:relative}
+.stryven-profile .sv-panel{overflow:hidden}
+.stryven-profile .sv-panel .divide-y>*{border-color:rgba(130,171,218,.12)!important}
+.stryven-profile button:not(.btn-primary):not(.btn-ghost):focus-visible,
+.stryven-settings button:focus-visible{outline-offset:3px}
+
+/* Settings: one clear control surface with a compact, consistent category rail. */
+.stryven-settings>div.grid{gap:18px!important}
+.stryven-settings nav.sv-panel{
+  background:linear-gradient(145deg,#101D30,#091321)!important;
+  border-color:rgba(124,169,221,.18)!important;
+}
+.stryven-settings nav button{border-radius:7px;transition:background .16s,color .16s}
+.stryven-settings nav button:hover{background:rgba(67,128,191,.1)!important}
+.stryven-settings nav button[aria-current="page"]{
+  background:linear-gradient(100deg,rgba(54,119,185,.2),rgba(38,82,130,.1))!important;
+}
+.stryven-settings>div.grid>div.sv-panel{
+  min-width:0;background:linear-gradient(145deg,#101D30,#091321)!important;
+}
+
+/* Public landing preview: complete the missing console subcomponents. */
+.ascension-landing-stage{isolation:isolate}
+.ascension-hero-copy{position:relative;z-index:2;max-width:760px}
+.ascension-hero-copy>div:first-child{color:#8FC7FF!important}
+.ascension-hero-console-wrap{position:relative;z-index:2;min-width:0}
+.ascension-hero-console{
+  position:relative;overflow:hidden;padding:20px;width:100%;
+}
+.ascension-hero-console:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(117,183,248,.08),transparent 38%,rgba(42,104,171,.06));
+}
+.ascension-console-topline,.ascension-console-bottom{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:relative;z-index:1;font:700 9px "JetBrains Mono",monospace;letter-spacing:.12em;
+}
+.ascension-console-topline{padding-bottom:15px;border-bottom:1px solid rgba(130,171,218,.15);color:#B9CDE4}
+.ascension-console-topline>span,.ascension-console-bottom>span:first-child{display:flex;align-items:center;gap:8px}
+.ascension-console-topline i,.ascension-console-bottom i{
+  width:7px;height:7px;display:inline-block;border-radius:50%;background:#79C0FF;
+  box-shadow:0 0 11px rgba(110,185,255,.55);
+}
+.ascension-console-topline small{color:#6F86A4;font-size:8px}
+.ascension-console-identity{
+  display:flex;align-items:center;gap:13px;padding:21px 0 18px;position:relative;z-index:1;
+}
+.ascension-console-emblem{
+  width:52px;height:52px;display:grid;place-items:center;flex:none;border-radius:10px;
+}
+.ascension-console-identity>div:nth-child(2){display:flex;flex-direction:column;gap:4px;min-width:0}
+.ascension-console-overline{font:700 8px "JetBrains Mono",monospace;letter-spacing:.16em;color:#85BFFF}
+.ascension-console-identity strong{font:800 19px "Chakra Petch",sans-serif;color:#F0F6FF;letter-spacing:.02em}
+.ascension-console-identity small{font:600 9px "JetBrains Mono",monospace;color:#849AB5}
+.ascension-console-rank{margin-left:auto}
+.ascension-console-progression{
+  position:relative;z-index:1;padding:15px 0;border-top:1px solid rgba(130,171,218,.13);
+  border-bottom:1px solid rgba(130,171,218,.13);
+}
+.ascension-console-statline,.ascension-console-footline{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font:700 9px "JetBrains Mono",monospace;letter-spacing:.08em;color:#91A8C4;
+}
+.ascension-console-statline strong{font-size:13px;color:#DDEEFF}
+.ascension-console-track{height:6px;margin:11px 0;border-radius:8px;overflow:hidden}
+.ascension-console-track i{display:block;width:64%;height:100%;border-radius:inherit;box-shadow:0 0 15px rgba(83,160,232,.35)}
+.ascension-console-footline{font-size:8px;color:#6F86A4}
+.ascension-console-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:17px 0;
+  position:relative;z-index:1;
+}
+.ascension-console-grid>div{
+  min-width:0;padding:11px 10px;border:1px solid rgba(130,171,218,.13);
+  border-radius:8px;background:rgba(4,10,18,.38);
+}
+.ascension-console-grid>div>span{display:block;font:700 8px "JetBrains Mono",monospace;letter-spacing:.1em;color:#8299B5}
+.ascension-console-grid>div>strong{display:block;margin:8px 0 9px;font:800 17px "Chakra Petch",sans-serif;color:#EDF5FF;white-space:nowrap}
+.ascension-console-grid>div>strong small{font:600 8px "JetBrains Mono",monospace;color:#849AB5}
+.ascension-console-mini-track{display:block;height:3px;overflow:hidden;border-radius:8px}
+.ascension-console-mini-track b{display:block;height:100%;border-radius:inherit}
+.ascension-console-bottom{padding-top:12px;border-top:1px solid rgba(130,171,218,.13);font-size:8px}
+.ascension-console-bottom>span:last-child{color:#627A98}
+.stryven-landing-hero+div{background:rgba(5,10,18,.92)!important}
+.stryven-landing main>section{scroll-margin-top:82px}
+.stryven-landing main .sv-monolith,.stryven-landing main .aegis-sheet{border-radius:13px!important}
+.stryven-landing main .sv-panel{background:linear-gradient(145deg,#101D30,#091321)!important}
+
+/* Breakpoint corrections for the full workspace. */
+@media(max-width:1100px){
+  .ascension-dashboard-hero-grid{min-height:0}
+  .ascension-progression-panel{padding:18px 0 0;border-left:0;border-top:1px solid rgba(139,179,224,.16)}
+  .ascension-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ascension-telemetry>*{padding:14px!important}
+}
+@media(max-width:680px){
+  .ascension-dashboard-hero-grid{padding:19px!important;gap:20px!important}
+  .ascension-dashboard-welcome .btn-primary,.ascension-dashboard-welcome .btn-ghost{flex:1 1 auto}
+  .ascension-telemetry>*{padding:12px!important}
+  .ascension-telemetry>* strong{font-size:18px}
+  .stryven-quests .quest-row{align-items:flex-start;min-height:72px;padding:12px!important}
+  .stryven-profile .sv-monolith>div:first-child{height:78px!important}
+  .stryven-profile .sv-monolith>div:nth-child(2){padding:18px!important;margin-top:-32px!important}
+  .ascension-hero-console{padding:15px!important}
+  .ascension-console-grid{gap:6px}
+  .ascension-console-grid>div{padding:9px 7px}
+  .ascension-console-grid>div>strong{font-size:14px}
+  .ascension-console-identity strong{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .stryven-dashboard .sv-panel button,.stryven-quests .quest-row,
+  .stryven-training .aegis-sheet button,.stryven-leaderboard tbody tr{transition:none!important}
+}
