@@ -190,7 +190,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
             <div className="lg:col-span-7 space-y-6 ascension-hero-copy">
               <div className="flex items-center gap-3 text-xs font-mono text-accent-sec-400">
                 <span className="h-[1px] w-7 bg-accent-sec-400/70" aria-hidden="true" />
-                <span className="uppercase tracking-[0.18em]">THE HUNTER SYSTEM // YOUR NEXT EVOLUTION</span>
+                <span className="uppercase tracking-[0.18em]">THE HUNTER SYSTEM // YOUR NEXT ASCENT</span>
               </div>
 
               <h1
