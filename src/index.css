@@ -1329,3 +1329,186 @@ input,textarea,select{accent-color:#4C9AFF}
 }
 [data-reduced-motion='true'] .rank-badge,
 [data-reduced-motion='true'] .rank-badge > div:nth-child(2) { animation: none !important; }
+
+
+/* STRYVEN RPG REFORGE — full visual system, every route */
+:root {
+  --rpg-panel: 28 23 46;
+  --rpg-panel-raised: 39 31 62;
+  --rpg-panel-soft: 47 37 72;
+  --rpg-edge: 192 132 252;
+  --rpg-text-muted: 190 181 211;
+}
+[data-rank="E"] { --rank-rgb:146,116,94; --rank-highlight-rgb:205,166,130; }
+[data-rank="F"] { --rank-rgb:203,213,225; --rank-highlight-rgb:148,163,184; }
+[data-rank="D"] { --rank-rgb:34,197,94; --rank-highlight-rgb:134,239,172; }
+[data-rank="C"] { --rank-rgb:59,130,246; --rank-highlight-rgb:125,211,252; }
+[data-rank="B"] { --rank-rgb:168,85,247; --rank-highlight-rgb:216,180,254; }
+[data-rank="A"] { --rank-rgb:234,179,8; --rank-highlight-rgb:253,224,71; }
+[data-rank="S"] { --rank-rgb:249,115,22; --rank-highlight-rgb:251,146,60; }
+[data-rank="SS"] { --rank-rgb:250,204,21; --rank-highlight-rgb:253,224,71; }
+[data-rank="SS_DARK"] { --rank-rgb:100,116,139; --rank-highlight-rgb:148,163,184; }
+[data-rank="SS_SHADOW_DARK"] { --rank-rgb:71,85,105; --rank-highlight-rgb:148,163,184; }
+[data-rank="SHADOW_HUNTER"] { --rank-rgb:124,58,237; --rank-highlight-rgb:196,181,253; }
+[data-rank="SHADOW_MONARCH"] { --rank-rgb:192,132,252; --rank-highlight-rgb:244,114,182; }
+[data-rank="ELITE_SLAYER"] { --rank-rgb:239,68,68; --rank-highlight-rgb:251,113,133; }
+[data-rank="NIGHTMARE_BRINGER"] { --rank-rgb:14,165,233; --rank-highlight-rgb:103,232,249; }
+[data-rank="DOOM_BRINGER"] { --rank-rgb:220,38,38; --rank-highlight-rgb:251,146,60; }
+[data-rank="EXECUTIONER"] { --rank-rgb:190,24,93; --rank-highlight-rgb:251,113,133; }
+[data-rank="MYTHIC_ONE"] { --rank-rgb:99,102,241; --rank-highlight-rgb:196,181,253; }
+[data-rank="IMMORTAL_WARRIOR"] { --rank-rgb:167,139,250; --rank-highlight-rgb:224,231,255; }
+[data-rank="SHADOW_KING"] { --rank-rgb:76,29,149; --rank-highlight-rgb:192,132,252; }
+[data-rank="SYSTEM_OVERLORD"] { --rank-rgb:251,191,36; --rank-highlight-rgb:255,255,255; }
+.hunter-shell {
+  color: #f8f5ff !important;
+  background:
+    radial-gradient(ellipse 70% 48% at 6% -8%, rgba(var(--rank-rgb,139,92,246),.24), transparent 70%),
+    radial-gradient(ellipse 50% 42% at 100% 0%, rgba(var(--rank-highlight-rgb,244,114,182),.15), transparent 70%),
+    radial-gradient(ellipse 58% 55% at 52% 110%, rgba(34,211,238,.10), transparent 72%),
+    linear-gradient(145deg,#100c1e 0%,#17112a 48%,#0f1022 100%) !important;
+}
+.hunter-shell::before {
+  opacity:.5 !important;
+  background-image:
+    linear-gradient(rgba(var(--rank-highlight-rgb,192,132,252),.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(var(--rank-highlight-rgb,192,132,252),.07) 1px,transparent 1px) !important;
+  background-size:42px 42px !important;
+  mask-image:linear-gradient(130deg,#000 0%,transparent 92%);
+}
+.hunter-sidebar {
+  background:linear-gradient(180deg,rgba(38,29,61,.98),rgba(26,21,45,.98) 56%,rgba(20,17,36,.99)) !important;
+  border-color:rgba(var(--rank-rgb,139,92,246),.36) !important;
+  box-shadow:16px 0 55px -35px rgba(var(--rank-rgb,139,92,246),.45),inset -1px 0 rgba(255,255,255,.07) !important;
+}
+.hunter-topbar,.hunter-mobile-header,.hunter-mobile-dock {
+  background:rgba(34,27,54,.92) !important;
+  border-color:rgba(var(--rank-highlight-rgb,192,132,252),.28) !important;
+  backdrop-filter:blur(18px) saturate(145%);
+}
+.hunter-workspace {
+  background:radial-gradient(ellipse 80% 34% at 50% 0%,rgba(var(--rank-rgb,139,92,246),.12),transparent 80%) !important;
+}
+.hunter-brand-symbol {
+  background:linear-gradient(145deg,rgba(var(--rank-rgb,139,92,246),.5),rgba(var(--rank-highlight-rgb,244,114,182),.22),rgba(34,211,238,.14)) !important;
+  border:1px solid rgba(var(--rank-highlight-rgb,192,132,252),.7) !important;
+  box-shadow:0 0 28px rgba(var(--rank-rgb,139,92,246),.38),inset 0 1px rgba(255,255,255,.25) !important;
+}
+.hunter-brand-word strong {
+  background:linear-gradient(100deg,#fff 5%,rgb(var(--rank-highlight-rgb,216,180,254)) 54%,#67e8f9 100%) !important;
+  color:transparent !important;background-clip:text !important;-webkit-background-clip:text !important;
+  letter-spacing:.18em;text-shadow:0 0 28px rgba(var(--rank-rgb,139,92,246),.28);
+}
+.hunter-system-state,.hunter-identity-card {
+  background:linear-gradient(120deg,rgba(var(--rank-rgb,139,92,246),.18),rgba(44,33,68,.94) 70%) !important;
+  border-color:rgba(var(--rank-highlight-rgb,192,132,252),.35) !important;
+}
+.hunter-state-light {background:#5eead4 !important;box-shadow:0 0 9px #5eead4,0 0 22px rgba(94,234,212,.8) !important;}
+.hunter-nav-heading {color:#c9bddf !important;}
+.hunter-nav-heading i {color:rgb(var(--rank-highlight-rgb,216,180,254)) !important;}
+.hunter-nav-item {color:#e7e0f3 !important;border:1px solid transparent;}
+.hunter-nav-item:hover {
+  background:linear-gradient(100deg,rgba(var(--rank-rgb,139,92,246),.22),rgba(var(--rank-highlight-rgb,244,114,182),.1)) !important;
+  border-color:rgba(var(--rank-highlight-rgb,192,132,252),.3) !important;
+}
+.hunter-nav-item.is-active {
+  background:linear-gradient(105deg,rgba(var(--rank-rgb,139,92,246),.42),rgba(var(--rank-highlight-rgb,244,114,182),.16) 75%,rgba(34,211,238,.08)) !important;
+  border-color:rgba(var(--rank-highlight-rgb,216,180,254),.52) !important;
+  box-shadow:inset 3px 0 rgb(var(--rank-highlight-rgb,216,180,254)),0 0 28px -16px rgba(var(--rank-rgb,139,92,246),.9) !important;
+}
+.hunter-nav-item.is-active .hunter-nav-icon {color:rgb(var(--rank-highlight-rgb,216,180,254)) !important;filter:drop-shadow(0 0 8px rgba(var(--rank-rgb,139,92,246),.8));}
+.hunter-identity-name small {font-weight:800;letter-spacing:.06em;text-shadow:0 0 12px currentColor;}
+.hunter-xp-track {background:rgba(255,255,255,.12) !important;}
+.hunter-xp-track i,.xp-bar-fill {
+  background:linear-gradient(90deg,rgb(var(--rank-rgb,139,92,246)),rgb(var(--rank-highlight-rgb,216,180,254)),#22d3ee) !important;
+  box-shadow:0 0 14px rgba(var(--rank-rgb,139,92,246),.55) !important;
+}
+.hunter-page-title-copy h1,.hunter-workspace h1 {
+  background:linear-gradient(100deg,#fff 0%,rgb(var(--rank-highlight-rgb,216,180,254)) 52%,#67e8f9 100%);
+  color:transparent;-webkit-background-clip:text;background-clip:text;
+  text-shadow:0 0 30px rgba(var(--rank-rgb,139,92,246),.2);
+}
+.hunter-page-eyebrow,.eyebrow-label {color:rgb(var(--rank-highlight-rgb,216,180,254)) !important;letter-spacing:.16em !important;}
+.hunter-shell .sv-panel,.hunter-shell .sv-monolith,.hunter-shell .aegis-sheet,
+.hunter-shell .aegis-band,.hunter-shell .study-overview-card,.hunter-shell .study-timer-stage {
+  background:linear-gradient(145deg,rgba(48,39,73,.97),rgba(31,26,52,.98)) !important;
+  border:1px solid rgba(var(--rank-highlight-rgb,192,132,252),.27) !important;
+  box-shadow:0 18px 46px -34px rgba(var(--rank-rgb,139,92,246),.52),inset 0 1px rgba(255,255,255,.07) !important;
+}
+.hunter-shell .sv-monolith {
+  background:radial-gradient(ellipse 70% 55% at 100% 0%,rgba(var(--rank-highlight-rgb,244,114,182),.18),transparent 72%),linear-gradient(140deg,#382b56,#211a39) !important;
+}
+.hunter-shell .study-timer-stage {
+  background:radial-gradient(ellipse 70% 42% at 50% 0%,rgba(var(--rank-rgb,139,92,246),.26),transparent 78%),linear-gradient(145deg,#3a2b58,#211a3a) !important;
+}
+.hunter-shell .text-ink-500 {color:#c3b7d9 !important;}
+.hunter-shell .text-ink-400 {color:#d0c5e3 !important;}
+.hunter-shell .text-ink-300 {color:#e5def0 !important;}
+.hunter-shell input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.hunter-shell textarea,.hunter-shell select {
+  background:rgba(22,17,37,.92) !important;border-color:rgba(var(--rank-highlight-rgb,192,132,252),.32) !important;color:#fff !important;
+}
+.hunter-shell input:focus,.hunter-shell textarea:focus,.hunter-shell select:focus {
+  border-color:rgb(var(--rank-highlight-rgb,216,180,254)) !important;
+  box-shadow:0 0 0 3px rgba(var(--rank-rgb,139,92,246),.2),0 0 22px -10px rgba(var(--rank-highlight-rgb,244,114,182),.8) !important;
+}
+.hunter-shell .btn-primary {
+  background:linear-gradient(105deg,rgb(var(--rank-rgb,139,92,246)),rgb(var(--rank-highlight-rgb,192,132,252)),#db2777) !important;
+  border:1px solid rgba(255,255,255,.3) !important;
+  box-shadow:0 8px 26px -12px rgba(var(--rank-rgb,139,92,246),.9),inset 0 1px rgba(255,255,255,.2) !important;
+}
+.hunter-shell .btn-primary:hover:not(:disabled) {filter:brightness(1.15) saturate(1.15);transform:translateY(-1px);}
+.hunter-shell .rank-badge {filter:drop-shadow(0 0 14px rgba(var(--rank-rgb,139,92,246),.36));}
+.hunter-shell .hunter-workspace-inner > * {animation:rpgPageReveal .42s cubic-bezier(.2,.72,.22,1) both;}
+.hunter-shell .hunter-workspace-inner > *:nth-child(2){animation-delay:.045s}
+.hunter-shell .hunter-workspace-inner > *:nth-child(3){animation-delay:.09s}
+.hunter-shell .hunter-workspace-inner > *:nth-child(4){animation-delay:.135s}
+@keyframes rpgPageReveal {from{opacity:0;transform:translateY(12px) scale(.992);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+
+/* Public landing + auth are rebuilt visually too, not left in the old dark shell */
+.stryven-landing,.stryven-auth,.stryven-reset {
+  background:
+    radial-gradient(ellipse 68% 52% at 8% 0%,rgba(124,58,237,.25),transparent 68%),
+    radial-gradient(ellipse 52% 42% at 94% 10%,rgba(236,72,153,.17),transparent 70%),
+    linear-gradient(145deg,#100b20,#1c1430 55%,#10182a) !important;
+}
+.stryven-public-header {
+  background:rgba(28,21,47,.9) !important;border-color:rgba(192,132,252,.3) !important;
+  backdrop-filter:blur(20px) saturate(150%);
+}
+.stryven-landing-hero,.stryven-auth-visual,.stryven-reset aside {
+  background:
+    radial-gradient(ellipse 70% 65% at 70% 25%,rgba(168,85,247,.34),transparent 68%),
+    radial-gradient(ellipse 42% 40% at 15% 90%,rgba(34,211,238,.16),transparent 70%),
+    linear-gradient(130deg,#24153f,#17112d 58%,#102438) !important;
+}
+.stryven-landing-hero::after,.stryven-auth-visual::after {
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.36;
+  background-image:linear-gradient(rgba(216,180,254,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(216,180,254,.08) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:linear-gradient(120deg,#000,transparent 88%);
+}
+.stryven-landing section:not(.stryven-landing-hero) {scroll-margin-top:5rem;}
+.stryven-landing .bg-canvas,.stryven-auth .bg-canvas,.stryven-reset .bg-canvas {background-color:transparent !important;}
+.stryven-landing .bg-ink-950,.stryven-auth .bg-ink-950,.stryven-reset .bg-ink-950 {background-color:#211638 !important;}
+.stryven-landing .border-white\/\[0\.1\],.stryven-auth .border-white\/\[0\.1\] {border-color:rgba(216,180,254,.22) !important;}
+.stryven-landing .text-ink-400,.stryven-auth .text-ink-400,.stryven-reset .text-ink-400 {color:#c7b9dc !important;}
+.stryven-landing .text-ink-300,.stryven-auth .text-ink-300,.stryven-reset .text-ink-300 {color:#e0d7ee !important;}
+.stryven-landing .btn-primary,.stryven-auth .btn-primary,.stryven-reset .btn-primary {
+  background:linear-gradient(105deg,#7c3aed,#c026d3 58%,#db2777) !important;
+  border:1px solid rgba(233,213,255,.45) !important;box-shadow:0 10px 28px -12px rgba(192,38,211,.8),inset 0 1px rgba(255,255,255,.2);
+}
+.stryven-auth-visual img,.stryven-landing-hero img {filter:saturate(1.18) contrast(1.04);}
+.stryven-auth-visual > div[aria-hidden=true] {background:linear-gradient(90deg,rgba(17,10,32,.55),rgba(17,10,32,.72)) !important;}
+.stryven-landing h1,.stryven-landing h2,.stryven-auth h1,.stryven-reset h1 {
+  text-shadow:0 5px 34px rgba(168,85,247,.22);
+}
+.stryven-landing .border-white\/\[0\.09\] {border-color:rgba(216,180,254,.2) !important;}
+.stryven-landing .bg-white\/\[0\.05\],.stryven-auth .bg-white\/\[0\.05\] {background:rgba(192,132,252,.1) !important;}
+@media (max-width:767px) {
+  .hunter-shell .hunter-workspace-inner > * {animation-duration:.3s;}
+  .hunter-sidebar {box-shadow:none;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .hunter-shell .hunter-workspace-inner > * {animation:none !important;}
+  .rank-badge,.rank-badge > div:nth-child(2) {animation:none !important;}
+}
+[data-reduced-motion=true] .hunter-shell .hunter-workspace-inner > * {animation:none !important;}
