@@ -2460,9 +2460,12 @@ body {
 }
 @media (max-width: 1023px) {
   .sv-sidebar { display:none !important; }
-  .sv-mobile-dock { display:grid !important; }
+  .sv-mobile-dock { display:none !important; }
   .sv-mobile-header { display:flex !important; }
   .sv-shell-main { margin-left:0 !important; }
+}
+@media (max-width: 767px) {
+  .sv-mobile-dock { display:grid !important; }
 }
 
 /* Sidebar: compact tactical hierarchy, no decorative bulk. */
