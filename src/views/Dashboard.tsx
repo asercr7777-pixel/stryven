@@ -426,8 +426,8 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
         {/* Bottom 4-Cell Telemetry Bar */}
         <div
-          className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/65"
-          aria-label="Key metrics" className="ascension-telemetry"
+          className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] bg-ink-950/65 ascension-telemetry"
+          aria-label="Key metrics"
         >
           <TelemetryCell
             accent
