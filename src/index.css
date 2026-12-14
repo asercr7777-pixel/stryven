@@ -887,3 +887,12 @@ input,textarea,select{accent-color:#4C9AFF}
   .stryven-dashboard .sv-panel button,.stryven-quests .quest-row,
   .stryven-training .aegis-sheet button,.stryven-leaderboard tbody tr{transition:none!important}
 }
+
+/* Explicitly scope the legacy semantic wrappers to the active Hunter layout. */
+.ascension-dashboard,.ascension-quests,.ascension-training,.ascension-study,
+.ascension-leaderboard,.ascension-profile,.ascension-settings{min-width:0;width:100%}
+.ascension-dashboard .sv-panel,.ascension-quests .sv-panel,
+.ascension-training .aegis-sheet,.ascension-study .study-overview-card,
+.ascension-leaderboard .sv-panel,.ascension-profile .sv-panel,
+.ascension-settings .sv-panel{backdrop-filter:blur(10px)}
+.study-overview-total{background:linear-gradient(145deg,#12243A,#0A1422)!important;border-color:rgba(112,174,238,.2)!important}
