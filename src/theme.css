@@ -1,12 +1,12 @@
 :root,
 [data-theme='void'] {
-  --site-bg: 8 10 14;
-  --bg-canvas: 8 10 14;
-  --bg-elevated-1: 14 17 24;
-  --bg-elevated-2: 21 25 35;
-  --ink-950: 8 10 14;
-  --ink-900: 14 17 24;
-  --ink-800: 21 25 35;
+  --site-bg: 6 9 16;
+  --bg-canvas: 6 9 16;
+  --bg-elevated-1: 11 17 29;
+  --bg-elevated-2: 17 27 44;
+  --ink-950: 6 9 16;
+  --ink-900: 11 17 29;
+  --ink-800: 17 27 44;
   --ink-700: 36 42 56;
   --ink-600: 66 76 96;
   --ink-500: 112 124 148;
@@ -14,13 +14,13 @@
   --ink-300: 204 212 226;
   --ink-200: 232 237 245;
   --ink-100: 247 249 252;
-  --accent-400: 129 140 248;
-  --accent-500: 99 102 241;
-  --accent-600: 79 70 229;
+  --accent-400: 96 165 250;
+  --accent-500: 37 99 235;
+  --accent-600: 29 78 216;
   --accent-fg: 255 255 255;
-  --accent-sec-400: 56 189 248;
-  --accent-sec-500: 14 165 233;
-  --accent-sec-600: 2 132 199;
+  --accent-sec-400: 125 190 255;
+  --accent-sec-500: 59 130 246;
+  --accent-sec-600: 29 78 216;
   --frost-400: 56 189 248;
   --frost-500: 14 165 233;
   --frost-600: 2 132 199;
@@ -36,9 +36,9 @@
   --line-hairline: 204 214 230;
   --line-subtle: 148 163 184;
   --theme-radius: 10px;
-  --theme-glow: 99 102 241;
+  --theme-glow: 37 99 235;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(99 102 241 / 0.1), transparent 60%);
+    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(37 99 235 / 0.11), transparent 60%);
 }
 
 [data-theme='nexus'] {
