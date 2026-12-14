@@ -15,6 +15,8 @@ import { usePWA } from './hooks/usePWA';
 import { InstallButton } from './components/pwa/InstallButton';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { isSupabaseConfigured } from './lib/supabase';
+import { RankUpCelebration } from './components/RankUpCelebration';
+
 
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Missions = lazy(() => import('./views/Missions').then((m) => ({ default: m.Missions })));
@@ -317,6 +319,7 @@ function AppContent() {
       <Background />
       <ToastContainer />
       <Confetti />
+      <RankUpCelebration xp={state.xp} claimedRankIds={state.rankRewardsClaimed} reducedMotion={Boolean(state.accessibility?.reducedMotion)} />
 
       <AegisShell current={view} onNavigate={handleNavigate}>
         {isSupabaseConfigured() && cloudError && (
