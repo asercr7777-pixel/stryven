@@ -235,7 +235,7 @@ export function Profile() {
       <PageHeader
         eyebrow="Hunter Dossier"
         title="Hunter Profile"
-        description="Identity dossier, rank reward roadmap across all 21 tiers, study & training stats, and equipped loadout."
+        description="Identity dossier, rank reward roadmap across all 20 tiers, study & training stats, and equipped loadout."
         right={
           <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-4 py-2 flex items-center gap-2.5 text-xs font-mono">
             <span style={{ color: rank.color }}>{rank.emoji}</span>
