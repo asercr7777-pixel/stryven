@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, ChevronRight, Command, Dumbbell, Flame, LayoutDashboard, LogOut, Menu, Medal, Settings, Shield, Sparkles, Target, UserRound, Zap } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, Command, Dumbbell, Flame, LayoutDashboard, LogOut, Menu, Medal, Settings, Shield, Target, UserRound, Zap } from 'lucide-react';
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
