@@ -392,8 +392,7 @@ BEGIN
 
   RETURN v_state;
 END;
-$function$
-
+$function$;
 
 ALTER TABLE public.profiles
   ALTER COLUMN avatar_color SET DEFAULT '#5B9BE6',
