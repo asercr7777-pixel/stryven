@@ -120,18 +120,40 @@ export function readSyncQueue(userId: string | null): QueuedSyncOp[] {
   }
 }
 
-export function writeSyncQueue(userId: string | null, ops: QueuedSyncOp[]): void {
-  if (!userId || typeof window === 'undefined') return;
+function getQueueDomain(op: QueuedSyncOp): SyncDomain {
+  if (op.kind === 'study_subject' || op.kind === 'study_task' || op.kind === 'study_revision' || op.kind === 'study_goals') {
+    return 'study';
+  }
+  if (op.kind === 'workout_plan') return 'workout';
+  if (op.kind === 'rpc' && op.action === 'complete_study_session') return 'study';
+  if (op.kind === 'rpc' && op.action === 'save_workout_session') return 'workout';
+  return 'store';
+}
+
+export function writeSyncQueue(userId: string | null, ops: QueuedSyncOp[]): boolean {
+  if (!userId || typeof window === 'undefined') return false;
   try {
     if (ops.length === 0) {
       window.localStorage.removeItem(syncQueueStorageKey(userId));
     } else {
       window.localStorage.setItem(syncQueueStorageKey(userId), JSON.stringify(ops));
     }
-  } catch {
-    /* ignore storage quota failures */
+    notifySyncListeners();
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Browser storage quota exceeded';
+    const affectedDomains = new Set(ops.map(getQueueDomain));
+    for (const domain of affectedDomains) {
+      reportDomainSync(domain, {
+        status: 'error',
+        detail: 'Local browser storage is full. Pending changes could not be saved to the sync queue.',
+        lastError: message,
+        missingMigration: false,
+      });
+    }
+    notifySyncListeners();
+    return false;
   }
-  notifySyncListeners();
 }
 
 function getRpcDedupeKey(action: string | undefined, todayKey: string | undefined, payload: Record<string, unknown>): string | null {
