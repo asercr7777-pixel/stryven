@@ -334,3 +334,47 @@
   --theme-background-overlay:
     radial-gradient(ellipse 80% 42% at 50% -12%, rgb(37 99 235 / 0.11), transparent 60%);
 }
+
+
+/* STRYVEN TACTICAL COMMAND — shared foundation across every retained preset.
+   Preset controls remain available; the workspace keeps one disciplined palette. */
+:root,
+html[data-theme],
+body[data-theme],
+.sv-app-shell[data-theme] {
+  --site-bg: 7 8 12;
+  --bg-canvas: 7 8 12;
+  --bg-elevated-1: 14 16 23;
+  --bg-elevated-2: 21 24 34;
+  --ink-950: 7 8 12;
+  --ink-900: 14 16 23;
+  --ink-800: 21 24 34;
+  --ink-700: 39 43 54;
+  --ink-600: 66 73 88;
+  --ink-500: 142 149 165;
+  --ink-400: 142 149 165;
+  --ink-300: 185 190 201;
+  --ink-200: 220 222 229;
+  --ink-100: 244 244 246;
+  --accent-400: 239 68 68;
+  --accent-500: 220 38 38;
+  --accent-600: 153 27 27;
+  --accent-fg: 255 255 255;
+  --accent-sec-400: 239 68 68;
+  --accent-sec-500: 220 38 38;
+  --accent-sec-600: 153 27 27;
+  --frost-400: 239 68 68;
+  --frost-500: 220 38 38;
+  --frost-600: 153 27 27;
+  --shadow-400: 239 68 68;
+  --shadow-500: 220 38 38;
+  --shadow-600: 153 27 27;
+  --theme-surface: 14 16 23;
+  --theme-surface-2: 21 24 34;
+  --theme-line: 255 255 255;
+  --line-hairline: 255 255 255;
+  --line-subtle: 142 149 165;
+  --theme-radius: 10px;
+  --theme-glow: 220 38 38;
+  --theme-background-overlay: radial-gradient(ellipse 72% 38% at 50% -12%, rgb(220 38 38 / .055), transparent 68%);
+}
