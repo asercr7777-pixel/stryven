@@ -126,7 +126,7 @@ export function writeSyncQueue(userId: string | null, ops: QueuedSyncOp[]): void
     if (ops.length === 0) {
       window.localStorage.removeItem(syncQueueStorageKey(userId));
     } else {
-      window.localStorage.setItem(syncQueueStorageKey(userId), JSON.stringify(ops.slice(0, 200)));
+      window.localStorage.setItem(syncQueueStorageKey(userId), JSON.stringify(ops));
     }
   } catch {
     /* ignore storage quota failures */
