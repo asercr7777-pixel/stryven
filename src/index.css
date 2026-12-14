@@ -2418,3 +2418,254 @@ input:focus,textarea:focus,select:focus {
   .stryven-auth-form { padding:18px !important; }
   .stryven-auth-form > div { padding:22px !important; }
 }
+
+
+/* ============================================================
+   STRYVEN // DARK OBSIDIAN TACTICAL COMMAND
+   Compact, high-clarity workspace system for 1366×768 and up.
+   ============================================================ */
+:root {
+  --tac-bg: #07080C;
+  --tac-card: #0E1017;
+  --tac-raised: #151822;
+  --tac-line: rgba(255,255,255,.08);
+  --tac-red: #DC2626;
+  --tac-red-deep: #991B1B;
+  --tac-white: #F4F4F6;
+  --tac-muted: #8E95A5;
+  --tac-radius: 11px;
+  --tac-shadow: 0 16px 42px rgba(0,0,0,.24);
+}
+html, body {
+  background: var(--tac-bg) !important;
+  color: var(--tac-white);
+  font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" on;
+}
+body {
+  background-image:
+    radial-gradient(ellipse 70% 42% at 50% -20%, rgba(220,38,38,.055), transparent 72%) !important;
+}
+::selection { background: rgba(220,38,38,.32); color: #fff; }
+
+/* Desktop command rail: always visible; mobile dock never leaks onto desktop. */
+@media (min-width: 1024px) {
+  .sv-sidebar { display:flex !important; width:228px; padding:20px 14px 14px; }
+  .sv-shell-main { margin-left:228px !important; min-width:0; }
+  .sv-mobile-dock { display:none !important; }
+  .sv-mobile-header { display:none !important; }
+  .sv-topbar { display:flex !important; height:62px; flex-basis:62px; padding-inline:26px; }
+  .sv-workspace-canvas { padding:20px 26px 38px !important; }
+  .sv-workspace-content { max-width:1500px; }
+}
+@media (max-width: 1023px) {
+  .sv-sidebar { display:none !important; }
+  .sv-mobile-dock { display:grid !important; }
+  .sv-mobile-header { display:flex !important; }
+  .sv-shell-main { margin-left:0 !important; }
+}
+
+/* Sidebar: compact tactical hierarchy, no decorative bulk. */
+.sv-sidebar {
+  background:#0E1017 !important;
+  border-right:1px solid var(--tac-line) !important;
+  box-shadow:none !important;
+}
+.sv-brand-lockup { padding:2px 6px 16px !important; gap:10px !important; }
+.sv-brand-mark {
+  width:36px !important; height:36px !important; flex-basis:36px !important;
+  border:1px solid rgba(220,38,38,.34) !important; border-radius:9px !important;
+  color:#F87171 !important; background:rgba(220,38,38,.10) !important; box-shadow:none !important;
+}
+.sv-brand-type strong { font-size:15px !important; letter-spacing:.16em !important; }
+.sv-brand-type small { color:#737B8B !important; font-size:7px !important; letter-spacing:.12em !important; }
+.ascension-sidebar-status {
+  margin:0 4px 14px !important; padding:8px 9px !important;
+  border:1px solid var(--tac-line); border-radius:8px;
+  background:rgba(255,255,255,.018); color:var(--tac-muted) !important;
+  font:700 8px/1 ui-monospace,monospace !important; letter-spacing:.12em;
+}
+.ascension-online-dot { background:#DC2626 !important; box-shadow:0 0 0 3px rgba(220,38,38,.12) !important; }
+.sv-sidebar-divider { margin:0 4px 14px !important; background:var(--tac-line) !important; }
+.sv-sidebar-nav { gap:3px !important; }
+.ascension-nav-group { margin-bottom:10px; }
+.sv-sidebar-label { padding:0 9px 6px !important; color:#707889 !important; font-size:8px !important; letter-spacing:.16em !important; }
+.sv-nav-item {
+  min-height:41px !important; gap:9px !important; padding:5px 8px !important;
+  border:1px solid transparent !important; border-radius:8px !important;
+  color:#9299A8 !important; background:transparent !important;
+}
+.sv-nav-item:hover { transform:none !important; color:#F4F4F6 !important; background:rgba(255,255,255,.035) !important; }
+.sv-nav-item.is-active {
+  color:#F4F4F6 !important; border-color:rgba(220,38,38,.20) !important;
+  background:linear-gradient(90deg,rgba(220,38,38,.13),rgba(220,38,38,.035)) !important;
+  box-shadow:inset 2px 0 #DC2626 !important;
+}
+.sv-nav-icon { width:28px !important; height:28px !important; border-radius:7px !important; background:rgba(255,255,255,.035) !important; color:#8991A1 !important; }
+.sv-nav-item.is-active .sv-nav-icon { color:#F87171 !important; background:rgba(220,38,38,.12) !important; }
+.sv-nav-copy { font-size:12px !important; }
+.sv-nav-current { color:#F87171 !important; font-size:7px !important; }
+.sv-nav-indicator { width:4px !important; height:4px !important; background:#DC2626 !important; box-shadow:none !important; }
+.sv-rank-card {
+  gap:9px !important; padding:11px !important; border:1px solid var(--tac-line) !important;
+  border-radius:10px !important; background:#11141C !important; box-shadow:none !important;
+}
+.sv-rank-card:hover { border-color:rgba(220,38,38,.28) !important; background:#131720 !important; }
+.sv-rank-card-top { font-size:8px !important; color:#8E95A5 !important; }
+.sv-rank-card-top svg:first-child { color:#F87171 !important; }
+.sv-rank-avatar,.sv-topbar-avatar { color:#fff !important; border:1px solid rgba(220,38,38,.28) !important; background:linear-gradient(145deg,#7F1D1D,#251014) !important; }
+.sv-rank-track i { background:linear-gradient(90deg,#991B1B,#DC2626) !important; box-shadow:none !important; }
+.sv-sidebar-foot { color:#626A79 !important; font-size:7px !important; }
+.sv-sidebar-foot span { color:#DC2626 !important; }
+.sv-sidebar-signout:hover { color:#F87171 !important; background:rgba(220,38,38,.08) !important; }
+
+/* Header and page rhythm: no oversized repeated banners. */
+.sv-topbar {
+  background:rgba(7,8,12,.94) !important; border-bottom:1px solid var(--tac-line) !important;
+  backdrop-filter:blur(14px) !important; box-shadow:none !important;
+}
+.sv-topbar-kicker { color:#737B8B !important; font-size:8px !important; }
+.sv-topbar-context strong { color:var(--tac-white) !important; font-size:14px !important; }
+.sv-topbar-stat { color:#D9DCE3 !important; font-size:10px !important; }
+.sv-topbar-stat svg { color:#F87171 !important; }
+.sv-topbar-stat:nth-child(2) svg { color:#F87171 !important; }
+.sv-topbar-stat small { color:#737B8B !important; }
+.sv-topbar-avatar { width:32px !important; height:32px !important; border-radius:8px !important; }
+.stryven-page-header {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+  padding:0 0 14px !important; margin:0 0 2px !important;
+  border-bottom:1px solid var(--tac-line) !important;
+}
+.stryven-page-header-meta { gap:8px !important; margin-bottom:7px !important; }
+.stryven-page-header-signal { width:6px !important; height:6px !important; background:#DC2626 !important; box-shadow:none !important; }
+.stryven-page-header-meta .eyebrow-label { color:#F87171 !important; font-size:8px !important; letter-spacing:.15em !important; }
+.stryven-page-header-context { color:#737B8B !important; font-size:8px !important; }
+.stryven-page-header-title-group h1 { color:#F4F4F6 !important; font-size:clamp(1.65rem,2.3vw,2.25rem) !important; line-height:1.05 !important; letter-spacing:-.055em !important; }
+.stryven-page-header-title-group p[data-page-description] { margin-top:6px !important; max-width:680px; color:#8E95A5 !important; font-size:12px !important; line-height:1.55 !important; }
+.ascension-page-index { display:none !important; }
+.stryven-dashboard,.stryven-training,.stryven-study-page,.stryven-settings,.stryven-profile,.stryven-leaderboard,.stryven-quests { gap:18px !important; }
+
+/* Surfaces: restrained charcoal panels and hairline borders. */
+.sv-panel,.sv-surface,.sv-monolith,.sv-ledger,.card,.aegis-sheet,.aegis-band {
+  border:1px solid var(--tac-line) !important; border-radius:var(--tac-radius) !important;
+  box-shadow:var(--tac-shadow) !important;
+}
+.sv-panel,.sv-surface,.sv-ledger,.card,.aegis-sheet {
+  background:#0E1017 !important;
+}
+.sv-monolith {
+  background:linear-gradient(145deg,#151822,#0E1017 72%) !important;
+}
+.sv-well,.glass-soft { border-radius:9px !important; background:#10131B !important; }
+.sv-panel h2,.sv-panel h3,.sv-monolith h2,.sv-monolith h3 { color:#F4F4F6; }
+.eyebrow-label { color:#8E95A5 !important; font-size:9px !important; letter-spacing:.13em !important; }
+.text-accent-400,.text-accent-300,.text-accent-sec-400 { color:#F87171 !important; }
+.text-emerald-400 { color:#9CA3AF !important; }
+.border-white\/\[0\.08\],.border-white\/\[0\.1\],.border-white\/\[0\.12\] { border-color:var(--tac-line) !important; }
+
+/* One action language across all modules. */
+.btn-primary,.btn-danger {
+  min-height:40px !important; padding-inline:14px !important; border:1px solid #B91C1C !important;
+  border-radius:8px !important; background:#DC2626 !important; color:#fff !important;
+  font-weight:750 !important; box-shadow:none !important; text-shadow:none !important;
+}
+.btn-primary:hover:not(:disabled),.btn-danger:hover:not(:disabled) {
+  background:#B91C1C !important; border-color:#DC2626 !important; transform:translateY(-1px);
+  box-shadow:0 7px 18px rgba(220,38,38,.16) !important;
+}
+.btn-ghost {
+  min-height:40px !important; padding-inline:13px !important; border:1px solid var(--tac-line) !important;
+  border-radius:8px !important; background:#151822 !important; color:#D7DAE1 !important;
+  box-shadow:none !important;
+}
+.btn-ghost:hover:not(:disabled) { border-color:rgba(220,38,38,.28) !important; background:#1A1D27 !important; }
+.input {
+  min-height:42px !important; border:1px solid var(--tac-line) !important; border-radius:8px !important;
+  background:#090B10 !important; color:#F4F4F6 !important;
+}
+.input:focus { border-color:rgba(220,38,38,.65) !important; box-shadow:0 0 0 3px rgba(220,38,38,.12) !important; }
+.xp-bar-fill,.study-progress-track span { background:#DC2626 !important; box-shadow:none !important; }
+
+/* Dashboard: tighter command overview and readable telemetry. */
+.stryven-command-hero { min-height:0 !important; border-radius:12px !important; }
+.stryven-command-hero > .grid { padding:22px 24px !important; gap:20px !important; }
+.stryven-command-hero h1 { font-size:clamp(1.9rem,3vw,2.8rem) !important; letter-spacing:-.06em !important; }
+.stryven-command-hero p { font-size:12px !important; line-height:1.55 !important; }
+.ascension-progression-panel { padding-left:20px !important; }
+.ascension-telemetry { background:#0A0C12 !important; }
+.ascension-telemetry > * { padding-block:12px !important; }
+.stryven-dashboard > .grid { gap:16px !important; }
+.stryven-dashboard .sv-panel > div.p-5,
+.stryven-dashboard .sv-panel > div.sm\:p-6 { padding:15px 16px !important; }
+.stryven-dashboard .sv-panel .btn-primary,
+.stryven-dashboard .sv-panel .btn-ghost { min-height:36px !important; }
+
+/* Quests, Training and Study: same compact density, original controls untouched. */
+.stryven-quests .sv-panel,.stryven-training .sv-panel,.stryven-study-page .sv-panel { border-radius:10px !important; }
+.stryven-training > header { gap:12px !important; }
+.stryven-training > header > div:first-child { padding-bottom:12px !important; }
+.stryven-training h1 { font-size:clamp(1.7rem,2.4vw,2.3rem) !important; }
+.stryven-training p { line-height:1.5; }
+.stryven-training .aegis-sheet { padding:9px 12px !important; }
+.study-overview-card { min-height:118px !important; padding:15px !important; border-radius:10px !important; background:#0E1017 !important; }
+.study-overview-primary { border-color:rgba(220,38,38,.28) !important; background:linear-gradient(145deg,rgba(220,38,38,.09),#0E1017 70%) !important; }
+.study-overview-icon { color:#F87171 !important; border-color:rgba(220,38,38,.2) !important; background:rgba(220,38,38,.08) !important; }
+.study-overview-card strong { font-variant-numeric:tabular-nums; }
+.study-timer-stage { border-color:rgba(220,38,38,.18) !important; border-radius:12px !important; background:linear-gradient(145deg,#151822,#0E1017) !important; }
+.study-timer-readout { border-color:var(--tac-line) !important; border-radius:10px !important; background:#090B10 !important; box-shadow:none !important; }
+.study-timer-digits { color:#F4F4F6 !important; text-shadow:none !important; font-variant-numeric:tabular-nums; }
+.study-timer-deck { min-height:0 !important; }
+.study-goals-rail { border-radius:10px !important; background:#0E1017 !important; }
+.study-workspace-heading { padding:14px 16px !important; border-color:var(--tac-line) !important; border-radius:10px !important; background:#0E1017 !important; }
+.study-workspace-heading h2 { font-size:1.3rem !important; }
+.study-live-status { border-color:var(--tac-line) !important; border-radius:8px !important; background:#0E1017 !important; }
+.study-live-dot.is-live { background:#DC2626 !important; box-shadow:0 0 0 4px rgba(220,38,38,.12) !important; }
+
+/* Leaderboard and Hunter dossier keep reward information, not neon decoration. */
+.stryven-leaderboard [role="tablist"],.stryven-study-page [role="tablist"] { border-radius:8px !important; }
+.stryven-leaderboard [aria-selected="true"],.stryven-study-page [role="tab"][aria-selected="true"] {
+  color:#F4F4F6 !important; background:rgba(220,38,38,.12) !important; border-color:rgba(220,38,38,.25) !important;
+}
+.stryven-settings { max-width:1400px !important; }
+.stryven-settings nav button[aria-current="page"] { color:#F4F4F6 !important; background:rgba(220,38,38,.10) !important; box-shadow:inset 2px 0 #DC2626 !important; }
+.stryven-settings nav button:hover { background:rgba(255,255,255,.035) !important; }
+.stryven-settings .sv-panel { background:#0E1017 !important; }
+
+/* Auth and landing use the same identity without changing auth behavior. */
+.stryven-auth { background:radial-gradient(ellipse 48% 55% at 100% 50%,rgba(220,38,38,.07),transparent 72%),#07080C !important; }
+.stryven-auth-visual { border-color:var(--tac-line) !important; }
+.stryven-auth-visual .eyebrow-label { color:#F87171 !important; }
+.stryven-auth-form > div { border:1px solid var(--tac-line) !important; border-radius:12px !important; background:#0E1017 !important; box-shadow:var(--tac-shadow) !important; }
+.stryven-auth-form h2 { font-size:clamp(1.7rem,2.5vw,2.2rem) !important; }
+.stryven-landing-hero { background:#07080C !important; }
+.stryven-landing-hero h1 span { color:#F87171 !important; }
+.stryven-landing-hero .sv-monolith,.ascension-hero-console { border-color:var(--tac-line) !important; background:linear-gradient(145deg,#151822,#0E1017) !important; }
+.stryven-public-header { background:rgba(7,8,12,.94) !important; border-color:var(--tac-line) !important; }
+
+/* Laptop-first breakpoints: preserve useful columns without horizontal squeeze. */
+@media (min-width:1024px) and (max-width:1450px) {
+  .sv-workspace-canvas { padding:17px 20px 30px !important; }
+  .stryven-dashboard,.stryven-training,.stryven-study-page,.stryven-settings,.stryven-profile,.stryven-leaderboard,.stryven-quests { gap:14px !important; }
+  .stryven-command-hero > .grid { padding:18px 20px !important; }
+  .stryven-command-hero h1 { font-size:2rem !important; }
+  .stryven-dashboard .grid { column-gap:14px !important; }
+  .stryven-dashboard .sv-panel > div.p-5 { padding:13px 14px !important; }
+  .study-overview-card { min-height:108px !important; padding:13px !important; }
+}
+@media (max-width:1023px) {
+  .sv-workspace-canvas { padding:18px 16px 104px !important; }
+  .stryven-page-header { align-items:flex-start; }
+  .ascension-page-index { display:none !important; }
+}
+@media (max-width:640px) {
+  .sv-workspace-canvas { padding:15px 12px 102px !important; }
+  .stryven-page-header-title-group h1 { font-size:1.7rem !important; }
+  .stryven-page-header-title-group p[data-page-description] { font-size:11px !important; }
+  .sv-mobile-dock { border-top:1px solid var(--tac-line) !important; background:rgba(7,8,12,.97) !important; }
+  .sv-dock-item.is-active { color:#F87171 !important; background:rgba(220,38,38,.09) !important; }
+  .study-overview-grid { gap:8px !important; }
+  .study-overview-card { padding:12px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sv-nav-item,.btn-primary,.btn-ghost,.study-progress-track span { transition:none !important; }
+}
