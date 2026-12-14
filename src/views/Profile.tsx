@@ -22,7 +22,7 @@ import {
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { useStudy } from '../hooks/useStudy';
-import { getRankByXp, getNextRank } from '../data/ranks';
+import { RANKS, getRankByXp, getNextRank } from '../data/ranks';
 import { AURAS, BADGES, FRAMES, SHIELDS, TITLES, WEAPONS } from '../data/collections';
 import {
   calculateAverageDiscipline,
@@ -235,7 +235,7 @@ export function Profile() {
       <PageHeader
         eyebrow="Hunter Dossier"
         title="Hunter Profile"
-        description="Identity dossier, rank reward roadmap across all 20 tiers, study & training stats, and equipped loadout."
+        description="Identity dossier, rank reward roadmap across all 21 tiers, study & training stats, and equipped loadout."
         right={
           <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-4 py-2 flex items-center gap-2.5 text-xs font-mono">
             <span style={{ color: rank.color }}>{rank.emoji}</span>
@@ -431,7 +431,7 @@ export function Profile() {
       <section className="sv-panel overflow-hidden" aria-label="Rank reward progression roadmap">
         <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
           <div>
-            <p className="eyebrow-label text-gold-400">Rank Progression Vault · {claimedCount}/20 Claimed</p>
+            <p className="eyebrow-label text-gold-400">Rank Progression Vault · {claimedCount}/{RANKS.length} Claimed</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Rank Rewards Roadmap</h2>
             <p className="text-xs text-ink-400 mt-0.5">
               Unlock Auras, Weapons, Shields, and Titles across every Hunter tier from E-Rank to System Overlord.
@@ -455,7 +455,7 @@ export function Profile() {
               value={roadmapFilter}
               onChange={setRoadmapFilter}
               items={[
-                { id: 'all', label: 'All 20', badge: roadmapRows.length },
+                { id: 'all', label: `All ${RANKS.length}`, badge: roadmapRows.length },
                 { id: 'claimable', label: 'Claimable', badge: claimableRows.length },
                 { id: 'claimed', label: 'Claimed', badge: claimedCount },
               ]}
