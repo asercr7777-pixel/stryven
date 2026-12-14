@@ -910,7 +910,10 @@ function addXp(s: AppState, amount: number, applyMultiplier = true): AppState {
     setTimeout(() => {
       playSound('rankup');
       if (!s.accessibility?.reducedMotion) triggerConfetti(56);
-    }, 150);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('stryven:rank-up', { detail: { rank: newRank, previousRank: oldRank, xp } }));
+      }
+    }, 350);
   }
   return { ...s, xp, level };
 }
