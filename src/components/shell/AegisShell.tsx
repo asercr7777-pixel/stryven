@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, Flame, LayoutDashboard, LogOut, Menu, Medal, Shield, Sparkles, Target, UserRound, Zap, Dumbbell, Settings } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, Command, Dumbbell, Flame, LayoutDashboard, LogOut, Menu, Medal, Settings, Shield, Sparkles, Target, UserRound, Zap } from 'lucide-react';
 import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
@@ -16,18 +16,13 @@ interface AegisShellProps {
 
 const MOBILE_PRIMARY = new Set<ViewId>(['dashboard', 'quests', 'workout', 'study']);
 const NAV_GROUPS: { label: string; ids: ViewId[] }[] = [
-  { label: 'EXECUTION', ids: ['dashboard', 'quests'] },
-  { label: 'PERFORMANCE', ids: ['workout', 'study', 'leaderboard'] },
-  { label: 'IDENTITY', ids: ['profile', 'settings'] },
+  { label: 'COMMAND', ids: ['dashboard', 'quests'] },
+  { label: 'DEVELOPMENT', ids: ['workout', 'study', 'leaderboard'] },
+  { label: 'HUNTER', ids: ['profile', 'settings'] },
 ];
 const NAV_ICONS: Partial<Record<ViewId, typeof LayoutDashboard>> = {
-  dashboard: LayoutDashboard,
-  quests: Target,
-  workout: Dumbbell,
-  study: BookOpen,
-  leaderboard: Medal,
-  profile: UserRound,
-  settings: Settings,
+  dashboard: LayoutDashboard, quests: Target, workout: Dumbbell, study: BookOpen,
+  leaderboard: Medal, profile: UserRound, settings: Settings,
 };
 
 export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
@@ -46,38 +41,29 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
     onNavigate(view);
     setMoreOpen(false);
   };
-
   const handleSignOut = async () => {
     playSound('click');
     setMoreOpen(false);
     await signOut();
   };
 
-  const renderNav = (compact = false) => (
-    <nav aria-label="Main navigation" className={compact ? 'sv-sidebar-nav sv-sidebar-nav-compact ascension-nav' : 'sv-sidebar-nav ascension-nav'}>
-      {NAV_GROUPS.map((group) => {
+  const renderNav = (mobile = false) => (
+    <nav aria-label="Main navigation" className={mobile ? 'hunter-nav hunter-nav-mobile' : 'hunter-nav'}>
+      {NAV_GROUPS.map((group, groupIndex) => {
         const items = NAV_ITEMS.filter((item) => group.ids.includes(item.id));
         if (!items.length) return null;
         return (
-          <section className="ascension-nav-group" key={group.label} aria-label={group.label}>
-            <p className="sv-sidebar-label">{group.label}</p>
+          <section className="hunter-nav-group" key={group.label} aria-label={group.label}>
+            <div className="hunter-nav-heading"><span>{group.label}</span><i>0{groupIndex + 1}</i></div>
             {items.map((item) => {
               const Icon = NAV_ICONS[item.id] ?? item.icon;
               const active = current === item.id;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNav(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`sv-nav-item ${active ? 'is-active' : ''}`}
-                >
-                  <span className="sv-nav-icon"><Icon size={18} strokeWidth={active ? 2.2 : 1.8} /></span>
-                  <span className="sv-nav-copy">
-                    <span>{item.label}</span>
-                    {active && <span className="sv-nav-current">ACTIVE QUESTLINE</span>}
-                  </span>
-                  {active && <span className="sv-nav-indicator" aria-hidden="true" />}
+                <button key={item.id} type="button" onClick={() => handleNav(item.id)}
+                  aria-current={active ? 'page' : undefined} className={`hunter-nav-item ${active ? 'is-active' : ''}`}>
+                  <span className="hunter-nav-icon"><Icon size={17} strokeWidth={1.8} /></span>
+                  <span className="hunter-nav-label">{item.label}</span>
+                  {active && <ChevronRight size={14} className="hunter-nav-arrow" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -88,97 +74,78 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
   );
 
   return (
-    <div className="sv-app-shell ascension-shell relative z-10 min-h-[100dvh] text-ink-100" data-theme={state.theme} data-module={current}>
-      <aside className="sv-sidebar hidden lg:flex" aria-label="STRYVEN workspace sidebar">
-        <button type="button" onClick={() => handleNav('dashboard')} className="sv-brand-lockup ascension-brand" aria-label="STRYVEN Dashboard">
-          <span className="sv-brand-mark"><Shield size={21} strokeWidth={1.7} /></span>
-          <span className="sv-brand-type">
-            <strong>STRYVEN</strong>
-            <small>TACTICAL COMMAND SYSTEM</small>
-          </span>
+    <div className="hunter-shell" data-theme={state.theme} data-module={current}>
+      <aside className="hunter-sidebar" aria-label="STRYVEN workspace sidebar">
+        <button type="button" onClick={() => handleNav('dashboard')} className="hunter-brand" aria-label="STRYVEN Dashboard">
+          <span className="hunter-brand-symbol"><Shield size={21} strokeWidth={1.8} /><i /></span>
+          <span className="hunter-brand-word"><strong>STRYVEN</strong><small>HUNTER PROTOCOL <b>v3</b></small></span>
         </button>
 
-        <div className="ascension-sidebar-status">
-          <span className="ascension-online-dot" />
-          <span>COMMAND NETWORK</span>
-          <strong>ONLINE</strong>
+        <div className="hunter-system-state">
+          <span className="hunter-state-light" />
+          <span>PERSONAL SYSTEM</span>
+          <strong>ACTIVE</strong>
         </div>
 
-        <div className="sv-sidebar-divider" />
         {renderNav()}
 
-        <div className="sv-sidebar-spacer" />
-        <button type="button" onClick={() => handleNav('profile')} className="sv-rank-card ascension-hunter-card">
-          <span className="sv-rank-card-top"><Sparkles size={13} /> HUNTER DOSSIER <ArrowUpRight size={13} /></span>
-          <span className="sv-rank-card-identity">
-            <span className="sv-rank-avatar">{(state.username || 'H').slice(0, 1).toUpperCase()}</span>
-            <span className="sv-rank-name"><strong>{state.username || 'Hunter'}</strong><small style={{ color: rank.color }}>{rank.name}</small></span>
-          </span>
-          <span className="sv-rank-xp-line"><span>{state.xp.toLocaleString()} TOTAL XP</span><span>LVL {state.level}</span></span>
-          <span className="sv-rank-track"><i style={{ width: `${Math.max(3, rankProgress)}%` }} /></span>
-          <span className="ascension-next-rank">{nextRank ? `${Math.max(0, nextRank.xpRequired - state.xp).toLocaleString()} XP TO ${nextRank.name}` : 'MAXIMUM RANK ACHIEVED'}</span>
+        <div className="hunter-sidebar-spacer" />
+        <button type="button" onClick={() => handleNav('profile')} className="hunter-identity-card">
+          <div className="hunter-identity-top"><span>HUNTER IDENTITY</span><ArrowUpRight size={13} /></div>
+          <div className="hunter-identity-main">
+            <span className="hunter-avatar">{(state.username || 'H').slice(0, 1).toUpperCase()}</span>
+            <span className="hunter-identity-name"><strong>{state.username || 'Hunter'}</strong><small style={{ color: rank.color }}>{rank.name}</small></span>
+            <span className="hunter-level">LV.{state.level}</span>
+          </div>
+          <div className="hunter-xp-meta"><span>{state.xp.toLocaleString()} XP</span><span>{nextRank ? `${Math.max(0, nextRank.xpRequired - state.xp).toLocaleString()} TO NEXT` : 'MAX RANK'}</span></div>
+          <div className="hunter-xp-track"><i style={{ width: `${Math.max(3, rankProgress)}%` }} /></div>
         </button>
-        <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout">
-          <LogOut size={16} /> Sign out
-        </button>
-        <div className="sv-sidebar-foot">STRYVEN <span>•</span> OBSIDIAN / 01</div>
+        <button type="button" onClick={() => void handleSignOut()} className="hunter-signout"><LogOut size={15} /> Sign out</button>
+        <div className="hunter-sidebar-footer"><Command size={12} /> STRYVEN <span> / </span> BUILT FOR ASCENSION</div>
       </aside>
 
-      <div className="sv-shell-main">
-        <header className="sv-topbar ascension-topbar hidden lg:flex">
-          <div className="sv-topbar-context">
-            <span className="sv-topbar-kicker">HUNTER INTERFACE <span className="ascension-breadcrumb-slash">/</span> {currentItem.id.toString().toUpperCase()}</span>
-            <strong>{currentItem.label}</strong>
+      <div className="hunter-main">
+        <header className="hunter-topbar">
+          <div className="hunter-breadcrumb">
+            <span>STRYVEN</span><i>/</i><strong>{currentItem.label.toUpperCase()}</strong>
+            <small>HUNTER WORKSPACE</small>
           </div>
-          <div className="sv-topbar-actions">
-            <span className="sv-topbar-stat"><Zap size={14} /> {state.dailyXp.toLocaleString()} <small>XP TODAY</small></span>
-            <span className="sv-topbar-stat"><Flame size={14} /> {state.streak} <small>DAY STREAK</small></span>
+          <div className="hunter-topbar-right">
+            <div className="hunter-quick-stat"><Zap size={14} /><strong>{state.dailyXp.toLocaleString()}</strong><span>XP TODAY</span></div>
+            <div className="hunter-quick-stat"><Flame size={14} /><strong>{state.streak}</strong><span>DAY STREAK</span></div>
             <SyncStatusBadge />
-            <button type="button" onClick={() => handleNav('profile')} className="sv-topbar-avatar" aria-label="Open Hunter Profile">
+            <button type="button" onClick={() => handleNav('profile')} className="hunter-top-avatar" aria-label="Open Hunter Profile">
               {(state.username || 'H').slice(0, 1).toUpperCase()}
             </button>
           </div>
         </header>
 
-        <header className="sv-mobile-header ascension-mobile-header lg:hidden">
-          <button type="button" onClick={() => handleNav('dashboard')} className="sv-mobile-brand" aria-label="STRYVEN Dashboard">
-            <span className="sv-brand-mark"><Shield size={17} /></span>
-            <span className="ascension-mobile-brand-copy"><strong>STRYVEN</strong><small>{currentItem.label}</small></span>
+        <header className="hunter-mobile-header">
+          <button type="button" onClick={() => handleNav('dashboard')} className="hunter-mobile-brand" aria-label="STRYVEN Dashboard">
+            <span className="hunter-brand-symbol"><Shield size={18} /></span>
+            <span><strong>STRYVEN</strong><small>{currentItem.label}</small></span>
           </button>
-          <div className="flex items-center gap-2">
-            <SyncStatusBadge compact />
-            <button type="button" onClick={() => setMoreOpen(true)} aria-label="Open navigation" aria-expanded={moreOpen} className="sv-mobile-menu"><Menu size={19} /></button>
-          </div>
+          <div className="hunter-mobile-actions"><SyncStatusBadge compact /><button type="button" onClick={() => setMoreOpen(true)} aria-label="Open navigation" aria-expanded={moreOpen}><Menu size={19} /></button></div>
         </header>
 
-        <main className="sv-workspace-canvas">
-          <div className="sv-workspace-content ascension-workspace">{children}</div>
+        <main className="hunter-workspace">
+          <div className="hunter-workspace-inner">{children}</div>
         </main>
       </div>
 
       <Drawer open={moreOpen} onClose={() => setMoreOpen(false)} title={`${state.username || 'Hunter'} · Level ${state.level} ${rank.name}`} placement="bottom">
-        <div className="sv-mobile-drawer-content">
-          {renderNav(true)}
-          <button type="button" onClick={() => void handleSignOut()} className="sv-sidebar-signout sv-mobile-signout">
-            <LogOut size={16} /> Sign out
-          </button>
+        <div className="hunter-mobile-drawer">{renderNav(true)}
+          <button type="button" onClick={() => void handleSignOut()} className="hunter-signout"><LogOut size={15} /> Sign out</button>
         </div>
       </Drawer>
 
-      <nav aria-label="Mobile primary navigation" className="sv-mobile-dock ascension-mobile-dock lg:hidden">
+      <nav aria-label="Mobile primary navigation" className="hunter-mobile-dock">
         {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.id)).map((item) => {
           const Icon = NAV_ICONS[item.id] ?? item.icon;
           const active = current === item.id;
-          return (
-            <button key={item.id} type="button" onClick={() => handleNav(item.id)} aria-current={active ? 'page' : undefined} className={`sv-dock-item ${active ? 'is-active' : ''}`}>
-              <Icon size={18} strokeWidth={active ? 2.3 : 1.8} />
-              <span>{item.shortLabel}</span>
-            </button>
-          );
+          return <button key={item.id} type="button" onClick={() => handleNav(item.id)} aria-current={active ? 'page' : undefined} className={`hunter-dock-item ${active ? 'is-active' : ''}`}><Icon size={18} strokeWidth={1.9} /><span>{item.shortLabel}</span></button>;
         })}
-        <button type="button" onClick={() => setMoreOpen(true)} className="sv-dock-item" aria-label="More pages">
-          <Menu size={18} /><span>More</span>
-        </button>
+        <button type="button" onClick={() => setMoreOpen(true)} className="hunter-dock-item"><Menu size={18} /><span>More</span></button>
       </nav>
     </div>
   );
