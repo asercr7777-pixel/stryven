@@ -279,9 +279,59 @@ test('writeSyncQueue preserves more than 200 pending operations without silently
       attempts: 0,
     }));
 
-    writeSyncQueue('user-queue-test', operations);
+    assert.equal(writeSyncQueue('user-queue-test', operations), true);
     assert.equal(readSyncQueue('user-queue-test').length, 250);
   } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      Reflect.deleteProperty(globalThis, 'window');
+    }
+  }
+});
+
+
+test('writeSyncQueue reports a domain error instead of silently losing changes when browser storage is full', () => {
+  const originalWindow = globalThis.window;
+  const fakeWindow = {
+    localStorage: {
+      getItem: (_key: string) => null,
+      setItem: (_key: string, _value: string) => { throw new Error('QuotaExceededError'); },
+      removeItem: (_key: string) => undefined,
+    },
+  } as unknown as Window;
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    writable: true,
+    value: fakeWindow,
+  });
+  setActiveSyncUser('user-quota-test');
+
+  try {
+    const operation: QueuedSyncOp = {
+      id: 'study-task-1',
+      userId: 'user-quota-test',
+      kind: 'study_task',
+      entityId: 'task-1',
+      op: 'create',
+      payload: { title: 'Revision' },
+      createdAt: 1000,
+      updatedAt: 1000,
+      attempts: 0,
+    };
+
+    assert.equal(writeSyncQueue('user-quota-test', [operation]), false);
+    const snapshot = getCombinedSyncSnapshot('user-quota-test');
+    assert.equal(snapshot.status, 'error');
+    assert.equal(snapshot.domains.study.status, 'error');
+    assert.match(snapshot.domains.study.detail, /storage is full/i);
+  } finally {
+    setActiveSyncUser(null);
     if (originalWindow) {
       Object.defineProperty(globalThis, 'window', {
         configurable: true,
