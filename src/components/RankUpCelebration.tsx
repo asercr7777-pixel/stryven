@@ -33,10 +33,10 @@ export function RankUpCelebration({ xp, claimedRankIds, reducedMotion = false }:
   const rankUnlockedRewards = current.rewards;
 
   return (
-    <div className="rank-up-overlay" role="presentation" onMouseDown={(event) => {
+    <div className={`rank-up-overlay ${reducedMotion ? "reduced-motion" : ""}`} role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) setOpen(false);
     }}>
-      <section className="rank-up-modal" role="dialog" aria-modal="true" aria-labelledby="rank-up-title">
+      <section className="rank-up-modal" style={{ "--rank-accent": detail.rank.color } as React.CSSProperties} role="dialog" aria-modal="true" aria-labelledby="rank-up-title">
         <button type="button" className="rank-up-close" onClick={() => setOpen(false)} aria-label="Close rank celebration"><X size={18} /></button>
         <div className="rank-up-kicker"><Sparkles size={15} /> HUNTER ASCENSION CONFIRMED</div>
         <div className="rank-up-emblem" style={{ '--rank-accent': current.color } as React.CSSProperties}>
