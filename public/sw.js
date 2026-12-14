@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v3.3.0-tactical-command';
+const CACHE_VERSION = 'v3.4.0-black-ice';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `stryven-runtime-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
