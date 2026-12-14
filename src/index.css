@@ -1140,3 +1140,192 @@ input,textarea,select{accent-color:#4C9AFF}
   animation: none !important;
   will-change: auto !important;
 }
+
+
+/* STRYVEN NIGHTFALL — RGB HUNTER VISUAL IDENTITY (2026) */
+.hunter-shell {
+  background:
+    radial-gradient(ellipse 68% 54% at 8% 0%, rgba(124,58,237,.22), transparent 68%),
+    radial-gradient(ellipse 56% 42% at 95% 8%, rgba(219,39,119,.13), transparent 70%),
+    radial-gradient(ellipse 62% 48% at 52% 100%, rgba(6,182,212,.09), transparent 72%),
+    #0A0714 !important;
+}
+.hunter-shell::before {
+  opacity: .36;
+  background-image:
+    linear-gradient(rgba(192,132,252,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(192,132,252,.055) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(130deg, black 0%, transparent 88%);
+}
+.hunter-sidebar {
+  background:
+    linear-gradient(180deg, rgba(32,20,56,.98), rgba(20,13,37,.98) 58%, rgba(14,10,27,.99)) !important;
+  border-color: rgba(192,132,252,.25) !important;
+  box-shadow: 16px 0 58px -42px rgba(139,92,246,.6), inset -1px 0 rgba(244,114,182,.06);
+}
+.hunter-topbar, .hunter-mobile-dock {
+  background: rgba(25,16,44,.9) !important;
+  border-color: rgba(192,132,252,.24) !important;
+  box-shadow: 0 12px 38px -32px rgba(192,132,252,.7);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+.hunter-workspace {
+  background:
+    radial-gradient(ellipse 80% 35% at 50% 0%, rgba(139,92,246,.1), transparent 78%),
+    radial-gradient(ellipse 45% 30% at 100% 70%, rgba(6,182,212,.045), transparent 78%);
+}
+.hunter-brand-symbol {
+  background: linear-gradient(145deg, rgba(168,85,247,.38), rgba(219,39,119,.18) 58%, rgba(34,211,238,.13));
+  border: 1px solid rgba(216,180,254,.52);
+  box-shadow: 0 0 30px -8px rgba(168,85,247,.75), inset 0 1px rgba(255,255,255,.16);
+}
+.hunter-brand-symbol svg { filter: drop-shadow(0 0 8px rgba(216,180,254,.8)); }
+.hunter-brand-word strong {
+  background: linear-gradient(95deg,#fff 4%,#d8b4fe 44%,#f9a8d4 74%,#a5f3fc 100%);
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  letter-spacing: .19em;
+  text-shadow: 0 0 28px rgba(192,132,252,.22);
+}
+.hunter-brand-word small, .hunter-sidebar-footer, .hunter-nav-heading {
+  letter-spacing: .2em !important;
+}
+.hunter-system-state {
+  background: linear-gradient(100deg,rgba(139,92,246,.15),rgba(219,39,119,.07));
+  border: 1px solid rgba(192,132,252,.23);
+}
+.hunter-state-light {
+  background: #5eead4 !important;
+  box-shadow: 0 0 10px #5eead4, 0 0 22px rgba(94,234,212,.65) !important;
+}
+.hunter-nav-heading { color: #bda9d8 !important; }
+.hunter-nav-heading i { color: #c084fc !important; }
+.hunter-nav-item:hover {
+  background: linear-gradient(100deg,rgba(139,92,246,.2),rgba(219,39,119,.08)) !important;
+  border-color: rgba(192,132,252,.22) !important;
+  box-shadow: 0 8px 25px -20px rgba(192,132,252,.8);
+}
+.hunter-nav-item.is-active {
+  background: linear-gradient(105deg,rgba(139,92,246,.34),rgba(219,39,119,.13) 72%,rgba(34,211,238,.07)) !important;
+  border-color: rgba(216,180,254,.38) !important;
+  box-shadow: inset 2px 0 #d8b4fe, 0 0 26px -18px rgba(192,132,252,.95);
+}
+.hunter-nav-item.is-active .hunter-nav-icon {
+  color: #e9d5ff !important;
+  filter: drop-shadow(0 0 9px rgba(216,180,254,.8));
+}
+.hunter-identity-card {
+  background: linear-gradient(140deg,rgba(48,29,77,.96),rgba(27,17,49,.98)) !important;
+  border-color: rgba(192,132,252,.3) !important;
+}
+.hunter-identity-card:hover {
+  border-color: rgba(244,114,182,.58) !important;
+  box-shadow: 0 18px 42px -26px rgba(192,132,252,.72);
+}
+.hunter-xp-track { background: rgba(192,132,252,.16) !important; }
+.hunter-xp-track i, .xp-bar-fill {
+  background: linear-gradient(90deg,#7c3aed 0%,#c084fc 42%,#ec4899 76%,#22d3ee 100%) !important;
+  box-shadow: 0 0 14px rgba(192,132,252,.45);
+}
+.hunter-page-title-copy h1, .hunter-workspace h1 {
+  background: linear-gradient(100deg,#fff 0%,#e9d5ff 38%,#f0abfc 70%,#a5f3fc 100%);
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  text-shadow: 0 0 34px rgba(168,85,247,.14);
+}
+.hunter-page-eyebrow, .eyebrow-label {
+  color: #d8b4fe !important;
+  letter-spacing: .2em !important;
+}
+.hunter-page-index {
+  background: linear-gradient(135deg,rgba(139,92,246,.24),rgba(219,39,119,.12));
+  border-color: rgba(216,180,254,.38) !important;
+}
+.hunter-shell .sv-panel,
+.hunter-shell .sv-monolith,
+.hunter-shell .aegis-sheet,
+.hunter-shell .aegis-band,
+.hunter-shell .study-overview-card,
+.hunter-shell .study-timer-stage {
+  border-color: rgba(192,132,252,.23) !important;
+  box-shadow: 0 20px 54px -40px rgba(139,92,246,.48), inset 0 1px rgba(255,255,255,.055);
+}
+.hunter-shell .sv-panel,
+.hunter-shell .aegis-sheet {
+  background: linear-gradient(145deg,rgba(34,22,57,.97),rgba(22,15,40,.98)) !important;
+}
+.hunter-shell .sv-monolith {
+  background:
+    radial-gradient(ellipse 70% 55% at 100% 0%,rgba(219,39,119,.11),transparent 72%),
+    linear-gradient(140deg,rgba(39,25,66,.98),rgba(20,14,37,.99)) !important;
+}
+.hunter-shell .study-overview-card {
+  background: linear-gradient(145deg,#30204b,#1d1532) !important;
+}
+.hunter-shell .study-timer-stage {
+  background:
+    radial-gradient(ellipse 70% 42% at 50% 0%,rgba(192,132,252,.2),transparent 78%),
+    linear-gradient(145deg,#2b1c47,#17112c) !important;
+}
+.hunter-shell .text-ink-500 { color: #b5a3cf !important; }
+.hunter-shell .text-ink-400 { color: #cbbbe0 !important; }
+.hunter-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.hunter-shell textarea, .hunter-shell select {
+  background: rgba(13,8,25,.88) !important;
+  border-color: rgba(192,132,252,.3) !important;
+}
+.hunter-shell input:focus, .hunter-shell textarea:focus, .hunter-shell select:focus {
+  border-color: #d8b4fe !important;
+  box-shadow: 0 0 0 3px rgba(168,85,247,.18),0 0 24px -12px rgba(236,72,153,.8) !important;
+}
+.hunter-shell .btn-primary {
+  background: linear-gradient(105deg,#7c3aed,#a855f7 48%,#db2777) !important;
+  border: 1px solid rgba(233,213,255,.4) !important;
+  box-shadow: 0 8px 28px -14px rgba(168,85,247,.85),inset 0 1px rgba(255,255,255,.2);
+}
+.hunter-shell .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.16) saturate(1.12);
+  box-shadow: 0 12px 32px -12px rgba(219,39,119,.65),0 0 22px -12px rgba(192,132,252,.8);
+}
+.hunter-shell .hunter-quick-stat svg { color: #d8b4fe; filter: drop-shadow(0 0 8px rgba(192,132,252,.7)); }
+.hunter-shell .hunter-quick-stat strong { color: #fff !important; }
+.hunter-shell .hunter-quick-stat span { color: #bba9d2 !important; }
+.rank-badge {
+  filter: drop-shadow(0 0 13px color-mix(in srgb,currentColor 25%,transparent));
+  animation: stryvenRankFloat 4.2s ease-in-out infinite;
+}
+.rank-badge > div:nth-child(2) {
+  animation: stryvenRankOrbit 8s linear infinite;
+}
+.rank-badge > div:nth-child(3) {
+  box-shadow: 0 0 22px rgba(192,132,252,.22),inset 0 0 18px rgba(255,255,255,.08) !important;
+}
+@keyframes stryvenRankFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-4px) } }
+@keyframes stryvenRankOrbit { to { transform:rotate(360deg) } }
+@keyframes stryvenNeonSweep {
+  0%,100% { background-position:0% 50%; }
+  50% { background-position:100% 50%; }
+}
+.hunter-shell .rank-badge + div strong,
+.hunter-shell [style*="color: rgb"] {
+  text-shadow: 0 0 16px rgba(192,132,252,.28);
+}
+.hunter-shell .hunter-workspace-inner > * {
+  animation: stryvenRouteArrival .48s cubic-bezier(.2,.72,.22,1) both;
+}
+.hunter-shell .hunter-workspace-inner > *:nth-child(2) { animation-delay: .05s; }
+.hunter-shell .hunter-workspace-inner > *:nth-child(3) { animation-delay: .1s; }
+.hunter-shell .hunter-workspace-inner > *:nth-child(4) { animation-delay: .15s; }
+@media (max-width: 1023px) {
+  .hunter-sidebar { box-shadow: none; }
+  .hunter-shell .hunter-workspace-inner > * { animation-duration: .34s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank-badge, .rank-badge > div:nth-child(2),
+  .hunter-shell .hunter-workspace-inner > * { animation: none !important; }
+}
+[data-reduced-motion='true'] .rank-badge,
+[data-reduced-motion='true'] .rank-badge > div:nth-child(2) { animation: none !important; }
