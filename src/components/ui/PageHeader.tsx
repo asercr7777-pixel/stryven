@@ -21,7 +21,7 @@ export function PageHeader({ eyebrow, title, description, right }: PageHeaderPro
           {right && <div className="hunter-page-actions">{right}</div>}
         </div>
       </div>
-      <div className="hunter-page-index" aria-hidden="true"><span>FIELD</span><strong>{String(title.length).padStart(2, '0')}</strong><i /></div>
+      <div className="hunter-page-index" aria-hidden="true"><span>FIELD</span><strong>{title.slice(0, 2).toUpperCase()}</strong><i /></div>
     </header>
   );
 }
