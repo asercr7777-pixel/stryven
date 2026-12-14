@@ -47,7 +47,7 @@ import { toast } from '../components/ui/Toast';
 
 const EMBLEMS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲'];
 const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
-const BANNER_PRESETS = ['#1e1b4b', '#0c4a6e', '#14532d', '#4c1d95', '#0f172a', '#7f1d1d', '#78350f', '#831843'];
+const BANNER_PRESETS = ['#10233B', '#123B61', '#164E78', '#1B354F', '#0F172A', '#183A3A', '#27364A', '#344256'];
 
 type RoadmapFilter = 'all' | 'claimable' | 'claimed';
 
@@ -64,7 +64,7 @@ export function Profile() {
 
   const rank = getRankByXp(state.xp);
   const nextRank = getNextRank(state.xp);
-  const safeBannerColor = sanitizeCssHexColor(state.bannerColor, '#1e1b4b');
+  const safeBannerColor = sanitizeCssHexColor(state.bannerColor, '#10233B');
   const safeNameColor = state.nameColor ? sanitizeCssHexColor(state.nameColor, '') || undefined : undefined;
   const completedQuests = countTotalCompletedQuests(state);
   const fullClearDays = countFullClearDays(state);
