@@ -1,0 +1,330 @@
+import type { CSSProperties } from 'react';
+import type { RankId } from './ranks';
+
+export type RankTierGroup =
+  | 'initiate'
+  | 'awakened'
+  | 'vanguard'
+  | 'shadow'
+  | 'cataclysm'
+  | 'sovereign';
+
+export type RankFrameVariant =
+  | 'bevel-steel'
+  | 'chevron-hex'
+  | 'winged-crest'
+  | 'shadow-crown'
+  | 'monarch-halo';
+
+export interface RankThemeSpec {
+  id: RankId;
+  tierGroup: RankTierGroup;
+  frameVariant: RankFrameVariant;
+  tierCode: string;
+  primaryHex: string;
+  secondaryHex: string;
+  highlightHex: string;
+  primaryRgb: string;
+  secondaryRgb: string;
+  highlightRgb: string;
+  glowRgba: string;
+  tintRgba: string;
+}
+
+export const RANK_THEMES: Record<RankId, RankThemeSpec> = {
+  E: {
+    id: 'E',
+    tierGroup: 'initiate',
+    frameVariant: 'bevel-steel',
+    tierCode: 'TIER 01',
+    primaryHex: '#a3826c',
+    secondaryHex: '#6e5648',
+    highlightHex: '#d6beae',
+    primaryRgb: '163 130 108',
+    secondaryRgb: '110 86 72',
+    highlightRgb: '214 190 174',
+    glowRgba: 'rgba(163, 130, 108, 0.36)',
+    tintRgba: 'rgba(163, 130, 108, 0.08)',
+  },
+  F: {
+    id: 'F',
+    tierGroup: 'initiate',
+    frameVariant: 'bevel-steel',
+    tierCode: 'TIER 02',
+    primaryHex: '#cbd5e1',
+    secondaryHex: '#64748b',
+    highlightHex: '#f1f5f9',
+    primaryRgb: '203 213 225',
+    secondaryRgb: '100 116 139',
+    highlightRgb: '241 245 249',
+    glowRgba: 'rgba(203, 213, 225, 0.38)',
+    tintRgba: 'rgba(203, 213, 225, 0.08)',
+  },
+  D: {
+    id: 'D',
+    tierGroup: 'initiate',
+    frameVariant: 'bevel-steel',
+    tierCode: 'TIER 03',
+    primaryHex: '#22c55e',
+    secondaryHex: '#0d9488',
+    highlightHex: '#86efac',
+    primaryRgb: '34 197 94',
+    secondaryRgb: '13 148 136',
+    highlightRgb: '134 239 172',
+    glowRgba: 'rgba(34, 197, 94, 0.42)',
+    tintRgba: 'rgba(34, 197, 94, 0.09)',
+  },
+  C: {
+    id: 'C',
+    tierGroup: 'awakened',
+    frameVariant: 'chevron-hex',
+    tierCode: 'TIER 04',
+    primaryHex: '#3b82f6',
+    secondaryHex: '#06b6d4',
+    highlightHex: '#93c5fd',
+    primaryRgb: '59 130 246',
+    secondaryRgb: '6 182 212',
+    highlightRgb: '147 197 253',
+    glowRgba: 'rgba(59, 130, 246, 0.45)',
+    tintRgba: 'rgba(59, 130, 246, 0.1)',
+  },
+  B: {
+    id: 'B',
+    tierGroup: 'awakened',
+    frameVariant: 'chevron-hex',
+    tierCode: 'TIER 05',
+    primaryHex: '#a855f7',
+    secondaryHex: '#6366f1',
+    highlightHex: '#d8b4fe',
+    primaryRgb: '168 85 247',
+    secondaryRgb: '99 102 241',
+    highlightRgb: '216 180 254',
+    glowRgba: 'rgba(168, 85, 247, 0.48)',
+    tintRgba: 'rgba(168, 85, 247, 0.1)',
+  },
+  A: {
+    id: 'A',
+    tierGroup: 'awakened',
+    frameVariant: 'chevron-hex',
+    tierCode: 'TIER 06',
+    primaryHex: '#eab308',
+    secondaryHex: '#f59e0b',
+    highlightHex: '#fef08a',
+    primaryRgb: '234 179 8',
+    secondaryRgb: '245 158 11',
+    highlightRgb: '254 240 138',
+    glowRgba: 'rgba(234, 179, 8, 0.48)',
+    tintRgba: 'rgba(234, 179, 8, 0.1)',
+  },
+  S: {
+    id: 'S',
+    tierGroup: 'vanguard',
+    frameVariant: 'winged-crest',
+    tierCode: 'TIER 07',
+    primaryHex: '#f97316',
+    secondaryHex: '#ef4444',
+    highlightHex: '#fed7aa',
+    primaryRgb: '249 115 22',
+    secondaryRgb: '239 68 68',
+    highlightRgb: '254 215 170',
+    glowRgba: 'rgba(249, 115, 22, 0.52)',
+    tintRgba: 'rgba(249, 115, 22, 0.11)',
+  },
+  SS: {
+    id: 'SS',
+    tierGroup: 'vanguard',
+    frameVariant: 'winged-crest',
+    tierCode: 'TIER 08',
+    primaryHex: '#facc15',
+    secondaryHex: '#38bdf8',
+    highlightHex: '#fef9c3',
+    primaryRgb: '250 204 21',
+    secondaryRgb: '56 189 248',
+    highlightRgb: '254 249 195',
+    glowRgba: 'rgba(250, 204, 21, 0.54)',
+    tintRgba: 'rgba(250, 204, 21, 0.1)',
+  },
+  SS_DARK: {
+    id: 'SS_DARK',
+    tierGroup: 'vanguard',
+    frameVariant: 'winged-crest',
+    tierCode: 'TIER 09',
+    primaryHex: '#94a3b8',
+    secondaryHex: '#38bdf8',
+    highlightHex: '#e2e8f0',
+    primaryRgb: '148 163 184',
+    secondaryRgb: '56 189 248',
+    highlightRgb: '226 232 240',
+    glowRgba: 'rgba(148, 163, 184, 0.5)',
+    tintRgba: 'rgba(148, 163, 184, 0.1)',
+  },
+  SS_SHADOW_DARK: {
+    id: 'SS_SHADOW_DARK',
+    tierGroup: 'vanguard',
+    frameVariant: 'winged-crest',
+    tierCode: 'TIER 10',
+    primaryHex: '#64748b',
+    secondaryHex: '#6366f1',
+    highlightHex: '#cbd5e1',
+    primaryRgb: '100 116 139',
+    secondaryRgb: '99 102 241',
+    highlightRgb: '203 213 225',
+    glowRgba: 'rgba(99, 102, 241, 0.48)',
+    tintRgba: 'rgba(99, 102, 241, 0.1)',
+  },
+  SHADOW_HUNTER: {
+    id: 'SHADOW_HUNTER',
+    tierGroup: 'shadow',
+    frameVariant: 'shadow-crown',
+    tierCode: 'TIER 11',
+    primaryHex: '#8b5cf6',
+    secondaryHex: '#22d3ee',
+    highlightHex: '#ddd6fe',
+    primaryRgb: '139 92 246',
+    secondaryRgb: '34 211 238',
+    highlightRgb: '221 214 254',
+    glowRgba: 'rgba(139, 92, 246, 0.54)',
+    tintRgba: 'rgba(139, 92, 246, 0.12)',
+  },
+  SHADOW_MONARCH: {
+    id: 'SHADOW_MONARCH',
+    tierGroup: 'shadow',
+    frameVariant: 'shadow-crown',
+    tierCode: 'TIER 12',
+    primaryHex: '#7c3aed',
+    secondaryHex: '#c084fc',
+    highlightHex: '#ede9fe',
+    primaryRgb: '124 58 237',
+    secondaryRgb: '192 132 252',
+    highlightRgb: '237 233 254',
+    glowRgba: 'rgba(124, 58, 237, 0.6)',
+    tintRgba: 'rgba(124, 58, 237, 0.13)',
+  },
+  ELITE_SLAYER: {
+    id: 'ELITE_SLAYER',
+    tierGroup: 'cataclysm',
+    frameVariant: 'shadow-crown',
+    tierCode: 'TIER 13',
+    primaryHex: '#ef4444',
+    secondaryHex: '#f97316',
+    highlightHex: '#fecaca',
+    primaryRgb: '239 68 68',
+    secondaryRgb: '249 115 22',
+    highlightRgb: '254 202 202',
+    glowRgba: 'rgba(239, 68, 68, 0.56)',
+    tintRgba: 'rgba(239, 68, 68, 0.12)',
+  },
+  NIGHTMARE_BRINGER: {
+    id: 'NIGHTMARE_BRINGER',
+    tierGroup: 'cataclysm',
+    frameVariant: 'shadow-crown',
+    tierCode: 'TIER 14',
+    primaryHex: '#e11d48',
+    secondaryHex: '#9333ea',
+    highlightHex: '#fda4af',
+    primaryRgb: '225 29 72',
+    secondaryRgb: '147 51 234',
+    highlightRgb: '253 164 175',
+    glowRgba: 'rgba(225, 29, 72, 0.56)',
+    tintRgba: 'rgba(225, 29, 72, 0.12)',
+  },
+  DOOM_BRINGER: {
+    id: 'DOOM_BRINGER',
+    tierGroup: 'cataclysm',
+    frameVariant: 'shadow-crown',
+    tierCode: 'TIER 15',
+    primaryHex: '#dc2626',
+    secondaryHex: '#f59e0b',
+    highlightHex: '#fca5a5',
+    primaryRgb: '220 38 38',
+    secondaryRgb: '245 158 11',
+    highlightRgb: '252 165 165',
+    glowRgba: 'rgba(220, 38, 38, 0.58)',
+    tintRgba: 'rgba(220, 38, 38, 0.12)',
+  },
+  EXECUTIONER: {
+    id: 'EXECUTIONER',
+    tierGroup: 'cataclysm',
+    frameVariant: 'winged-crest',
+    tierCode: 'TIER 16',
+    primaryHex: '#10b981',
+    secondaryHex: '#84cc16',
+    highlightHex: '#a7f3d0',
+    primaryRgb: '16 185 129',
+    secondaryRgb: '132 204 22',
+    highlightRgb: '167 243 208',
+    glowRgba: 'rgba(16, 185, 129, 0.56)',
+    tintRgba: 'rgba(16, 185, 129, 0.12)',
+  },
+  MYTHIC_ONE: {
+    id: 'MYTHIC_ONE',
+    tierGroup: 'sovereign',
+    frameVariant: 'monarch-halo',
+    tierCode: 'TIER 17',
+    primaryHex: '#fbbf24',
+    secondaryHex: '#38bdf8',
+    highlightHex: '#fef3c7',
+    primaryRgb: '251 191 36',
+    secondaryRgb: '56 189 248',
+    highlightRgb: '254 243 199',
+    glowRgba: 'rgba(251, 191, 36, 0.6)',
+    tintRgba: 'rgba(251, 191, 36, 0.12)',
+  },
+  IMMORTAL_WARRIOR: {
+    id: 'IMMORTAL_WARRIOR',
+    tierGroup: 'sovereign',
+    frameVariant: 'monarch-halo',
+    tierCode: 'TIER 18',
+    primaryHex: '#a78bfa',
+    secondaryHex: '#f472b6',
+    highlightHex: '#ede9fe',
+    primaryRgb: '167 139 250',
+    secondaryRgb: '244 114 182',
+    highlightRgb: '237 233 254',
+    glowRgba: 'rgba(167, 139, 250, 0.62)',
+    tintRgba: 'rgba(167, 139, 250, 0.13)',
+  },
+  SHADOW_KING: {
+    id: 'SHADOW_KING',
+    tierGroup: 'sovereign',
+    frameVariant: 'monarch-halo',
+    tierCode: 'TIER 19',
+    primaryHex: '#9333ea',
+    secondaryHex: '#e11d48',
+    highlightHex: '#f3e8ff',
+    primaryRgb: '147 51 234',
+    secondaryRgb: '225 29 72',
+    highlightRgb: '243 232 255',
+    glowRgba: 'rgba(147, 51, 234, 0.66)',
+    tintRgba: 'rgba(147, 51, 234, 0.14)',
+  },
+  SYSTEM_OVERLORD: {
+    id: 'SYSTEM_OVERLORD',
+    tierGroup: 'sovereign',
+    frameVariant: 'monarch-halo',
+    tierCode: 'APEX 20',
+    primaryHex: '#fbbf24',
+    secondaryHex: '#8b5cf6',
+    highlightHex: '#fffbeb',
+    primaryRgb: '251 191 36',
+    secondaryRgb: '139 92 246',
+    highlightRgb: '255 251 235',
+    glowRgba: 'rgba(251, 191, 36, 0.72)',
+    tintRgba: 'rgba(251, 191, 36, 0.15)',
+  },
+};
+
+export function getRankTheme(rankId: RankId): RankThemeSpec {
+  return RANK_THEMES[rankId] ?? RANK_THEMES.E;
+}
+
+export function getRankCssVars(rankId: RankId): CSSProperties {
+  const theme = getRankTheme(rankId);
+  return {
+    '--rank-primary': theme.primaryRgb,
+    '--rank-secondary': theme.secondaryRgb,
+    '--rank-highlight': theme.highlightRgb,
+    '--rank-glow': theme.glowRgba,
+    '--rank-tint': theme.tintRgba,
+  } as CSSProperties;
+}

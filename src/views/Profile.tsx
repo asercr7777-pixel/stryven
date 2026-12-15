@@ -23,6 +23,7 @@ import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { useStudy } from '../hooks/useStudy';
 import { RANKS, getRankByXp, getNextRank } from '../data/ranks';
+import { getRankTheme } from '../data/rankThemes';
 import { AURAS, BADGES, FRAMES, SHIELDS, TITLES, WEAPONS } from '../data/collections';
 import {
   calculateAverageDiscipline,
@@ -63,6 +64,7 @@ export function Profile() {
   const [claimingAll, setClaimingAll] = useState(false);
 
   const rank = getRankByXp(state.xp);
+  const rankTheme = getRankTheme(rank.id);
   const nextRank = getNextRank(state.xp);
   const safeBannerColor = sanitizeCssHexColor(state.bannerColor, '#10233B');
   const safeNameColor = state.nameColor ? sanitizeCssHexColor(state.nameColor, '') || undefined : undefined;
@@ -237,9 +239,9 @@ export function Profile() {
         title="Hunter Profile"
         description="Identity dossier, rank reward roadmap across all 20 tiers, study & training stats, and equipped loadout."
         right={
-          <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-4 py-2 flex items-center gap-2.5 text-xs font-mono">
-            <span style={{ color: rank.color }}>{rank.emoji}</span>
-            <strong style={{ color: rank.color }}>{rank.name}</strong>
+          <div className="border border-white/[0.12] rounded-md bg-ink-950/80 px-3.5 py-2 flex items-center gap-2.5 text-xs font-mono">
+            <RankBadge rank={rank} size="sm" showRing={false} />
+            <strong style={{ color: rankTheme.highlightHex }}>{rank.name}</strong>
           </div>
         }
       />
@@ -455,7 +457,7 @@ export function Profile() {
               value={roadmapFilter}
               onChange={setRoadmapFilter}
               items={[
-                { id: 'all', label: `All ${RANKS.length}`, badge: roadmapRows.length },
+                { id: 'all', label: 'All', badge: roadmapRows.length },
                 { id: 'claimable', label: 'Claimable', badge: claimableRows.length },
                 { id: 'claimed', label: 'Claimed', badge: claimedCount },
               ]}
@@ -478,8 +480,9 @@ export function Profile() {
               >
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-display text-sm font-bold" style={{ color: row.rank.color }}>
-                      {row.rank.emoji} {row.rank.name}
+                    <RankBadge rank={row.rank} size="sm" showRing={false} />
+                    <span className="font-display text-sm font-bold" style={{ color: getRankTheme(row.rank.id).highlightHex }}>
+                      {row.rank.name}
                     </span>
                     <span className="font-mono text-xs tabular-nums text-ink-400">
                       {row.rank.xpRequired.toLocaleString()} XP

@@ -57,21 +57,21 @@ export function SessionTimerDeck({
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5">
         {!running ? (
-          <button type="button" className="btn-primary" onClick={onStart}>
+          <button type="button" className="btn-primary col-span-2" onClick={onStart}>
             <Play size={16} />
-            <span>{elapsed > 0 ? 'Resume' : 'Start Session'}</span>
+            <span>{elapsed > 0 ? 'Resume Session' : 'Start Session'}</span>
           </button>
         ) : (
-          <button type="button" className="btn-ghost" onClick={onPause}>
+          <button type="button" className="btn-ghost col-span-2" onClick={onPause}>
             <Pause size={16} />
-            <span>Pause</span>
+            <span>Pause Session</span>
           </button>
         )}
         <button
           type="button"
-          className="btn-ghost"
+          className="btn-ghost w-full"
           onClick={onReset}
           disabled={elapsed === 0 && startedAt === null}
         >
@@ -80,7 +80,7 @@ export function SessionTimerDeck({
         </button>
         <button
           type="button"
-          className={running && startedAt !== null ? 'btn-primary' : 'btn-ghost'}
+          className={`${running && startedAt !== null ? 'btn-primary' : 'btn-ghost'} w-full`}
           onClick={onFinish}
           disabled={startedAt === null}
         >

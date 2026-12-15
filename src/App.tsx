@@ -16,6 +16,7 @@ import { InstallButton } from './components/pwa/InstallButton';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { isSupabaseConfigured } from './lib/supabase';
 import { RankUpCelebration } from './components/RankUpCelebration';
+import { getRankByXp } from './data/ranks';
 
 
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -183,10 +184,14 @@ function AppContent() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [state.accessibility?.reducedMotion]);
 
+  const activeRankId = getRankByXp(state.xp).id;
+
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', state.theme);
     document.body.setAttribute('data-theme', state.theme);
+    root.setAttribute('data-rank', activeRankId);
+    document.body.setAttribute('data-rank', activeRankId);
     if (state.accessibility?.reducedMotion) root.setAttribute('data-reduced-motion', 'true');
     else root.removeAttribute('data-reduced-motion');
     if (state.accessibility?.highContrast) root.setAttribute('data-high-contrast', 'true');
@@ -196,11 +201,13 @@ function AppContent() {
     return () => {
       root.removeAttribute('data-theme');
       document.body.removeAttribute('data-theme');
+      root.removeAttribute('data-rank');
+      document.body.removeAttribute('data-rank');
       root.removeAttribute('data-reduced-motion');
       root.removeAttribute('data-high-contrast');
       root.removeAttribute('data-compact-density');
     };
-  }, [state.theme, state.accessibility]);
+  }, [state.theme, activeRankId, state.accessibility]);
 
   const handleNavigate = (target: ViewId) => {
     runRouteTransition(() => {

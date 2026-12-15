@@ -109,89 +109,113 @@ export function Study() {
   }
 
   return (
-    <div className="stryven-study-page ascension-study space-y-7">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Learning Intelligence / Study v3"
+        eyebrow="Learning Intelligence"
         title="Study Command"
-        description="Orchestrate subjects, tasks, spaced revisions, and timed Pomodoro or stopwatch blocks with real XP progression."
+        description="Orchestrate subjects, tasks, spaced revisions, and timed Pomodoro or stopwatch blocks with verified XP progression."
         right={
-          <div className="study-live-status">
-            <span className={'study-live-dot ' + (activeTimer.status === 'running' ? 'is-live' : '')} />
+          <div className="inline-flex items-center gap-2 rounded-md border border-white/[0.12] bg-ink-950/80 px-3.5 py-2 text-xs font-mono text-ink-200">
+            {activeTimer.status === 'running' ? (
+              <span className="study-live-dot" aria-hidden="true" />
+            ) : (
+              <Clock3 size={14} className="text-accent-sec-400" />
+            )}
             <span>
               {activeTimer.phase === 'break'
-                ? 'BREAK WINDOW'
+                ? 'Break Window'
                 : activeTimer.status === 'running'
-                  ? 'FOCUS SESSION LIVE'
+                  ? 'Focus Session Live'
                   : activeTimer.status === 'paused'
-                    ? 'SESSION PAUSED'
-                    : 'READY TO FOCUS'}
+                    ? 'Session Paused'
+                    : 'Ready to Focus'}
             </span>
           </div>
         }
       />
 
-      <section className="study-overview-grid" aria-label="Study overview">
-        <article className="study-overview-card study-overview-primary">
-          <div className="study-overview-icon">
-            <Clock3 size={17} />
+      <section
+        aria-label="Study overview"
+        className="sv-monolith grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] overflow-hidden"
+      >
+        <article className="p-4 sm:p-5 space-y-2 bg-accent-500/[0.06]">
+          <div className="flex items-center justify-between text-ink-400">
+            <span className="eyebrow-label">Today&apos;s Focus</span>
+            <Clock3 size={15} className="text-accent-400" />
           </div>
-          <span className="study-overview-label">TODAY&apos;S FOCUS</span>
-          <strong>{formatStudyDuration(analytics.todayMinutes * 60)}</strong>
-          <div className="study-progress-track">
-            <span style={{ width: analytics.dailyGoalPercent + '%' }} />
-          </div>
-          <small>
-            {analytics.todayMinutes} / {analytics.dailyGoalMinutes} min daily target
-          </small>
-        </article>
-        <article className="study-overview-card">
-          <div className="study-overview-icon">
-            <CalendarDays size={17} />
-          </div>
-          <span className="study-overview-label">THIS WEEK</span>
-          <strong>{formatStudyDuration(analytics.weeklyMinutes * 60)}</strong>
-          <div className="study-progress-track">
-            <span style={{ width: analytics.weeklyGoalPercent + '%' }} />
-          </div>
-          <small>
-            {analytics.weeklyMinutes} / {analytics.weeklyGoalMinutes} min weekly target
-          </small>
-        </article>
-        <article className="study-overview-card">
-          <div className="study-overview-icon">
-            <Flame size={17} />
-          </div>
-          <span className="study-overview-label">FOCUS STREAK</span>
-          <strong>
-            {analytics.studyStreak}
-            <em> days</em>
+          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+            {formatStudyDuration(analytics.todayMinutes * 60)}
           </strong>
-          <small>Best streak: {analytics.bestStudyStreak} days</small>
-        </article>
-        <article className="study-overview-card">
-          <div className="study-overview-icon">
-            <Target size={17} />
+          <div className="xp-bar-track !h-1.5">
+            <div className="xp-bar-fill" style={{ width: `${analytics.dailyGoalPercent}%` }} />
           </div>
-          <span className="study-overview-label">TASKS &amp; REVIEWS DUE</span>
-          <strong>{analytics.tasksDueTodayCount + analytics.tasksOverdueCount + analytics.revisionsDueCount}</strong>
-          <small>
-            {analytics.totalSessions} completed blocks · {analytics.averageSessionMinutes}m avg
+          <small className="block text-xs font-mono tabular-nums text-ink-400">
+            {analytics.todayMinutes} / {analytics.dailyGoalMinutes} min target
           </small>
         </article>
-        <article className="study-overview-card study-overview-total">
-          <div className="study-overview-icon">
-            <BookOpen size={17} />
+
+        <article className="p-4 sm:p-5 space-y-2">
+          <div className="flex items-center justify-between text-ink-400">
+            <span className="eyebrow-label">This Week</span>
+            <CalendarDays size={15} className="text-accent-sec-400" />
           </div>
-          <span className="study-overview-label">TOTAL FOCUS</span>
-          <strong>{formatStudyDuration(analytics.totalMinutes * 60)}</strong>
-          <small>{analytics.totalSessions} completed sessions · all time</small>
+          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+            {formatStudyDuration(analytics.weeklyMinutes * 60)}
+          </strong>
+          <div className="xp-bar-track !h-1.5">
+            <div className="xp-bar-fill" style={{ width: `${analytics.weeklyGoalPercent}%` }} />
+          </div>
+          <small className="block text-xs font-mono tabular-nums text-ink-400">
+            {analytics.weeklyMinutes} / {analytics.weeklyGoalMinutes} min target
+          </small>
+        </article>
+
+        <article className="p-4 sm:p-5 space-y-2">
+          <div className="flex items-center justify-between text-ink-400">
+            <span className="eyebrow-label">Focus Streak</span>
+            <Flame size={15} className="text-gold-400" />
+          </div>
+          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+            {analytics.studyStreak} {analytics.studyStreak === 1 ? 'day' : 'days'}
+          </strong>
+          <small className="block text-xs font-mono tabular-nums text-ink-400">
+            Best streak: {analytics.bestStudyStreak} days
+          </small>
+        </article>
+
+        <article className="p-4 sm:p-5 space-y-2">
+          <div className="flex items-center justify-between text-ink-400">
+            <span className="eyebrow-label">Due Queue</span>
+            <Target size={15} className="text-accent-400" />
+          </div>
+          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+            {analytics.tasksDueTodayCount + analytics.tasksOverdueCount + analytics.revisionsDueCount}
+          </strong>
+          <small className="block text-xs font-mono tabular-nums text-ink-400">
+            {analytics.totalSessions} blocks · {analytics.averageSessionMinutes}m avg
+          </small>
+        </article>
+
+        <article className="p-4 sm:p-5 space-y-2">
+          <div className="flex items-center justify-between text-ink-400">
+            <span className="eyebrow-label">Total Focus</span>
+            <BookOpen size={15} className="text-accent-sec-400" />
+          </div>
+          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+            {formatStudyDuration(analytics.totalMinutes * 60)}
+          </strong>
+          <small className="block text-xs font-mono tabular-nums text-ink-400">
+            {analytics.totalSessions} sessions all time
+          </small>
         </article>
       </section>
 
-      <div className="study-workspace-heading">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <span className="eyebrow-label text-accent-sec-400">LEARNING OPERATING WORKSPACE</span>
-          <h2>Plan, execute, and review with precision.</h2>
+          <span className="eyebrow-label text-accent-sec-400 block">Operating Workspace</span>
+          <h2 className="mt-1 font-display text-xl font-bold text-ink-100">
+            Plan, execute, and review with precision.
+          </h2>
         </div>
         <SegmentedTabs
           ariaLabel="Study workspace sections"
@@ -238,72 +262,74 @@ export function Study() {
       )}
 
       {tab === 'focus' && (
-        <div className="study-focus-layout">
-          <div className="study-timer-stage">
-            <div className="study-section-kicker">
-              <Sparkles size={14} /> DEEP WORK SESSION
-            </div>
-            <StudyTimerDeck
-              subjects={subjects}
-              selectedSubjectId={selectedSubjectId}
-              activeTimer={activeTimer}
-              elapsedSeconds={elapsedSeconds}
-              remainingSeconds={remainingSeconds}
-              previewXp={previewXp}
-              previewQualifiesForXp={previewQualifiesForXp}
-              remainingDailyStudyXp={remainingDailyStudyXp}
-              onSelectSubject={updateActiveSubject}
-              onClearTask={clearLinkedTask}
-              onSetMode={setTimerMode}
-              onSetPomodoroDurations={setPomodoroDurations}
-              onChangeNotes={updateActiveNotes}
-              onStart={() => startSession()}
-              onPause={pauseSession}
-              onResume={resumeSession}
-              onFinish={handleFinish}
-              onCancel={cancelSession}
-            />
-          </div>
-          <aside className="study-goals-rail">
-            <div className="study-rail-heading">
-              <span className="eyebrow-label">PACE &amp; CONSISTENCY</span>
-              <h3>Stay on target</h3>
-              <p>Your goals update from completed sessions only.</p>
-            </div>
-            <StudyGoalsPanel goals={goals} analytics={analytics} onSaveGoals={updateStudyGoals} />
-          </aside>
-          <div className="study-history-stage">
-            <div className="study-history-intro">
-              <div>
-                <span className="eyebrow-label">YOUR RECENT WORK</span>
-                <h3>Session history</h3>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-8 space-y-3">
+              <div className="inline-flex items-center gap-2 eyebrow-label text-accent-sec-400">
+                <Sparkles size={14} />
+                <span>Deep Work Session</span>
               </div>
-              <span>{sessions.length} recorded blocks</span>
+              <StudyTimerDeck
+                subjects={subjects}
+                selectedSubjectId={selectedSubjectId}
+                activeTimer={activeTimer}
+                elapsedSeconds={elapsedSeconds}
+                remainingSeconds={remainingSeconds}
+                previewXp={previewXp}
+                previewQualifiesForXp={previewQualifiesForXp}
+                remainingDailyStudyXp={remainingDailyStudyXp}
+                onSelectSubject={updateActiveSubject}
+                onClearTask={clearLinkedTask}
+                onSetMode={setTimerMode}
+                onSetPomodoroDurations={setPomodoroDurations}
+                onChangeNotes={updateActiveNotes}
+                onStart={() => startSession()}
+                onPause={pauseSession}
+                onResume={resumeSession}
+                onFinish={handleFinish}
+                onCancel={cancelSession}
+              />
+            </div>
+
+            <aside className="lg:col-span-4 sv-panel overflow-hidden">
+              <StudyGoalsPanel goals={goals} analytics={analytics} onSaveGoals={updateStudyGoals} />
+            </aside>
+          </div>
+
+          <section className="space-y-3" aria-label="Session history">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <span className="eyebrow-label block">Recent Work</span>
+                <h3 className="mt-0.5 font-display text-lg font-bold text-ink-100">Session History</h3>
+              </div>
+              <span className="font-mono text-xs tabular-nums text-ink-400">{sessions.length} recorded blocks</span>
             </div>
             <StudyHistoryList sessions={sessions} limit={8} />
-          </div>
+          </section>
         </div>
       )}
 
       {tab === 'subjects' && (
-        <div className="study-subjects-layout">
-          <StudySubjectsPanel
-            subjects={subjects}
-            breakdown={analytics.subjectBreakdown}
-            selectedSubjectId={selectedSubjectId}
-            onInspectSubject={(subj) => setInspectedSubjectId(subj.id)}
-            onStartSubjectFocus={(subj) => {
-              startFocusForSubject(subj);
-              setTab('focus');
-            }}
-            onSeedStarterSubjects={seedStarterSubjects}
-            onAddSubject={addSubject}
-            onUpdateSubject={updateSubject}
-            onDeleteSubject={deleteSubject}
-            externalEditSubject={externalEditSubject}
-            onClearExternalEdit={() => setExternalEditSubject(null)}
-          />
-          <div className="sv-panel overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8">
+            <StudySubjectsPanel
+              subjects={subjects}
+              breakdown={analytics.subjectBreakdown}
+              selectedSubjectId={selectedSubjectId}
+              onInspectSubject={(subj) => setInspectedSubjectId(subj.id)}
+              onStartSubjectFocus={(subj) => {
+                startFocusForSubject(subj);
+                setTab('focus');
+              }}
+              onSeedStarterSubjects={seedStarterSubjects}
+              onAddSubject={addSubject}
+              onUpdateSubject={updateSubject}
+              onDeleteSubject={deleteSubject}
+              externalEditSubject={externalEditSubject}
+              onClearExternalEdit={() => setExternalEditSubject(null)}
+            />
+          </div>
+          <div className="lg:col-span-4 sv-panel overflow-hidden">
             <StudyGoalsPanel goals={goals} analytics={analytics} onSaveGoals={updateStudyGoals} />
           </div>
         </div>
@@ -341,12 +367,12 @@ export function Study() {
 
       {tab === 'progress' && (
         <div className="space-y-6">
-          <div className="study-analytics-intro">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-white/[0.08]">
             <div>
-              <span className="eyebrow-label">PERFORMANCE REVIEW</span>
-              <h2>Understand your focus patterns.</h2>
+              <span className="eyebrow-label text-accent-sec-400">Performance Review</span>
+              <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Understand your focus patterns.</h2>
             </div>
-            <p>
+            <p className="text-xs text-ink-400 max-w-md">
               Use the 14-day trend and subject allocation to spot consistency gaps and decide what to study next.
             </p>
           </div>

@@ -1,4 +1,5 @@
 import type { Rank } from '../../data/ranks';
+import { getRankTheme } from '../../data/rankThemes';
 import { sanitizeMediaUrl } from '../../lib/progression';
 
 interface UserAvatarProps {
@@ -28,22 +29,20 @@ export function UserAvatar({
   const safeImageUrl = sanitizeMediaUrl(avatar, 'image');
   const trimmed = avatar?.trim() ?? '';
   const looksLikeUrl = /^(?:https?:|data:|blob:|javascript:)/i.test(trimmed);
-  const emblem = (!looksLikeUrl && trimmed) || rank.emoji || '🐺';
-  const borderColor = frameColor || `${rank.color}70`;
-  const glowColor = frameColor || rank.glow;
+  const emblem = (!looksLikeUrl && trimmed) || rank.emoji || '◈';
+  const rankTheme = getRankTheme(rank.id);
+  const borderColor = frameColor || `${rankTheme.primaryHex}99`;
+  const glowColor = frameColor || rankTheme.glowRgba;
 
   if (safeImageUrl) {
     return (
       <div className={`relative shrink-0 ${sizes[size]} ${className}`}>
-        {showRankGlow && (
-          <div
-            className="pointer-events-none absolute -inset-1 rounded-2xl opacity-35 blur-sm"
-            style={{ background: `radial-gradient(circle, ${glowColor}, transparent 70%)` }}
-          />
-        )}
         <div
-          className="relative h-full w-full overflow-hidden rounded-2xl border-2 bg-ink-950"
-          style={{ borderColor }}
+          className="relative h-full w-full overflow-hidden rounded-lg border-2 bg-ink-950"
+          style={{
+            borderColor,
+            boxShadow: showRankGlow ? `0 0 20px ${glowColor}` : undefined,
+          }}
         >
           <img src={safeImageUrl} alt="Hunter portrait" className="h-full w-full object-cover" loading="lazy" />
         </div>
@@ -53,13 +52,13 @@ export function UserAvatar({
 
   return (
     <div
-      className={`relative shrink-0 ${sizes[size]} rounded-2xl border-2 bg-gradient-to-br from-ink-800 to-ink-950 flex items-center justify-center shadow-lg ${className}`}
+      className={`relative shrink-0 ${sizes[size]} rounded-lg border-2 bg-gradient-to-br from-ink-800 to-ink-950 flex items-center justify-center ${className}`}
       style={{
         borderColor,
-        boxShadow: showRankGlow ? `0 0 22px ${glowColor}45` : undefined,
+        boxShadow: showRankGlow ? `0 0 20px ${glowColor}` : undefined,
       }}
     >
-      <span role="img" aria-label="Hunter emblem" className="select-none leading-none">
+      <span role="img" aria-label="Hunter emblem" className="select-none leading-none text-ink-100">
         {emblem}
       </span>
     </div>

@@ -185,7 +185,7 @@ export function DataAccountPanel({
                 <AlertTriangle size={15} className="shrink-0 text-danger-400 mt-0.5" />
                 <span className="leading-relaxed">
                   {syncSnapshot.missingMigration
-                    ? 'Cloud database tables or RPCs await SQL recovery migrations (20261114000000–20261210000000). Local changes remain safely queued on this device until applied.'
+                    ? 'Cloud sync awaits pending database schema updates. Local changes remain safely queued on this device.'
                     : syncSnapshot.lastError}
                 </span>
               </div>

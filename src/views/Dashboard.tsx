@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { getRankByXp, getNextRank } from '../data/ranks';
+import { getRankTheme } from '../data/rankThemes';
 import { AURAS, FRAMES, TITLES } from '../data/collections';
 import {
   calculateAverageDiscipline,
@@ -235,6 +236,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const [quoteOffset, setQuoteOffset] = useState(0);
 
   const rank = getRankByXp(state.xp);
+  const rankTheme = getRankTheme(rank.id);
   const nextRank = getNextRank(state.xp);
   const now = new Date();
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
@@ -333,11 +335,16 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   return (
     <div className="stryven-dashboard ascension-dashboard space-y-6">
       {/* 1. Architectural Command Overview Stage */}
-      <section className="stryven-command-hero ascension-dashboard-hero sv-monolith overflow-hidden" aria-label="Command Overview">
-        <div className="h-[2px] w-full bg-gradient-to-r from-accent-500/90 via-accent-sec-400/70 to-transparent" />
+      <section className="sv-monolith overflow-hidden" aria-label="Command Overview">
+        <div
+          className="h-[2px] w-full"
+          style={{
+            background: `linear-gradient(90deg, ${rankTheme.primaryHex}, ${rankTheme.highlightHex}, transparent)`,
+          }}
+        />
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-6 p-6 sm:p-8 ascension-dashboard-hero-grid">
-          <div className="xl:col-span-7 space-y-5 ascension-dashboard-welcome">
+        <div className="grid grid-cols-1 xl:grid-cols-12 items-center gap-6 p-6 sm:p-8">
+          <div className="xl:col-span-7 space-y-5">
             <div className="flex flex-wrap items-center gap-4">
               <UserAvatar
                 avatar={state.avatar}
@@ -356,7 +363,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   {state.username || 'Hunter'}
                 </h1>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-300">
-                  <span className="font-semibold" style={{ color: rank.color }}>
+                  <span className="font-semibold" style={{ color: rankTheme.highlightHex }}>
                     {rank.name}
                   </span>
                   <span className="text-ink-600" aria-hidden="true">·</span>

@@ -187,10 +187,10 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
         <div className="relative mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 pt-14 pb-12 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-end gap-10 ascension-hero-grid">
-            <div className="lg:col-span-7 space-y-6 ascension-hero-copy">
+            <div className="lg:col-span-7 space-y-6">
               <div className="flex items-center gap-3 text-xs font-mono text-accent-sec-400">
                 <span className="h-[1px] w-7 bg-accent-sec-400/70" aria-hidden="true" />
-                <span className="uppercase tracking-[0.18em]">THE HUNTER SYSTEM // YOUR NEXT ASCENT</span>
+                <span className="uppercase tracking-[0.18em]">Hunter Progression Operating System</span>
               </div>
 
               <h1
@@ -211,7 +211,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   onClick={() => onStartAuth('signup')}
                   className="btn-primary px-6 text-xs sm:text-sm uppercase tracking-wider font-bold whitespace-nowrap shrink-0"
                 >
-                  <span>AWAKEN YOUR HUNTER</span>
+                  <span>Awaken Your Hunter</span>
                   <ArrowRight size={16} />
                 </button>
                 <button
@@ -219,39 +219,59 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   onClick={() => scrollToSection('#preview')}
                   className="btn-ghost px-5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
                 >
-                  <span>EXPLORE THE SYSTEM</span>
+                  <span>Explore the System</span>
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex lg:justify-end ascension-hero-console-wrap">
-              <div className="ascension-hero-console" aria-label="Illustrative STRYVEN system preview">
-                <div className="ascension-console-topline">
-                  <span><i /> SYSTEM PREVIEW</span>
-                  <small>DEMO DATA · 01 / 20</small>
-                </div>
-                <div className="ascension-console-identity">
-                  <div className="ascension-console-emblem"><Shield size={25} /></div>
-                  <div>
-                    <span className="ascension-console-overline">HUNTER DOSSIER</span>
-                    <strong>THE AWAKENED</strong>
-                    <small>LEVEL 08 <b>·</b> C-RANK</small>
+            <div className="lg:col-span-5 flex lg:justify-end">
+              <div className="sv-monolith w-full max-w-md overflow-hidden" aria-label="Sample STRYVEN Hunter Dossier">
+                <div className="h-[2px] w-full bg-gradient-to-r from-accent-400 via-accent-sec-400 to-transparent" />
+                <div className="p-5 sm:p-6 space-y-5">
+                  <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3 text-xs font-mono text-ink-400">
+                    <span>Sample Hunter Dossier</span>
+                    <span className="tabular-nums text-accent-sec-400">Tier 04 of 20</span>
                   </div>
-                  <div className="ascension-console-rank"><RankBadge rank={RANKS[3]} size="sm" /></div>
-                </div>
-                <div className="ascension-console-progression">
-                  <div className="ascension-console-statline"><span>RANK PROGRESSION</span><strong>64%</strong></div>
-                  <div className="ascension-console-track"><i /></div>
-                  <div className="ascension-console-footline"><span>3,420 XP EARNED</span><span>4,000 XP NEXT TIER</span></div>
-                </div>
-                <div className="ascension-console-grid">
-                  <div><span>QUESTS</span><strong>04 <small>/ 06</small></strong><i className="ascension-console-mini-track"><b style={{ width: '66%' }} /></i></div>
-                  <div><span>DEEP FOCUS</span><strong>02<small>h</small> 41<small>m</small></strong><i className="ascension-console-mini-track"><b style={{ width: '78%' }} /></i></div>
-                  <div><span>STREAK</span><strong>07 <small>DAYS</small></strong><i className="ascension-console-mini-track"><b style={{ width: '88%' }} /></i></div>
-                </div>
-                <div className="ascension-console-bottom">
-                  <span><i /> ALL MODULES OPERATIONAL</span>
-                  <span>STRYVEN / 01</span>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <RankBadge rank={RANKS[3]} size="md" />
+                      <div className="min-w-0">
+                        <span className="eyebrow-label block">Identity</span>
+                        <strong className="font-display text-lg font-bold text-ink-100 block truncate">The Awakened</strong>
+                        <span className="text-xs font-mono text-accent-sec-400">Level 08 · C-Rank</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+                      <span className="text-ink-400">Rank Progress</span>
+                      <strong className="text-ink-100">64%</strong>
+                    </div>
+                    <div className="xp-bar-track">
+                      <div className="xp-bar-fill" style={{ width: '64%' }} />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-ink-400">
+                      <span>3,420 XP earned</span>
+                      <span>4,000 XP next rank</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 divide-x divide-white/[0.08] border border-white/[0.08] rounded bg-ink-950/65">
+                    <div className="p-3">
+                      <span className="eyebrow-label block">Quests</span>
+                      <strong className="mt-1 block font-display text-base font-bold tabular-nums text-ink-100">04 / 06</strong>
+                    </div>
+                    <div className="p-3">
+                      <span className="eyebrow-label block">Focus</span>
+                      <strong className="mt-1 block font-display text-base font-bold tabular-nums text-ink-100">2h 41m</strong>
+                    </div>
+                    <div className="p-3">
+                      <span className="eyebrow-label block">Streak</span>
+                      <strong className="mt-1 block font-display text-base font-bold tabular-nums text-ink-100">07 days</strong>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

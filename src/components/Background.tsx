@@ -103,6 +103,14 @@ export function Background() {
         className="fixed inset-0 pointer-events-none"
         style={{ background: 'var(--theme-background-overlay)', zIndex: 2 }}
       />
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 42% at 82% 0%, rgb(var(--rank-primary) / 0.11), transparent 64%), radial-gradient(ellipse 52% 38% at 10% 100%, rgb(var(--rank-secondary) / 0.06), transparent 70%)',
+          zIndex: 2,
+        }}
+      />
       {state.backgroundDarken > 0 && (
         <div
           className="fixed inset-0 pointer-events-none"

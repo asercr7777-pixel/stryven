@@ -80,7 +80,7 @@ export function AppearancePanel({
           <span className="text-xs font-medium text-accent-400">Appearance</span>
           <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Interface Theme</h2>
           <p className="text-xs text-ink-400 mt-0.5">
-            Select the AEGIS obsidian accent system applied across navigation, controls, charts, and surfaces.
+            Select the STRYVEN obsidian accent system applied across navigation, controls, charts, and surfaces.
           </p>
         </div>
 

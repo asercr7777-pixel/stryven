@@ -1,62 +1,69 @@
+:root {
+  --rank-primary: 163 130 108;
+  --rank-secondary: 110 86 72;
+  --rank-highlight: 214 190 174;
+  --rank-glow: rgba(163, 130, 108, 0.36);
+  --rank-tint: rgba(163, 130, 108, 0.08);
+  --theme-radius: 6px;
+}
+
 :root,
 [data-theme='void'] {
-  --site-bg: 10 7 20;
-  --bg-canvas: 10 7 20;
-  --bg-elevated-1: 24 16 42;
-  --bg-elevated-2: 35 23 59;
-  --ink-950: 10 7 20;
-  --ink-900: 18 12 32;
-  --ink-800: 30 20 50;
-  --ink-700: 54 38 82;
-  --ink-600: 88 67 124;
-  --ink-500: 139 119 174;
-  --ink-400: 181 165 211;
-  --ink-300: 218 208 239;
-  --ink-200: 239 233 250;
-  --ink-100: 250 248 255;
-  --accent-400: 192 132 252;
-  --accent-500: 139 92 246;
+  --site-bg: 8 7 15;
+  --bg-canvas: 8 7 15;
+  --bg-elevated-1: 16 14 28;
+  --bg-elevated-2: 24 21 42;
+  --ink-950: 8 7 15;
+  --ink-900: 14 12 24;
+  --ink-800: 24 21 42;
+  --ink-700: 45 38 74;
+  --ink-600: 78 68 118;
+  --ink-500: 132 120 174;
+  --ink-400: 176 166 214;
+  --ink-300: 214 206 238;
+  --ink-200: 237 233 250;
+  --ink-100: 249 248 255;
+  --accent-400: 167 139 250;
+  --accent-500: 124 58 237;
   --accent-600: 109 40 217;
   --accent-fg: 255 255 255;
-  --accent-sec-400: 244 114 182;
-  --accent-sec-500: 217 70 159;
-  --accent-sec-600: 190 24 93;
-  --frost-400: 34 211 238;
-  --frost-500: 6 182 212;
-  --frost-600: 8 145 178;
-  --shadow-400: 192 132 252;
-  --shadow-500: 139 92 246;
+  --accent-sec-400: 56 189 248;
+  --accent-sec-500: 14 165 233;
+  --accent-sec-600: 2 132 199;
+  --frost-400: 56 189 248;
+  --frost-500: 14 165 233;
+  --frost-600: 2 132 199;
+  --shadow-400: 167 139 250;
+  --shadow-500: 124 58 237;
   --shadow-600: 109 40 217;
-  --gold-400: 253 224 71;
-  --gold-500: 234 179 8;
-  --gold-600: 161 98 7;
-  --theme-surface: 24 16 42;
-  --theme-surface-2: 35 23 59;
-  --theme-line: 192 132 252;
-  --line-hairline: 192 132 252;
-  --line-subtle: 168 85 247;
-  --theme-radius: 12px;
-  --theme-glow: 139 92 246;
+  --gold-400: 251 191 36;
+  --gold-500: 217 119 6;
+  --gold-600: 146 64 14;
+  --theme-surface: 16 14 28;
+  --theme-surface-2: 24 21 42;
+  --theme-line: 186 172 238;
+  --line-hairline: 186 172 238;
+  --line-subtle: 124 58 237;
+  --theme-glow: 124 58 237;
   --theme-background-overlay:
-    radial-gradient(ellipse 70% 46% at 12% 0%, rgb(139 92 246 / .22), transparent 66%),
-    radial-gradient(ellipse 58% 38% at 92% 8%, rgb(236 72 153 / .13), transparent 68%),
-    radial-gradient(ellipse 58% 44% at 55% 100%, rgb(34 211 238 / .08), transparent 72%);
+    radial-gradient(ellipse 75% 42% at 15% -6%, rgb(124 58 237 / 0.14), transparent 64%),
+    radial-gradient(ellipse 55% 36% at 88% 8%, rgb(56 189 248 / 0.08), transparent 68%);
 }
 
 [data-theme='nexus'] {
-  --site-bg: 7 11 15;
-  --bg-canvas: 7 11 15;
-  --bg-elevated-1: 12 19 26;
-  --bg-elevated-2: 18 28 38;
-  --ink-950: 7 11 15;
-  --ink-900: 12 19 26;
-  --ink-800: 18 28 38;
-  --ink-700: 32 48 64;
-  --ink-600: 60 84 108;
-  --ink-500: 102 130 156;
-  --ink-400: 152 178 202;
-  --ink-300: 198 218 234;
-  --ink-200: 228 240 250;
+  --site-bg: 7 11 16;
+  --bg-canvas: 7 11 16;
+  --bg-elevated-1: 12 18 27;
+  --bg-elevated-2: 18 28 40;
+  --ink-950: 7 11 16;
+  --ink-900: 12 18 27;
+  --ink-800: 18 28 40;
+  --ink-700: 32 48 68;
+  --ink-600: 60 84 112;
+  --ink-500: 106 134 164;
+  --ink-400: 158 184 210;
+  --ink-300: 202 222 238;
+  --ink-200: 230 242 252;
   --ink-100: 245 251 255;
   --accent-400: 56 189 248;
   --accent-500: 8 145 178;
@@ -74,15 +81,14 @@
   --gold-400: 251 191 36;
   --gold-500: 217 119 6;
   --gold-600: 146 64 14;
-  --theme-surface: 12 19 26;
-  --theme-surface-2: 18 28 38;
-  --theme-line: 164 214 236;
-  --line-hairline: 164 214 236;
-  --line-subtle: 100 180 212;
-  --theme-radius: 10px;
+  --theme-surface: 12 18 27;
+  --theme-surface-2: 18 28 40;
+  --theme-line: 164 214 238;
+  --line-hairline: 164 214 238;
+  --line-subtle: 8 145 178;
   --theme-glow: 8 145 178;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(8 145 178 / 0.11), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(8 145 178 / 0.12), transparent 62%);
 }
 
 [data-theme='eclipse'] {
@@ -95,13 +101,13 @@
   --ink-800: 26 21 38;
   --ink-700: 46 37 68;
   --ink-600: 78 64 108;
-  --ink-500: 122 108 152;
-  --ink-400: 170 158 198;
-  --ink-300: 210 202 230;
-  --ink-200: 235 230 247;
+  --ink-500: 124 110 156;
+  --ink-400: 174 162 204;
+  --ink-300: 212 204 232;
+  --ink-200: 236 230 248;
   --ink-100: 249 246 255;
   --accent-400: 192 132 252;
-  --accent-500: 126 34 206;
+  --accent-500: 147 51 234;
   --accent-600: 107 33 168;
   --accent-fg: 255 255 255;
   --accent-sec-400: 244 114 182;
@@ -111,7 +117,7 @@
   --frost-500: 219 39 119;
   --frost-600: 190 24 93;
   --shadow-400: 192 132 252;
-  --shadow-500: 126 34 206;
+  --shadow-500: 147 51 234;
   --shadow-600: 107 33 168;
   --gold-400: 251 191 36;
   --gold-500: 217 119 6;
@@ -120,11 +126,10 @@
   --theme-surface-2: 26 21 38;
   --theme-line: 206 184 242;
   --line-hairline: 206 184 242;
-  --line-subtle: 168 85 247;
-  --theme-radius: 10px;
-  --theme-glow: 126 34 206;
+  --line-subtle: 147 51 234;
+  --theme-glow: 147 51 234;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(126 34 206 / 0.11), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(147 51 234 / 0.12), transparent 62%);
 }
 
 [data-theme='titan'] {
@@ -137,15 +142,15 @@
   --ink-800: 31 28 22;
   --ink-700: 56 49 38;
   --ink-600: 88 78 60;
-  --ink-500: 132 120 96;
-  --ink-400: 182 170 146;
-  --ink-300: 218 210 192;
+  --ink-500: 136 124 100;
+  --ink-400: 184 172 148;
+  --ink-300: 220 212 194;
   --ink-200: 240 234 220;
   --ink-100: 252 249 242;
   --accent-400: 250 204 21;
-  --accent-500: 180 120 8;
+  --accent-500: 202 138 4;
   --accent-600: 146 92 6;
-  --accent-fg: 255 255 255;
+  --accent-fg: 15 12 8;
   --accent-sec-400: 251 146 60;
   --accent-sec-500: 234 88 12;
   --accent-sec-600: 194 65 12;
@@ -153,7 +158,7 @@
   --frost-500: 234 88 12;
   --frost-600: 194 65 12;
   --shadow-400: 250 204 21;
-  --shadow-500: 180 120 8;
+  --shadow-500: 202 138 4;
   --shadow-600: 146 92 6;
   --gold-400: 253 224 71;
   --gold-500: 234 179 8;
@@ -163,10 +168,9 @@
   --theme-line: 230 204 134;
   --line-hairline: 230 204 134;
   --line-subtle: 202 138 4;
-  --theme-radius: 10px;
-  --theme-glow: 180 120 8;
+  --theme-glow: 202 138 4;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(202 138 4 / 0.1), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(202 138 4 / 0.11), transparent 62%);
 }
 
 [data-theme='forge'] {
@@ -179,14 +183,14 @@
   --ink-800: 31 26 24;
   --ink-700: 54 46 42;
   --ink-600: 86 76 70;
-  --ink-500: 130 118 110;
-  --ink-400: 178 168 160;
-  --ink-300: 216 208 202;
+  --ink-500: 134 122 114;
+  --ink-400: 182 170 162;
+  --ink-300: 218 210 204;
   --ink-200: 238 232 228;
   --ink-100: 251 248 245;
   --accent-400: 251 146 60;
-  --accent-500: 194 65 12;
-  --accent-600: 154 52 18;
+  --accent-500: 234 88 12;
+  --accent-600: 194 65 12;
   --accent-fg: 255 255 255;
   --accent-sec-400: 251 191 36;
   --accent-sec-500: 217 119 6;
@@ -195,8 +199,8 @@
   --frost-500: 217 119 6;
   --frost-600: 180 83 9;
   --shadow-400: 251 146 60;
-  --shadow-500: 194 65 12;
-  --shadow-600: 154 52 18;
+  --shadow-500: 234 88 12;
+  --shadow-600: 194 65 12;
   --gold-400: 253 224 71;
   --gold-500: 234 179 8;
   --gold-600: 161 98 7;
@@ -205,10 +209,9 @@
   --theme-line: 234 184 146;
   --line-hairline: 234 184 146;
   --line-subtle: 234 88 12;
-  --theme-radius: 10px;
-  --theme-glow: 194 65 12;
+  --theme-glow: 234 88 12;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(234 88 12 / 0.1), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(234 88 12 / 0.11), transparent 62%);
 }
 
 [data-theme='shogun'] {
@@ -221,14 +224,14 @@
   --ink-800: 34 20 25;
   --ink-700: 60 32 41;
   --ink-600: 96 54 66;
-  --ink-500: 140 92 104;
-  --ink-400: 188 150 160;
-  --ink-300: 224 198 204;
+  --ink-500: 144 96 108;
+  --ink-400: 192 154 164;
+  --ink-300: 226 200 206;
   --ink-200: 243 226 230;
   --ink-100: 254 246 248;
   --accent-400: 251 113 133;
-  --accent-500: 190 18 60;
-  --accent-600: 159 18 57;
+  --accent-500: 225 29 72;
+  --accent-600: 190 18 60;
   --accent-fg: 255 255 255;
   --accent-sec-400: 251 191 36;
   --accent-sec-500: 217 119 6;
@@ -237,8 +240,8 @@
   --frost-500: 217 119 6;
   --frost-600: 180 83 9;
   --shadow-400: 251 113 133;
-  --shadow-500: 190 18 60;
-  --shadow-600: 159 18 57;
+  --shadow-500: 225 29 72;
+  --shadow-600: 190 18 60;
   --gold-400: 253 224 71;
   --gold-500: 234 179 8;
   --gold-600: 161 98 7;
@@ -247,10 +250,9 @@
   --theme-line: 238 164 180;
   --line-hairline: 238 164 180;
   --line-subtle: 225 29 72;
-  --theme-radius: 10px;
-  --theme-glow: 190 18 60;
+  --theme-glow: 225 29 72;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(225 29 72 / 0.1), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(225 29 72 / 0.11), transparent 62%);
 }
 
 [data-theme='rogue'] {
@@ -263,15 +265,15 @@
   --ink-800: 20 31 25;
   --ink-700: 34 54 43;
   --ink-600: 60 88 72;
-  --ink-500: 98 132 110;
-  --ink-400: 152 184 164;
-  --ink-300: 198 220 206;
+  --ink-500: 102 136 114;
+  --ink-400: 156 188 168;
+  --ink-300: 200 222 208;
   --ink-200: 226 240 232;
   --ink-100: 244 252 247;
   --accent-400: 52 211 153;
-  --accent-500: 4 120 87;
-  --accent-600: 6 95 70;
-  --accent-fg: 255 255 255;
+  --accent-500: 16 185 129;
+  --accent-600: 5 150 105;
+  --accent-fg: 6 18 13;
   --accent-sec-400: 163 230 53;
   --accent-sec-500: 101 163 13;
   --accent-sec-600: 77 124 15;
@@ -279,8 +281,8 @@
   --frost-500: 101 163 13;
   --frost-600: 77 124 15;
   --shadow-400: 52 211 153;
-  --shadow-500: 4 120 87;
-  --shadow-600: 6 95 70;
+  --shadow-500: 16 185 129;
+  --shadow-600: 5 150 105;
   --gold-400: 251 191 36;
   --gold-500: 217 119 6;
   --gold-600: 146 64 14;
@@ -289,10 +291,9 @@
   --theme-line: 140 212 178;
   --line-hairline: 140 212 178;
   --line-subtle: 16 185 129;
-  --theme-radius: 10px;
-  --theme-glow: 4 120 87;
+  --theme-glow: 16 185 129;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(16 185 129 / 0.1), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(16 185 129 / 0.11), transparent 62%);
 }
 
 [data-theme='overdrive'] {
@@ -305,14 +306,14 @@
   --ink-800: 19 28 44;
   --ink-700: 35 49 76;
   --ink-600: 64 84 118;
-  --ink-500: 102 126 162;
-  --ink-400: 154 178 212;
-  --ink-300: 200 218 240;
+  --ink-500: 106 130 166;
+  --ink-400: 158 182 216;
+  --ink-300: 202 220 242;
   --ink-200: 228 238 250;
   --ink-100: 245 249 255;
   --accent-400: 96 165 250;
-  --accent-500: 29 78 216;
-  --accent-600: 30 64 175;
+  --accent-500: 37 99 235;
+  --accent-600: 29 78 216;
   --accent-fg: 255 255 255;
   --accent-sec-400: 56 189 248;
   --accent-sec-500: 14 165 233;
@@ -321,8 +322,8 @@
   --frost-500: 14 165 233;
   --frost-600: 2 132 199;
   --shadow-400: 96 165 250;
-  --shadow-500: 29 78 216;
-  --shadow-600: 30 64 175;
+  --shadow-500: 37 99 235;
+  --shadow-600: 29 78 216;
   --gold-400: 251 191 36;
   --gold-500: 217 119 6;
   --gold-600: 146 64 14;
@@ -330,11 +331,8 @@
   --theme-surface-2: 19 28 44;
   --theme-line: 162 202 246;
   --line-hairline: 162 202 246;
-  --line-subtle: 59 130 246;
-  --theme-radius: 10px;
-  --theme-glow: 29 78 216;
+  --line-subtle: 37 99 235;
+  --theme-glow: 37 99 235;
   --theme-background-overlay:
-    radial-gradient(ellipse 80% 42% at 50% -12%, rgb(37 99 235 / 0.11), transparent 60%);
+    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(37 99 235 / 0.12), transparent 62%);
 }
-
-

@@ -19,6 +19,7 @@ import {
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { getRankByXp } from '../data/ranks';
+import { getRankTheme } from '../data/rankThemes';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   buildLocalPreviewEntry,
@@ -504,8 +505,11 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                             </span>
                           </div>
                         </td>
-                        <td className="py-3.5 px-3 font-mono text-xs" style={{ color: rank.color }}>
-                          {rank.emoji} {rank.name}
+                        <td className="py-3.5 px-3 font-mono text-xs">
+                          <span className="inline-flex items-center gap-2" style={{ color: getRankTheme(rank.id).highlightHex }}>
+                            <RankBadge rank={rank} size="sm" showRing={false} />
+                            <span>{rank.name}</span>
+                          </span>
                         </td>
                         <td className="py-3.5 px-3 text-right font-mono tabular-nums text-ink-200">{entry.level}</td>
                         <td className="py-3.5 px-3 text-right font-mono tabular-nums text-ink-200">{entry.streak}d</td>

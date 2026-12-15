@@ -14,6 +14,12 @@ import { DAILY_XP_CAP } from '../data/rewards';
 import { RANKS, getRankByXp, getRankIndex } from '../data/ranks';
 import { getClaimableRankIds } from '../lib/rankRewards';
 import {
+  clearSessionRankCelebrations,
+  evaluateRankUpTransition,
+  markRankCelebrated,
+  wasRankCelebrated,
+} from '../lib/rankUp';
+import {
   calculateStudySessionXp,
   DEFAULT_STUDY_GOALS,
   hasCompletedStudyLocalId,
@@ -904,14 +910,25 @@ function addXp(s: AppState, amount: number, applyMultiplier = true): AppState {
     level = newLevel;
     setTimeout(() => playSound('levelup'), 50);
   }
-  const oldRank = getRankByXp(s.xp);
-  const newRank = getRankByXp(xp);
-  if (newRank.id !== oldRank.id && getRankIndex(newRank.id) > getRankIndex(oldRank.id)) {
+  const promotion = evaluateRankUpTransition({
+    prevXp: s.xp,
+    nextXp: xp,
+    userId: globalUserId,
+    isHydrating: false,
+    cloudRequired: isSupabaseConfigured(),
+    cloudLoaded: globalCloudLoaded,
+  });
+  if (promotion.shouldCelebrate && !wasRankCelebrated(promotion.key)) {
+    markRankCelebrated(promotion.key);
     setTimeout(() => {
       playSound('rankup');
       if (!s.accessibility?.reducedMotion) triggerConfetti(56);
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('stryven:rank-up', { detail: { rank: newRank, previousRank: oldRank, xp } }));
+        window.dispatchEvent(
+          new CustomEvent('stryven:rank-up', {
+            detail: { rank: promotion.currentRank, previousRank: promotion.previousRank, xp: promotion.xp },
+          }),
+        );
       }
     }, 350);
   }
@@ -2677,6 +2694,7 @@ function setUserId(userId: string | null) {
     missingPreferencesRpc = false;
     missingLeaderboardSyncRpc = false;
     missingStudyCloudSchema = false;
+    clearSessionRankCelebrations();
     globalState = createDefaultState();
     notify();
   }

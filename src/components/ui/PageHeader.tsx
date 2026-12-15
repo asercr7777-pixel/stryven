@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Crosshair } from 'lucide-react';
 
 interface PageHeaderProps {
   eyebrow: string;
@@ -10,18 +9,24 @@ interface PageHeaderProps {
 
 export function PageHeader({ eyebrow, title, description, right }: PageHeaderProps) {
   return (
-    <header className="hunter-page-heading">
-      <div className="hunter-page-heading-main">
-        <div className="hunter-page-eyebrow"><Crosshair size={13} /><span>{eyebrow}</span><i /> <small>STRYVEN / FIELD {title.slice(0, 2).toUpperCase()}</small></div>
-        <div className="hunter-page-title-row">
-          <div className="hunter-page-title-copy">
-            <h1 data-page-title>{title}</h1>
-            {description && <p data-page-description>{description}</p>}
-          </div>
-          {right && <div className="hunter-page-actions">{right}</div>}
+    <header className="mb-6 pb-5 border-b border-white/[0.1]">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1.5">
+          <span className="eyebrow-label block text-accent-sec-400">{eyebrow}</span>
+          <h1
+            data-page-title
+            className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-100 leading-tight text-balance"
+          >
+            {title}
+          </h1>
+          {description && (
+            <p data-page-description className="text-xs sm:text-sm text-ink-300 max-w-2xl leading-relaxed">
+              {description}
+            </p>
+          )}
         </div>
+        {right && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{right}</div>}
       </div>
-      <div className="hunter-page-index" aria-hidden="true"><span>FIELD</span><strong>{title.slice(0, 2).toUpperCase()}</strong><i /></div>
     </header>
   );
 }

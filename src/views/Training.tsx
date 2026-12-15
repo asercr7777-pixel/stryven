@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Cloud, CloudOff, Dumbbell, Pencil, Plus, RefreshCw, X } from 'lucide-react';
 import { useWorkoutSplit } from '../hooks/useWorkoutSplit';
 import { useStore } from '../store/useStore';
+import { PageHeader } from '../components/ui/PageHeader';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { SessionTimerDeck } from '../components/training/SessionTimerDeck';
 import { RestTimerBar } from '../components/training/RestTimerBar';
@@ -66,39 +67,36 @@ export function Training() {
     <div className="stryven-training ascension-training space-y-7">
       {/* Header Band + 6-Day Timeline Ribbon */}
       <header className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/[0.1]">
-          <div className="space-y-1">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-100">
-              Training
-            </h1>
-            <p className="text-sm text-ink-300 max-w-2xl">
-              6-day progressive strength split with live session clocks, rest timers, and cross-device workout history.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {(workoutSync.status === 'error' || workoutSync.status === 'pending' || workoutSync.status === 'offline') && (
-              <button
-                type="button"
-                onClick={() => retrySyncNow()}
-                className="btn-ghost px-3 text-xs font-mono"
-                title={workoutSync.lastError || workoutSync.detail}
-              >
-                {workoutSync.status === 'offline' ? (
-                  <CloudOff size={14} className="text-ink-400" />
-                ) : (
-                  <RefreshCw size={14} className="text-gold-400" />
-                )}
-                <span>{workoutSync.status === 'offline' ? 'Offline' : 'Retry Sync'}</span>
-              </button>
-            )}
-            <div className="aegis-sheet px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
-              <Dumbbell size={16} className="text-accent-sec-400" />
-              <span className="font-bold text-ink-100">
-                {todayHistory.length} session{todayHistory.length === 1 ? '' : 's'} today
-              </span>
+        <PageHeader
+          eyebrow="Physical Split"
+          title="Training"
+          description="6-day progressive strength split with live session clocks, rest timers, and cross-device workout history."
+          right={
+            <div className="flex flex-wrap items-center gap-2.5">
+              {(workoutSync.status === 'error' || workoutSync.status === 'pending' || workoutSync.status === 'offline') && (
+                <button
+                  type="button"
+                  onClick={() => retrySyncNow()}
+                  className="btn-ghost px-3 text-xs font-mono"
+                  title={workoutSync.lastError || workoutSync.detail}
+                >
+                  {workoutSync.status === 'offline' ? (
+                    <CloudOff size={14} className="text-ink-400" />
+                  ) : (
+                    <RefreshCw size={14} className="text-gold-400" />
+                  )}
+                  <span>{workoutSync.status === 'offline' ? 'Offline' : 'Retry Sync'}</span>
+                </button>
+              )}
+              <div className="sv-panel px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono tabular-nums">
+                <Dumbbell size={16} className="text-accent-sec-400" />
+                <span className="font-bold text-ink-100">
+                  {todayHistory.length} session{todayHistory.length === 1 ? '' : 's'} today
+                </span>
+              </div>
             </div>
-          </div>
-        </div>
+          }
+        />
 
         {!focusMode && (
           <div className="aegis-sheet overflow-hidden">
