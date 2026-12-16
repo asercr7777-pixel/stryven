@@ -8,17 +8,10 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { RankBadge } from '../components/ui/RankBadge';
 import { AURAS } from '../data/collections';
 import { getRankByXp } from '../data/ranks';
-import type { SiteTheme } from '../store/types';
 import { toast } from '../components/ui/Toast';
 import { playSound } from '../lib/sound';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import {
-  CUSTOM_BG_COLOR_OWNER_KEY,
-  customBgColorStorageKey,
-  readScopedCustomBgColor,
-  sanitizeCssHexColor,
-} from '../lib/progression';
 import { AppearancePanel } from '../components/settings/AppearancePanel';
 import { PersonalizationPanel } from '../components/settings/PersonalizationPanel';
 import { PreferencesPanel } from '../components/settings/PreferencesPanel';
@@ -87,9 +80,6 @@ export function Settings() {
   const [clearingCache, setClearingCache] = useState(false);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
   const [codenameError, setCodenameError] = useState<string | null>(null);
-  const [customSiteColor, setCustomSiteColor] = useState(() =>
-    readScopedCustomBgColor(localStorage, user?.id),
-  );
 
   const mounted = useRef(true);
   const cloudConfigured = isSupabaseConfigured();
@@ -110,17 +100,6 @@ export function Settings() {
     setCodenameError(null);
   }, [state.username]);
 
-  useEffect(() => {
-    const syncColor = () => setCustomSiteColor(readScopedCustomBgColor(localStorage, user?.id));
-    syncColor();
-    window.addEventListener('stryven-background-change', syncColor);
-    window.addEventListener('storage', syncColor);
-    return () => {
-      window.removeEventListener('stryven-background-change', syncColor);
-      window.removeEventListener('storage', syncColor);
-    };
-  }, [user?.id]);
-
   const commitCodename = () => {
     const normalized = codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20);
     if (normalized.length < 3) {
@@ -133,33 +112,6 @@ export function Settings() {
       updateProfile({ username: normalized });
       toast({ title: 'Codename saved', message: `Active Hunter codename: ${normalized}`, type: 'success' });
     }
-  };
-
-  const chooseTheme = (theme: SiteTheme) => {
-    updateProfile({ theme });
-    try {
-      localStorage.removeItem(customBgColorStorageKey(user?.id));
-      localStorage.removeItem('stryven-custom-bg-color');
-    } catch {
-      /* ignore storage errors */
-    }
-    setCustomSiteColor('');
-    window.dispatchEvent(new Event('stryven-background-change'));
-    playSound('click');
-  };
-
-  const chooseSiteColor = (color: string) => {
-    const safeColor = sanitizeCssHexColor(color, '');
-    if (!safeColor) return;
-    const scopeKey = user?.id || 'offline-hunter';
-    try {
-      localStorage.setItem(CUSTOM_BG_COLOR_OWNER_KEY, scopeKey);
-      localStorage.setItem(customBgColorStorageKey(scopeKey), safeColor);
-    } catch {
-      /* ignore storage errors */
-    }
-    setCustomSiteColor(safeColor);
-    window.dispatchEvent(new Event('stryven-background-change'));
   };
 
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>, kind: 'image' | 'video') => {
@@ -316,13 +268,13 @@ export function Settings() {
       <PageHeader
         eyebrow="System Control"
         title="Settings"
-        description="Configure your interface theme, Hunter identity, core routine, reminder flags, privacy, ergonomics, and account storage."
+        description="Configure your Dark Hunter OS atmosphere, Hunter identity, core routine, reminder flags, privacy, ergonomics, and account storage."
         right={
-          <div className="inline-flex items-center gap-3 rounded-[4px] border border-white/[0.12] bg-ink-950/80 px-4 py-2">
+          <div className="inline-flex items-center gap-3 rounded-[6px] border border-[#273252] bg-[#0B1020] px-4 py-2">
             <RankBadge rank={rank} size="sm" auraColor={aura?.color} />
             <div>
               <span className="eyebrow-label block">Rank</span>
-              <strong className="text-xs font-bold" style={{ color: rank.color }}>
+              <strong className="text-xs font-bold text-accent-400">
                 {rank.name}
               </strong>
             </div>
@@ -356,7 +308,7 @@ export function Settings() {
                   hasBottomBorder ? 'border-b lg:border-b-0' : ''
                 } ${
                   active
-                    ? 'bg-accent-500/[0.12] lg:bg-white/[0.08] text-ink-100'
+                    ? 'bg-accent-500/[0.14] lg:bg-[#192341] text-ink-100'
                     : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100'
                 }`}
               >
@@ -382,8 +334,6 @@ export function Settings() {
         <div className="lg:col-span-9 sv-panel overflow-hidden">
           {section === 'appearance' && (
             <AppearancePanel
-              theme={state.theme}
-              customSiteColor={customSiteColor}
               backgroundType={state.backgroundType}
               customBackground={state.customBackground}
               backgroundVideo={state.backgroundVideo}
@@ -392,8 +342,6 @@ export function Settings() {
               backgroundBlur={state.backgroundBlur}
               backgroundDarken={state.backgroundDarken}
               uploading={uploading}
-              onChooseTheme={chooseTheme}
-              onChooseSiteColor={chooseSiteColor}
               onSetBackgroundType={setBackgroundType}
               onClearBackgroundImage={() => {
                 setCustomBackground(null);

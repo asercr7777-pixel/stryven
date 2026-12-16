@@ -77,7 +77,7 @@ export function DataAccountPanel({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/[0.1] bg-ink-950/75 text-accent-sec-400">
-              {cloudConfigured ? <Cloud size={18} /> : <WifiOff size={18} className="text-gold-400" />}
+              {cloudConfigured ? <Cloud size={18} /> : <WifiOff size={18} className="text-accent-400" />}
             </span>
             <div className="min-w-0">
               <span className="eyebrow-label text-accent-400">Data &amp; Account</span>
@@ -131,12 +131,12 @@ export function DataAccountPanel({
                 <strong
                   className={`mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-bold ${
                     syncSnapshot.status === 'saved'
-                      ? 'text-emerald-400'
+                      ? 'text-accent-sec-400'
                       : syncSnapshot.status === 'error'
                         ? 'text-danger-400'
                         : syncSnapshot.status === 'offline'
                           ? 'text-ink-300'
-                          : 'text-gold-400'
+                          : 'text-accent-400'
                   }`}
                 >
                   {syncSnapshot.status === 'saved' ? (
@@ -168,10 +168,10 @@ export function DataAccountPanel({
                   <span
                     className={`font-mono font-semibold ${
                       row.state.status === 'saved'
-                        ? 'text-emerald-400'
+                        ? 'text-accent-sec-400'
                         : row.state.status === 'error' || row.state.missingMigration
                           ? 'text-danger-400'
-                          : 'text-gold-400'
+                          : 'text-accent-400'
                     }`}
                   >
                     {domainStatusLabel(row.state.status, row.state.missingMigration)}

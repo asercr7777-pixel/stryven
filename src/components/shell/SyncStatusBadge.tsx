@@ -17,12 +17,12 @@ export function SyncStatusBadge({ compact = false }: SyncStatusBadgeProps) {
   const toneClass = isError
     ? 'border-danger-500/40 bg-danger-500/12 text-danger-400 hover:bg-danger-500/18'
     : isOffline
-      ? 'border-amber-400/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/18'
+      ? 'border-[#273252] bg-[#11182B] text-ink-300 hover:border-accent-400/50'
       : isPending
-        ? 'border-accent-sec-400/40 bg-accent-sec-500/10 text-accent-sec-400 hover:bg-accent-sec-500/16'
+        ? 'border-accent-sec-400/40 bg-accent-sec-500/12 text-accent-sec-400 hover:bg-accent-sec-500/18'
         : isBusy
-          ? 'border-accent-400/35 bg-accent-500/10 text-accent-400'
-          : 'border-white/[0.1] bg-elevated1/75 text-emerald-300 hover:border-white/[0.22]';
+          ? 'border-accent-400/40 bg-accent-500/12 text-accent-400'
+          : 'border-[#273252] bg-[#0D1222] text-accent-sec-400 hover:border-accent-sec-400/50';
 
   const label = isOffline
     ? compact

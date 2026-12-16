@@ -170,7 +170,7 @@ export function StudyOverviewTab({
                     const moved = await onRescheduleOverdue();
                     toast({ title: 'Rescheduled', message: `${moved} overdue tasks moved to today.`, type: 'success' });
                   }}
-                  className="btn-ghost !min-h-[40px] !px-3 text-xs text-amber-300"
+                  className="btn-ghost !min-h-[40px] !px-3 text-xs text-accent-400"
                 >
                   <CalendarClock size={13} />
                   <span>Move Overdue</span>

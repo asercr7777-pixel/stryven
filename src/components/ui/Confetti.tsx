@@ -14,7 +14,7 @@ interface ConfettiPiece {
   borderRadius: string;
 }
 
-const COLORS = ['#8b5cf6', '#22d3ee', '#f59e0b', '#10b981', '#f43f5e', '#3b82f6'];
+const COLORS = ['#8C5CFF', '#7545D9', '#3975E8', '#2856B8', '#A78BFA', '#433A9E'];
 const MAX_ACTIVE_PIECES = 72;
 const CLEANUP_BUFFER_MS = 350;
 

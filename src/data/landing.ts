@@ -54,7 +54,7 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
     title: 'Rise Across 20 Ranks',
     description:
       'Accumulate verified XP, protect calendar streaks, sync across devices, and claim rank gear from E-Rank up.',
-    accent: 'text-emerald-400',
+    accent: 'text-accent-400',
   },
 ];
 
@@ -189,11 +189,11 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     id: 'settings',
     number: '07',
     title: 'Settings',
-    headline: 'Themes, Sync Ledger & Accessibility',
+    headline: 'Atmosphere, Sync Ledger & Accessibility',
     description:
-      'Calibrate 8 visual themes, privacy controls, accessibility modes, account security, and real-time cloud synchronization diagnostics.',
+      'Calibrate Dark Hunter OS backdrop atmosphere, privacy controls, accessibility modes, account security, and real-time cloud synchronization diagnostics.',
     capabilities: [
-      '8 obsidian & tactical color themes',
+      'Obsidian atmosphere & custom backdrops',
       'Offline queue & cloud sync status',
       'Reduced motion & high-contrast toggles',
       'CSV / JSON export & account controls',

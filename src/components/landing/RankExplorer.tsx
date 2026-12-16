@@ -30,7 +30,7 @@ export function RankExplorer() {
     <article className="aegis-sheet overflow-hidden">
       <div className="p-6 sm:p-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.08]">
         <div>
-          <span className="text-xs font-medium text-gold-400">20 Progression Tiers</span>
+          <span className="text-xs font-medium text-accent-400">20 Progression Tiers</span>
           <h3 className="mt-1 font-display text-xl sm:text-2xl font-bold text-ink-100">
             Hunter Rank Atlas
           </h3>
@@ -87,7 +87,7 @@ export function RankExplorer() {
         <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6 bg-ink-950/45">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="font-medium text-gold-400">Selected Tier</span>
+              <span className="font-medium text-accent-400">Selected Tier</span>
               <span className="font-mono tabular-nums text-ink-300">
                 {selectedRank.xpRequired.toLocaleString()} XP Required
               </span>
@@ -106,7 +106,7 @@ export function RankExplorer() {
 
           <div className="space-y-3 border-t border-white/[0.08] pt-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-ink-200">
-              <Award size={15} className="text-gold-400 shrink-0" />
+              <Award size={15} className="text-accent-400 shrink-0" />
               <span>Tier Reward Unlocks</span>
             </div>
             <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">

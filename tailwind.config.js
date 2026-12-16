@@ -4,8 +4,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Chakra Petch"', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+        sans: ['"Manrope"', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       colors: {
@@ -49,13 +49,7 @@ export default {
           500: 'rgb(var(--shadow-500) / <alpha-value>)',
           600: 'rgb(var(--shadow-600) / <alpha-value>)',
         },
-        gold: {
-          400: 'rgb(var(--gold-400) / <alpha-value>)',
-          500: 'rgb(var(--gold-500) / <alpha-value>)',
-          600: 'rgb(var(--gold-600) / <alpha-value>)',
-        },
         danger: { 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48' },
-        emerald2: { 400: '#34d399', 500: '#10b981', 600: '#059669' },
       },
       animation: {
         'fade-in': 'fadeIn 0.24s ease-out',

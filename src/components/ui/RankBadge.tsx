@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import type { Rank } from '../../data/ranks';
 import { getRankTheme } from '../../data/rankThemes';
-import { getAuraById } from '../../data/collections';
+import { getAuraById, resolveDarkHunterAuraColor } from '../../data/collections';
 
 interface RankBadgeProps {
   rank: Rank;
@@ -158,7 +158,7 @@ export function RankBadge({ rank, size = 'md', auraColor, showRing = true, compa
   const iconSizes = { sm: 16, md: 22, lg: 30, xl: 40 };
   const Icon = RANK_ICONS[rank.id] ?? Sparkles;
   const theme = getRankTheme(rank.id);
-  const accent = auraColor || theme.primaryHex;
+  const accent = resolveDarkHunterAuraColor(auraColor) || theme.primaryHex;
 
   return (
     <div
@@ -199,19 +199,20 @@ export function AuraPreview({ auraId, size = 'md' }: AuraPreviewProps) {
     );
   }
 
+  const displayColor = aura.displayColor;
   return (
     <div className={`relative ${sizes[size]} flex items-center justify-center`}>
       <div
         className={`relative ${sizes[size]} rounded-full border-2 flex items-center justify-center`}
         style={{
-          borderColor: aura.color,
-          background: `radial-gradient(circle at 50% 50%, ${aura.color}36, transparent 72%)`,
-          boxShadow: `0 0 ${Math.max(10, Math.round(aura.intensity / 3))}px ${aura.color}55`,
+          borderColor: displayColor,
+          background: `radial-gradient(circle at 50% 50%, ${displayColor}36, transparent 72%)`,
+          boxShadow: `0 0 ${Math.max(10, Math.round(aura.intensity / 3))}px ${displayColor}55`,
         }}
       >
         <div
           className="w-1/2 h-1/2 rounded-full"
-          style={{ background: `radial-gradient(circle, ${aura.color}, transparent 75%)` }}
+          style={{ background: `radial-gradient(circle, ${displayColor}, transparent 75%)` }}
         />
       </div>
     </div>

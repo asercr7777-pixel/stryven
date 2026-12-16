@@ -233,7 +233,7 @@ export function Missions() {
                 <article
                   key={task.id}
                   className={`quest-row flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3.5 transition-colors ${
-                    complete ? 'quest-row-complete bg-emerald-500/[0.06]' : 'quest-row-pending hover:bg-white/[0.025]'
+                    complete ? 'quest-row-complete bg-accent-sec-500/[0.07]' : 'quest-row-pending hover:bg-white/[0.025]'
                   }`}
                 >
                   <button
@@ -243,7 +243,7 @@ export function Missions() {
                     onClick={() => toggleCoreTask(task.id)}
                     className={`quest-complete-control flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
                       complete
-                        ? 'text-emerald-400 cursor-default'
+                        ? 'text-accent-sec-400 cursor-default'
                         : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
                     }`}
                   >
@@ -266,7 +266,7 @@ export function Missions() {
 
                   <div className="flex flex-wrap items-center gap-1 ml-auto">
                     {complete && (
-                      <span className="font-mono text-xs font-semibold text-emerald-400 px-2 py-0.5 rounded-[4px] bg-emerald-500/10 border border-emerald-500/20">
+                      <span className="font-mono text-xs font-semibold text-accent-sec-400 px-2 py-0.5 rounded-[4px] bg-accent-sec-500/10 border border-accent-sec-400/25">
                         Claimed
                       </span>
                     )}

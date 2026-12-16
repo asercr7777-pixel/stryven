@@ -189,8 +189,8 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 items-end gap-10 ascension-hero-grid">
             <div className="lg:col-span-7 space-y-6">
               <div className="flex items-center gap-3 text-xs font-mono text-accent-sec-400">
-                <span className="h-[1px] w-7 bg-accent-sec-400/70" aria-hidden="true" />
-                <span className="uppercase tracking-[0.18em]">Hunter Progression Operating System</span>
+                <span className="h-[1px] w-8 bg-accent-sec-400/80" aria-hidden="true" />
+                <span className="uppercase tracking-[0.2em]">Dark Hunter Operating System</span>
               </div>
 
               <h1
@@ -198,11 +198,14 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                 className="font-display font-bold tracking-[-0.025em] text-ink-100 leading-[1.01] text-balance"
                 style={{ fontSize: 'clamp(2.4rem, 4.7vw, 4.25rem)' }}
               >
-                Become the hunter. <span>Build your legend.</span>
+                RISE. TRAIN. STUDY.{' '}
+                <span className="bg-gradient-to-r from-[#8C5CFF] via-[#A78BFA] to-[#3975E8] bg-clip-text text-transparent">
+                  CONQUER.
+                </span>
               </h1>
 
               <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-ink-300 max-w-xl">
-                Turn your real life into a progression system. Complete daily missions, build strength, master your studies, and climb through 20 Hunter Ranks. Every action moves your character—and your future—forward.
+                Become the strongest version of yourself. Turn daily discipline, six-day strength training, and deep study into measurable XP progression across twenty Hunter Ranks.
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -322,7 +325,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                       title: 'Deep Study Blocks',
                       meta: '3 XP / min · 600 XP cap',
                       desc: 'Focus on subjects with refresh-safe timers.',
-                      color: 'text-emerald-400',
+                      color: 'text-accent-400',
                     },
                   ].map((node, index) => {
                     const Icon = node.icon;
@@ -378,7 +381,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                     'Compete transparently on global standings',
                   ].map((goal) => (
                     <li key={goal} className="flex items-start gap-2.5 text-xs sm:text-sm text-ink-200">
-                      <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
                       <span>{goal}</span>
                     </li>
                   ))}

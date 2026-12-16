@@ -289,6 +289,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const numericRange = Number(range);
   const chartData = useMemo(() => {
     const rows: TrajectoryPoint[] = [];
+    const todayRolloverActive = Boolean(state.lastDailyResetDate && state.lastDailyResetDate !== todayStrKey);
     for (let offset = numericRange - 1; offset >= 0; offset--) {
       const d = new Date();
       d.setHours(12, 0, 0, 0);
@@ -298,11 +299,11 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       rows.push({
         date: key,
         label: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        xp: key === todayStrKey ? state.dailyXp : rec?.xpGained ?? 0,
+        xp: key === todayStrKey ? (todayRolloverActive ? rec?.xpGained ?? 0 : state.dailyXp) : rec?.xpGained ?? 0,
       });
     }
     return rows;
-  }, [numericRange, historyMap, todayStrKey, state.dailyXp]);
+  }, [numericRange, historyMap, todayStrKey, state.dailyXp, state.lastDailyResetDate]);
 
   const hasAnyHistory = state.history.length > 0 || state.dailyXp > 0;
   const chartXpSum = chartData.reduce((s, r) => s + r.xp, 0);
@@ -325,7 +326,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     const dayEvents = state.history.map((h) => ({
       id: `d-${h.date}`,
       title: h.allMainDone ? 'All Main Quests Completed' : 'Daily Activity Saved',
-      detail: `${h.date} · +${h.xpGained.toLocaleString()} XP`,
+      detail: `${h.date} · +${(Number(h.xpGained) || 0).toLocaleString()} XP`,
       at: new Date(`${h.date}T20:00:00`).getTime(),
       kind: 'daily' as const,
     }));
@@ -493,7 +494,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   <div
                     key={mission.id}
                     className={`flex items-center gap-3 px-4 sm:px-6 py-3 transition-colors ${
-                      mission.done ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
+                      mission.done ? 'bg-accent-sec-500/[0.07]' : 'hover:bg-white/[0.025]'
                     }`}
                   >
                     <button
@@ -503,7 +504,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                       aria-label={mission.done ? `${mission.label} completed` : `Complete ${mission.label}`}
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
                         mission.done
-                          ? 'text-emerald-400 cursor-default'
+                          ? 'text-accent-sec-400 cursor-default'
                           : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
                       }`}
                     >

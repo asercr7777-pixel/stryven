@@ -102,7 +102,7 @@ export function ResetPassword() {
 
           {done ? (
             <div className="space-y-4">
-              <div role="status" className="rounded-[4px] border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2.5 text-xs text-emerald-300">
+              <div role="status" className="rounded-[6px] border border-accent-sec-400/40 bg-accent-sec-500/12 px-3.5 py-2.5 text-xs text-ink-100">
                 Your new password is active. You can enter STRYVEN now.
               </div>
               <button type="button" onClick={enter} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">

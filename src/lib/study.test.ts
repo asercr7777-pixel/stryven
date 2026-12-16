@@ -104,12 +104,17 @@ test('Study timer snapshot tracks Pomodoro countdown, pause/resume, and prevents
   assert.equal(computePomodoroRemainingSeconds(started, elapsedAtHalf), 900);
 
   const paused = pauseStudyTimerSnapshot(started, 10_000 + 600_000);
+  // Paused duration must never inflate elapsed seconds even if 1 hour passes while paused.
+  assert.equal(computeStudyElapsedSeconds(paused, 10_000 + 4_200_000), 600);
   const serialized = serializeStudyTimerSnapshot(paused);
   assert.ok(serialized);
   const parsed = parseStudyTimerSnapshot(serialized);
   assert.equal(parsed.status, 'paused');
   assert.equal(parsed.taskId, 'task-1');
   assert.equal(parsed.accumulatedSeconds, 600);
+
+  const resumed = startStudyTimerSnapshot(parsed, 'subj-algo', 'sess-101', 10_000 + 4_200_000);
+  assert.equal(computeStudyElapsedSeconds(resumed, 10_000 + 4_200_000 + 120_000), 720);
 
   assert.equal(
     hasCompletedStudyLocalId(

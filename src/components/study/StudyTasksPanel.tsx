@@ -129,7 +129,7 @@ export function StudyTasksPanel({
               const count = await onRescheduleOverdue();
               toast({ title: 'Overdue tasks rescheduled', message: `${count} moved to today.`, type: 'success' });
             }}
-            className="btn-ghost !min-h-[40px] text-xs text-amber-300 border-amber-400/35"
+            className="btn-ghost !min-h-[40px] text-xs text-accent-400 border-accent-400/35"
           >
             <CalendarClock size={14} />
             <span>Move {overdueCount} Overdue to Today</span>
@@ -203,7 +203,7 @@ export function StudyTasksPanel({
                   <span
                     className={`mt-0.5 h-5 w-5 shrink-0 rounded-[3px] border flex items-center justify-center transition ${
                       task.status === 'completed'
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                        ? 'bg-accent-sec-500/20 border-accent-sec-400 text-accent-sec-400'
                         : 'border-white/25 text-transparent hover:border-accent-400'
                     }`}
                   >

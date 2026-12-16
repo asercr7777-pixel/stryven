@@ -102,9 +102,9 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
                         pt.minutes === 0
                           ? 'bg-white/[0.06]'
                           : pt.goalMet
-                            ? 'bg-emerald-400'
+                            ? 'bg-accent-sec-400'
                             : isSelected
-                              ? 'bg-accent-sec-400'
+                              ? 'bg-accent-400'
                               : 'bg-accent-500/80 group-hover:bg-accent-sec-400'
                       } ${isSelected ? 'ring-1 ring-white/60' : ''}`}
                       style={{ height: `${heightPct}%` }}
@@ -120,7 +120,7 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
             })}
           </div>
           <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-400">
-            <span>Daily target benchmark: {analytics.dailyGoalMinutes}m (green bars meet goal)</span>
+            <span>Daily target benchmark: {analytics.dailyGoalMinutes}m (electric-blue bars meet goal)</span>
             <span>
               {analytics.dailySeries14d[0]?.label} –{' '}
               {analytics.dailySeries14d[analytics.dailySeries14d.length - 1]?.label}

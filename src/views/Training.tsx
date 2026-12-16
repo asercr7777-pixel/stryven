@@ -83,7 +83,7 @@ export function Training() {
                   {workoutSync.status === 'offline' ? (
                     <CloudOff size={14} className="text-ink-400" />
                   ) : (
-                    <RefreshCw size={14} className="text-gold-400" />
+                    <RefreshCw size={14} className="text-accent-400" />
                   )}
                   <span>{workoutSync.status === 'offline' ? 'Offline' : 'Retry Sync'}</span>
                 </button>
@@ -199,7 +199,7 @@ export function Training() {
               <div className="p-3.5 text-center">
                 <span className="text-xs text-ink-400 block">Sync State</span>
                 <strong className="mt-1 inline-flex items-center gap-1 font-mono text-xs font-bold text-ink-200">
-                  <Cloud size={12} className={workoutSync.status === 'saved' ? 'text-emerald-400' : 'text-gold-400'} />
+                  <Cloud size={12} className={workoutSync.status === 'saved' ? 'text-accent-sec-400' : 'text-accent-400'} />
                   <span>
                     {workoutSync.status === 'saved'
                       ? 'Synced'
@@ -229,6 +229,7 @@ export function Training() {
                       onKeyDown={(e) => e.key === 'Enter' && saveDayName()}
                       className="input max-w-xs"
                       placeholder="Day name"
+                      aria-label="Workout day name"
                     />
                     <button type="button" onClick={saveDayName} className="btn-primary">
                       Save

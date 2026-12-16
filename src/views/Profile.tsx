@@ -7,10 +7,14 @@ import {
   CheckCircle2,
   Clock3,
   Crown,
+  Dices,
   Dumbbell,
+  Flame,
+  Key,
   Lock,
   Pencil,
   Shield,
+  Skull,
   Sparkles,
   Swords,
   Target,
@@ -47,8 +51,8 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/ui/Toast';
 
 const EMBLEMS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲'];
-const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
-const BANNER_PRESETS = ['#10233B', '#123B61', '#164E78', '#1B354F', '#0F172A', '#183A3A', '#27364A', '#344256'];
+const NAME_COLORS = ['#E5E7F2', '#8C5CFF', '#7545D9', '#3975E8', '#5E7CE8', '#A78BFA', '#6F66CC', '#A3A9BD'];
+const BANNER_PRESETS = ['#0D1222', '#11182B', '#151D35', '#192341', '#1A2340', '#273252', '#39306E', '#2856B8'];
 
 type RoadmapFilter = 'all' | 'claimable' | 'claimed';
 
@@ -66,7 +70,7 @@ export function Profile() {
   const rank = getRankByXp(state.xp);
   const rankTheme = getRankTheme(rank.id);
   const nextRank = getNextRank(state.xp);
-  const safeBannerColor = sanitizeCssHexColor(state.bannerColor, '#10233B');
+  const safeBannerColor = sanitizeCssHexColor(state.bannerColor, '#0D1222');
   const safeNameColor = state.nameColor ? sanitizeCssHexColor(state.nameColor, '') || undefined : undefined;
   const completedQuests = countTotalCompletedQuests(state);
   const fullClearDays = countFullClearDays(state);
@@ -297,7 +301,7 @@ export function Profile() {
                   </button>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-300">
-                  <Crown size={14} className="text-gold-400" />
+                  <Crown size={14} className="text-accent-400" />
                   <span>{equippedTitle?.name || 'No title equipped'}</span>
                   {equippedWeapon && (
                     <>
@@ -433,7 +437,7 @@ export function Profile() {
       <section className="sv-panel overflow-hidden" aria-label="Rank reward progression roadmap">
         <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
           <div>
-            <p className="eyebrow-label text-gold-400">Rank Progression Vault · {claimedCount}/{RANKS.length} Claimed</p>
+            <p className="eyebrow-label text-accent-400">Rank Progression Vault · {claimedCount}/{RANKS.length} Claimed</p>
             <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Rank Rewards Roadmap</h2>
             <p className="text-xs text-ink-400 mt-0.5">
               Unlock Auras, Weapons, Shields, and Titles across every Hunter tier from E-Rank to System Overlord.
@@ -472,9 +476,9 @@ export function Profile() {
                 key={row.rank.id}
                 className={`p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 ${
                   row.status === 'claimable'
-                    ? 'bg-gold-500/[0.07]'
+                    ? 'bg-accent-500/[0.08]'
                     : row.status === 'claimed'
-                      ? 'bg-emerald-500/[0.03]'
+                      ? 'bg-accent-sec-500/[0.04]'
                       : ''
                 }`}
               >
@@ -524,7 +528,7 @@ export function Profile() {
                       <span>{claimingRankIds.includes(row.rank.id) ? 'Claiming…' : 'Claim'}</span>
                     </button>
                   ) : row.status === 'claimed' ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-400">
+                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-accent-sec-400/35 bg-accent-sec-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-accent-sec-400">
                       <CheckCircle2 size={14} />
                       <span>Claimed</span>
                     </span>
@@ -655,7 +659,7 @@ export function Profile() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-x divide-y divide-white/[0.08]">
           <LoadoutSlot
             title={`Titles (${unlockedTitles.length})`}
-            toneClass="text-gold-400"
+            toneClass="text-accent-400"
             hasEquipped={Boolean(state.equipped.title)}
             onClear={() => unequipItem('title')}
             emptyCopy="Claim Rank Rewards above to unlock Hunter titles."
@@ -669,7 +673,7 @@ export function Profile() {
                   onClick={() => (active ? unequipItem('title') : equipItem('title', t.id))}
                   className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold transition ${
                     active
-                      ? 'border-gold-400 bg-gold-500/20 text-gold-400'
+                      ? 'border-accent-400 bg-accent-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
                   }`}
                 >
@@ -726,7 +730,7 @@ export function Profile() {
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
                   }`}
                 >
-                  <span className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: a.color }} />
+                  <span className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: a.displayColor }} />
                   <span>{a.name}</span>
                 </button>
               );
@@ -762,7 +766,7 @@ export function Profile() {
 
           <LoadoutSlot
             title={`Shields (${unlockedShields.length})`}
-            toneClass="text-emerald-400"
+            toneClass="text-accent-sec-400"
             hasEquipped={Boolean(state.equipped.shield)}
             onClear={() => unequipItem('shield')}
             emptyCopy="Claim Rank Rewards above to unlock shields."
@@ -776,7 +780,7 @@ export function Profile() {
                   onClick={() => (active ? unequipItem('shield') : equipItem('shield', s.id))}
                   className={`min-h-[44px] px-3 rounded-[4px] border text-xs font-semibold flex items-center gap-1.5 transition ${
                     active
-                      ? 'border-emerald-400 bg-emerald-500/20 text-ink-100'
+                      ? 'border-accent-sec-400 bg-accent-sec-500/20 text-ink-100'
                       : 'border-white/[0.1] bg-ink-950/60 text-ink-200 hover:border-white/25'
                   }`}
                 >
@@ -824,7 +828,7 @@ export function Profile() {
             <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
               {recentRecord.map((day) => (
                 <div key={day.date} className="py-2.5 flex items-center gap-3">
-                  <div className="text-emerald-400 shrink-0">
+                  <div className="text-accent-sec-400 shrink-0">
                     {day.allMainDone ? <CheckCircle2 size={17} /> : <Clock3 size={17} className="text-ink-400" />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -834,7 +838,7 @@ export function Profile() {
                     </p>
                   </div>
                   <strong className="font-mono text-xs font-bold tabular-nums text-accent-400">
-                    +{day.xpGained.toLocaleString()} XP
+                    +{(Number(day.xpGained) || 0).toLocaleString()} XP
                   </strong>
                 </div>
               ))}
@@ -853,10 +857,10 @@ export function Profile() {
       <section className="sv-panel overflow-hidden">
         <div className="p-5 sm:p-6 flex items-center justify-between border-b border-white/[0.08]">
           <div>
-            <p className="eyebrow-label text-gold-400">Honors</p>
+            <p className="eyebrow-label text-accent-400">Honors</p>
             <h2 className="mt-1 font-display text-lg font-bold text-ink-100">Earned Badges &amp; Honors</h2>
           </div>
-          <Trophy size={18} className="text-gold-400" />
+          <Trophy size={18} className="text-accent-400" />
         </div>
 
         <div className="p-5 sm:p-6">
@@ -869,8 +873,8 @@ export function Profile() {
                   const badge = BADGES.find((b) => b.id === item.id);
                   return (
                     <div key={item.id} className="border border-white/[0.09] rounded-[4px] bg-ink-950/60 p-3.5 flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-gold-500/15 text-gold-400">
-                        {badge ? <span className="text-lg">{badge.emoji}</span> : <Award size={18} />}
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-accent-500/15 text-accent-400">
+                        <BadgeHonorIcon badgeId={item.id} />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-ink-100 truncate capitalize">
@@ -906,7 +910,7 @@ export function Profile() {
           </div>
           <div className="p-4">
             <span className="eyebrow-label block">Current Rank</span>
-            <strong className="mt-1 block font-display" style={{ color: rank.color }}>
+            <strong className="mt-1 block font-display" style={{ color: rankTheme.highlightHex }}>
               {rank.name}
             </strong>
           </div>
@@ -916,10 +920,44 @@ export function Profile() {
   );
 }
 
+function BadgeHonorIcon({ badgeId }: { badgeId: string }) {
+  switch (badgeId) {
+    case 'first_steps':
+      return <Target size={18} />;
+    case 'week_streak':
+    case 'rank_s':
+      return <Flame size={18} />;
+    case 'month_streak':
+    case 'no_skip':
+      return <Shield size={18} />;
+    case 'first_dungeon':
+      return <Swords size={18} />;
+    case 'boss_slayer':
+      return <Skull size={18} />;
+    case 'dungeon_conqueror':
+    case 'rank_monarch':
+      return <Crown size={18} />;
+    case 'rank_d':
+    case 'rank_shadow':
+      return <Zap size={18} />;
+    case 'aura_collector':
+    case 'legendary_aura':
+      return <Sparkles size={18} />;
+    case 'secret_finder':
+      return <Key size={18} />;
+    case 'perfect_day':
+      return <CheckCircle2 size={18} />;
+    case 'spin_lucky':
+      return <Dices size={18} />;
+    default:
+      return <Award size={18} />;
+  }
+}
+
 function RewardTypeIcon({ type }: { type: 'aura' | 'weapon' | 'shield' | 'title' }) {
   if (type === 'weapon') return <Swords size={12} className="text-danger-400 shrink-0" />;
-  if (type === 'shield') return <Shield size={12} className="text-emerald-400 shrink-0" />;
-  if (type === 'title') return <Crown size={12} className="text-gold-400 shrink-0" />;
+  if (type === 'shield') return <Shield size={12} className="text-accent-sec-400 shrink-0" />;
+  if (type === 'title') return <Crown size={12} className="text-accent-400 shrink-0" />;
   return <Sparkles size={12} className="text-accent-400 shrink-0" />;
 }
 

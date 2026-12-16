@@ -145,9 +145,9 @@ export function InstallButton({ isInstallable, isInstalled, onInstall, className
 
       {showSuccess && (
         <div className="fixed left-1/2 top-4 z-[100001] w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2">
-          <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-ink-950/95 px-4 py-3 shadow-2xl backdrop-blur-xl">
-            <CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-            <span className="truncate text-xs font-bold text-emerald-300">STRYVEN installed successfully!</span>
+          <div className="flex items-center gap-2.5 rounded-xl border border-accent-sec-400/45 bg-ink-950/95 px-4 py-3 shadow-2xl backdrop-blur-xl">
+            <CheckCircle2 size={18} className="shrink-0 text-accent-sec-400" />
+            <span className="truncate text-xs font-bold text-ink-100">STRYVEN installed successfully!</span>
           </div>
         </div>
       )}

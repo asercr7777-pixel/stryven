@@ -33,7 +33,7 @@ function passwordStrength(pw: string): { score: number; label: string; color: st
   if (/[0-9]/.test(pw)) score++;
   if (/[^A-Za-z0-9]/.test(pw)) score++;
   const labels = ['Too weak', 'Weak', 'Fair', 'Good', 'Strong', 'Very strong'];
-  const colors = ['#f43f5e', '#f43f5e', '#f59e0b', '#eab308', '#10b981', '#10b981'];
+  const colors = ['#9f1239', '#e11d48', '#433A9E', '#2856B8', '#3975E8', '#8C5CFF'];
   return { score, label: labels[score], color: colors[score] };
 }
 
@@ -195,15 +195,15 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
 
           <ul className="space-y-3 text-xs sm:text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
               <span>All 7 modules—including Study &amp; 6-Day Training—ready on sign-in</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
               <span>Deterministic daily XP caps and calendar streak continuity</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
               <span>Direct email &amp; password security with recovery support</span>
             </li>
           </ul>
@@ -212,7 +212,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
         <div className="relative z-10 pt-4 border-t border-white/[0.1] flex items-center justify-between text-xs font-mono text-ink-400">
           <span>E-Rank</span>
           <span className="h-[1px] flex-1 mx-4 bg-white/[0.15]" aria-hidden="true" />
-          <span className="text-gold-400">System Overlord</span>
+          <span className="text-accent-400">System Overlord</span>
         </div>
       </aside>
 
@@ -229,7 +229,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
           </div>
 
           {!cloudReady && (
-            <div className="flex items-start gap-2.5 rounded-[4px] border border-gold-500/35 bg-gold-500/10 px-3.5 py-2.5 text-xs text-gold-400">
+            <div className="flex items-start gap-2.5 rounded-[6px] border border-accent-400/40 bg-accent-500/10 px-3.5 py-2.5 text-xs text-accent-400">
               <WifiOff size={15} className="mt-0.5 shrink-0" />
               <span>Offline Local Mode active — progress saves locally in this browser.</span>
             </div>
@@ -424,8 +424,8 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
             </button>
           </form>
 
-          <p className="pt-2 border-t border-white/[0.08] text-center text-xs text-ink-400">
-            {mode === 'login' ? 'New to STRYVEN? ' : 'Already have an account? '}
+          <p className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-ink-400">
+            <span>{mode === 'login' ? 'New to STRYVEN?' : 'Already have an account?'}</span>
             <button
               type="button"
               onClick={() => {

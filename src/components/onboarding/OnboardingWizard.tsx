@@ -1,19 +1,11 @@
 import { useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, Dumbbell, Shield, Target } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import type { SiteTheme } from '../../store/types';
 import type { ViewId } from '../../lib/navigation';
 
 interface OnboardingWizardProps {
   onComplete: (targetView?: ViewId) => void;
 }
-
-const STARTER_THEMES: { id: SiteTheme; label: string; color: string }[] = [
-  { id: 'void', label: 'Void', color: '#8b5cf6' },
-  { id: 'nexus', label: 'Nexus', color: '#06b6d4' },
-  { id: 'forge', label: 'Forge', color: '#f97316' },
-  { id: 'titan', label: 'Titan', color: '#eab308' },
-];
 
 export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   const { state, updateProfile, updateMainTask } = useStore();
@@ -65,25 +57,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               <p className="mt-1.5 text-xs text-ink-400">Minimum 3 characters. Editable anytime in Profile or Settings.</p>
             </div>
 
-            <div className="space-y-2.5 pt-2 sv-divider">
-              <span className="eyebrow-label text-ink-300 block">Console Theme</span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 border border-white/[0.1] rounded-[4px] overflow-hidden divide-x divide-y sm:divide-y-0 divide-white/[0.08]">
-                {STARTER_THEMES.map((t) => {
-                  const active = state.theme === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => updateProfile({ theme: t.id })}
-                      className={`p-3.5 flex items-center gap-2.5 text-xs font-semibold transition min-h-[46px] ${
-                        active ? 'bg-accent-500/18 text-ink-100' : 'text-ink-300 hover:bg-white/[0.04] hover:text-ink-100'
-                      }`}
-                    >
-                      <span className="h-3 w-3 rounded-sm shrink-0" style={{ backgroundColor: t.color }} />
-                      <span>{t.label}</span>
-                    </button>
-                  );
-                })}
+            <div className="rounded-md border border-[#273252] bg-[#0B1020] p-4 flex items-center gap-3">
+              <Shield size={18} className="text-accent-400 shrink-0" />
+              <div className="text-xs text-ink-300 leading-relaxed">
+                STRYVEN runs in <strong className="text-ink-100">Dark Hunter OS</strong> mode—designed for focus, high contrast, and uninterrupted daily progression.
               </div>
             </div>
 
@@ -108,13 +85,13 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                   type="button"
                   onClick={() => updateMainTask(task.id, { enabled: !task.enabled })}
                   className={`px-3.5 py-3 flex items-center justify-between gap-2 text-left text-xs transition min-h-[46px] ${
-                    task.enabled ? 'bg-emerald-500/10 text-ink-100' : 'opacity-65 text-ink-400 hover:bg-white/[0.03]'
+                    task.enabled ? 'bg-accent-sec-500/12 text-ink-100' : 'opacity-65 text-ink-400 hover:bg-white/[0.03]'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
                     <CheckCircle2
                       size={15}
-                      className={task.enabled ? 'text-emerald-400 shrink-0' : 'text-ink-500 shrink-0'}
+                      className={task.enabled ? 'text-accent-sec-400 shrink-0' : 'text-ink-500 shrink-0'}
                     />
                     <span className="truncate font-medium">{task.label}</span>
                   </span>

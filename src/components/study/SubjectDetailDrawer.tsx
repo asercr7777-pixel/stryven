@@ -253,7 +253,7 @@ export function SubjectDetailDrawer({
                         <span
                           className={`h-5 w-5 shrink-0 rounded-sm border flex items-center justify-center ${
                             task.status === 'completed'
-                              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                              ? 'bg-accent-sec-500/20 border-accent-sec-400 text-accent-sec-400'
                               : 'border-white/25 text-transparent'
                           }`}
                         >

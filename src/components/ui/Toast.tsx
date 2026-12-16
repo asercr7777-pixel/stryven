@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { X } from 'lucide-react';
+import { AlertTriangle, Award, CheckCircle2, Info, X, Zap } from 'lucide-react';
 
 export interface ToastItem {
   id: string;
@@ -13,6 +13,36 @@ let listeners: ((t: ToastItem) => void)[] = [];
 export function toast(t: Omit<ToastItem, 'id'>) {
   const item: ToastItem = { ...t, id: Math.random().toString(36).slice(2) };
   listeners.forEach((l) => l(item));
+}
+
+function ToastBadgeIcon({ type, icon }: { type?: ToastItem['type']; icon?: string }) {
+  if (type === 'error') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-danger-500/40 bg-danger-500/15 text-danger-400">
+        <AlertTriangle size={15} />
+      </span>
+    );
+  }
+  if (icon === '🏆' || type === 'reward') {
+    const isTrophy = icon === '🏆';
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-accent-400/45 bg-accent-500/18 text-accent-400">
+        {isTrophy ? <Award size={15} /> : <Zap size={15} />}
+      </span>
+    );
+  }
+  if (type === 'success') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-accent-sec-400/45 bg-accent-sec-500/15 text-accent-sec-400">
+        <CheckCircle2 size={15} />
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-accent-sec-400/35 bg-accent-sec-500/12 text-accent-sec-400">
+      <Info size={15} />
+    </span>
+  );
 }
 
 export function ToastContainer() {
@@ -52,15 +82,15 @@ export function ToastContainer() {
           key={t.id}
           className={`rounded-lg border backdrop-blur-xl bg-ink-950/95 p-3.5 shadow-2xl flex items-start gap-3 animate-slide-up pointer-events-auto min-w-0 max-h-32 overflow-hidden ${
             t.type === 'reward'
-              ? 'border-gold-500/45'
+              ? 'border-accent-400/55'
               : t.type === 'error'
                 ? 'border-danger-500/45'
                 : t.type === 'success'
-                  ? 'border-emerald-400/45'
+                  ? 'border-accent-sec-400/50'
                   : 'border-accent-400/40'
           }`}
         >
-          {t.icon && <span className="text-xl shrink-0">{t.icon}</span>}
+          <ToastBadgeIcon type={t.type} icon={t.icon} />
           <div className="flex-1 min-w-0 overflow-hidden">
             <p className="font-semibold text-sm text-ink-100 truncate">{t.title}</p>
             {t.message && <p className="text-xs text-ink-400 mt-0.5 leading-4 break-words line-clamp-3">{t.message}</p>}

@@ -104,7 +104,6 @@ export function Study() {
         formatStudyDuration(res.durationSeconds) +
         (res.xpAwarded > 0 ? ' · +' + res.xpAwarded + ' XP awarded.' : ' · Time recorded.'),
       type: res.xpAwarded > 0 ? 'reward' : 'success',
-      icon: res.xpAwarded > 0 ? '📚' : '✓',
     });
   }
 
@@ -173,13 +172,13 @@ export function Study() {
         <article className="p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between text-ink-400">
             <span className="eyebrow-label">Focus Streak</span>
-            <Flame size={15} className="text-gold-400" />
+            <Flame size={15} className="text-accent-400" />
           </div>
           <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
             {analytics.studyStreak} {analytics.studyStreak === 1 ? 'day' : 'days'}
           </strong>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
-            Best streak: {analytics.bestStudyStreak} days
+            Best streak: {analytics.bestStudyStreak} {analytics.bestStudyStreak === 1 ? 'day' : 'days'}
           </small>
         </article>
 
@@ -192,7 +191,7 @@ export function Study() {
             {analytics.tasksDueTodayCount + analytics.tasksOverdueCount + analytics.revisionsDueCount}
           </strong>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
-            {analytics.totalSessions} blocks · {analytics.averageSessionMinutes}m avg
+            {analytics.totalSessions} {analytics.totalSessions === 1 ? 'block' : 'blocks'} · {analytics.averageSessionMinutes}m avg
           </small>
         </article>
 
@@ -205,7 +204,7 @@ export function Study() {
             {formatStudyDuration(analytics.totalMinutes * 60)}
           </strong>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
-            {analytics.totalSessions} sessions all time
+            {analytics.totalSessions} {analytics.totalSessions === 1 ? 'session' : 'sessions'} all time
           </small>
         </article>
       </section>

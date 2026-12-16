@@ -155,14 +155,14 @@ export const DAILY_LOGIN_REWARDS = [
 ];
 
 export const SPIN_REWARDS = [
-  { id: 'coins_50', label: '50 Coins', type: 'coins', amount: 50, weight: 25, color: '#f59e0b' },
-  { id: 'xp_100', label: '100 XP', type: 'xp', amount: 100, weight: 20, color: '#ff7a18' },
-  { id: 'coins_100', label: '100 Coins', type: 'coins', amount: 100, weight: 18, color: '#fbbf24' },
-  { id: 'double_xp', label: 'Double XP (1h)', type: 'double_xp', amount: 1, weight: 10, color: '#a855f7' },
-  { id: 'shards_10', label: '10 Aura Shards', type: 'shards', amount: 10, weight: 12, color: '#06b6d4' },
-  { id: 'chest', label: 'Mystery Chest', type: 'chest', amount: 1, weight: 8, color: '#10b981' },
-  { id: 'weapon', label: 'Random Weapon', type: 'weapon', amount: 1, weight: 5, color: '#3b82f6' },
-  { id: 'aura', label: 'Random Aura', type: 'aura', amount: 1, weight: 2, color: '#ec4899' },
+  { id: 'coins_50', label: '50 Coins', type: 'coins', amount: 50, weight: 25, color: '#2856B8' },
+  { id: 'xp_100', label: '100 XP', type: 'xp', amount: 100, weight: 20, color: '#3975E8' },
+  { id: 'coins_100', label: '100 Coins', type: 'coins', amount: 100, weight: 18, color: '#433A9E' },
+  { id: 'double_xp', label: 'Double XP (1h)', type: 'double_xp', amount: 1, weight: 10, color: '#7545D9' },
+  { id: 'shards_10', label: '10 Aura Shards', type: 'shards', amount: 10, weight: 12, color: '#4E8BFF' },
+  { id: 'chest', label: 'Mystery Chest', type: 'chest', amount: 1, weight: 8, color: '#5D54D6' },
+  { id: 'weapon', label: 'Random Weapon', type: 'weapon', amount: 1, weight: 5, color: '#8C5CFF' },
+  { id: 'aura', label: 'Random Aura', type: 'aura', amount: 1, weight: 2, color: '#A78BFA' },
 ];
 
 export const AI_SUGGESTIONS = [

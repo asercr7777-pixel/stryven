@@ -1,17 +1,12 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useStore } from '../store/useStore';
-import { useAuth } from '../lib/auth';
 import { BACKGROUNDS } from '../data/collections';
-import { readScopedCustomBgColor, sanitizeCssHexColor, sanitizeMediaUrl } from '../lib/progression';
+import { sanitizeMediaUrl } from '../lib/progression';
 
 export function Background() {
   const { state } = useStore();
-  const { user } = useAuth();
   const [imgError, setImgError] = useState(false);
   const [videoError, setVideoError] = useState(false);
-  const [customColor, setCustomColor] = useState<string>(() =>
-    readScopedCustomBgColor(localStorage, user?.id),
-  );
 
   useEffect(() => {
     setImgError(false);
@@ -19,20 +14,9 @@ export function Background() {
   useEffect(() => {
     setVideoError(false);
   }, [state.backgroundVideo]);
-  useEffect(() => {
-    const syncColor = () => setCustomColor(readScopedCustomBgColor(localStorage, user?.id));
-    syncColor();
-    window.addEventListener('stryven-background-change', syncColor);
-    window.addEventListener('storage', syncColor);
-    return () => {
-      window.removeEventListener('stryven-background-change', syncColor);
-      window.removeEventListener('storage', syncColor);
-    };
-  }, [user?.id]);
 
   const safeImageUrl = sanitizeMediaUrl(state.customBackground, 'image');
   const safeVideoUrl = sanitizeMediaUrl(state.backgroundVideo, 'video');
-  const safeCustomColor = customColor ? sanitizeCssHexColor(customColor, '') : '';
 
   const brightness = Math.max(0.35, Math.min(1.6, state.backgroundBrightness / 100));
   const blur = Math.min(Math.max(state.backgroundBlur, 0), 4);
@@ -83,38 +67,25 @@ export function Background() {
         );
       }
     }
-    if (safeCustomColor) {
-      return (
-        <div
-          className="fixed inset-0 pointer-events-none"
-          style={{ background: safeCustomColor, zIndex: 0 }}
-          aria-hidden="true"
-        />
-      );
-    }
     return null;
   };
 
   return (
     <>
-      <div className="fixed inset-0 pointer-events-none" style={{ background: 'rgb(var(--site-bg))', zIndex: -1 }} />
+      <div className="fixed inset-0 pointer-events-none" style={{ background: '#05060B', zIndex: -1 }} />
       {renderBackgroundLayer()}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{ background: 'var(--theme-background-overlay)', zIndex: 2 }}
-      />
       <div
         className="fixed inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse 68% 42% at 82% 0%, rgb(var(--rank-primary) / 0.11), transparent 64%), radial-gradient(ellipse 52% 38% at 10% 100%, rgb(var(--rank-secondary) / 0.06), transparent 70%)',
+            'radial-gradient(ellipse 76% 46% at 14% -8%, rgba(117, 69, 217, 0.14), transparent 64%), radial-gradient(ellipse 62% 40% at 88% 4%, rgba(57, 117, 232, 0.11), transparent 68%), radial-gradient(ellipse 56% 42% at 50% 108%, rgba(67, 58, 158, 0.08), transparent 72%)',
           zIndex: 2,
         }}
       />
       {state.backgroundDarken > 0 && (
         <div
           className="fixed inset-0 pointer-events-none"
-          style={{ backgroundColor: `rgb(var(--site-bg) / ${state.backgroundDarken / 100})`, zIndex: 3 }}
+          style={{ backgroundColor: `rgba(5, 6, 11, ${state.backgroundDarken / 100})`, zIndex: 3 }}
         />
       )}
     </>

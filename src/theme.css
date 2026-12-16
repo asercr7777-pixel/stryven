@@ -1,338 +1,79 @@
 :root {
-  --rank-primary: 163 130 108;
-  --rank-secondary: 110 86 72;
-  --rank-highlight: 214 190 174;
-  --rank-glow: rgba(163, 130, 108, 0.36);
-  --rank-tint: rgba(163, 130, 108, 0.08);
+  /* Dark Hunter OS — Unified Black, Deep Navy, Indigo, Deep Purple & Electric Blue */
+  --bg-primary: #05060B;
+  --bg-secondary: #080B14;
+  --bg-tertiary: #0B1020;
+
+  --surface-primary: #0D1222;
+  --surface-secondary: #11182B;
+  --surface-elevated: #151D35;
+  --surface-hover: #192341;
+
+  --border-subtle: #1A2340;
+  --border-default: #273252;
+  --border-accent: #39306E;
+
+  --accent-purple: #7545D9;
+  --accent-purple-bright: #8C5CFF;
+  --accent-indigo: #433A9E;
+  --accent-blue: #2856B8;
+  --accent-blue-bright: #3975E8;
+
+  --text-primary: #E5E7F2;
+  --text-secondary: #A3A9BD;
+  --text-muted: #707991;
+
+  /* RGB Channel Tokens for Tailwind & Surface Composition */
+  --site-bg: 5 6 11;
+  --bg-canvas: 5 6 11;
+  --bg-elevated-1: 13 18 34;
+  --bg-elevated-2: 21 29 53;
+
+  --ink-950: 5 6 11;
+  --ink-900: 8 11 20;
+  --ink-800: 17 24 43;
+  --ink-700: 39 50 82;
+  --ink-600: 71 84 122;
+  --ink-500: 112 121 145;
+  --ink-400: 163 169 189;
+  --ink-300: 201 206 224;
+  --ink-200: 221 225 238;
+  --ink-100: 229 231 242;
+
+  /* Primary Violet-Purple Brand Accent */
+  --accent-400: 140 92 255;
+  --accent-500: 117 69 217;
+  --accent-600: 67 58 158;
+  --accent-fg: 245 247 255;
+
+  /* Secondary Electric Blue System Accent */
+  --accent-sec-400: 57 117 232;
+  --accent-sec-500: 40 86 184;
+  --accent-sec-600: 30 66 150;
+
+  --frost-400: 57 117 232;
+  --frost-500: 40 86 184;
+  --frost-600: 30 66 150;
+
+  --shadow-400: 140 92 255;
+  --shadow-500: 117 69 217;
+  --shadow-600: 67 58 158;
+
+  /* System Accent Tokens (Neutralized from legacy rank skinning) */
+  --rank-primary: 117 69 217;
+  --rank-secondary: 40 86 184;
+  --rank-highlight: 140 92 255;
+  --rank-glow: rgba(117, 69, 217, 0.36);
+  --rank-tint: rgba(117, 69, 217, 0.08);
+
+  --theme-surface: 13 18 34;
+  --theme-surface-2: 21 29 53;
+  --theme-line: 39 50 82;
+  --line-hairline: 39 50 82;
+  --line-subtle: 57 48 110;
+  --theme-glow: 117 69 217;
   --theme-radius: 6px;
-}
-
-:root,
-[data-theme='void'] {
-  --site-bg: 8 7 15;
-  --bg-canvas: 8 7 15;
-  --bg-elevated-1: 16 14 28;
-  --bg-elevated-2: 24 21 42;
-  --ink-950: 8 7 15;
-  --ink-900: 14 12 24;
-  --ink-800: 24 21 42;
-  --ink-700: 45 38 74;
-  --ink-600: 78 68 118;
-  --ink-500: 132 120 174;
-  --ink-400: 176 166 214;
-  --ink-300: 214 206 238;
-  --ink-200: 237 233 250;
-  --ink-100: 249 248 255;
-  --accent-400: 167 139 250;
-  --accent-500: 124 58 237;
-  --accent-600: 109 40 217;
-  --accent-fg: 255 255 255;
-  --accent-sec-400: 56 189 248;
-  --accent-sec-500: 14 165 233;
-  --accent-sec-600: 2 132 199;
-  --frost-400: 56 189 248;
-  --frost-500: 14 165 233;
-  --frost-600: 2 132 199;
-  --shadow-400: 167 139 250;
-  --shadow-500: 124 58 237;
-  --shadow-600: 109 40 217;
-  --gold-400: 251 191 36;
-  --gold-500: 217 119 6;
-  --gold-600: 146 64 14;
-  --theme-surface: 16 14 28;
-  --theme-surface-2: 24 21 42;
-  --theme-line: 186 172 238;
-  --line-hairline: 186 172 238;
-  --line-subtle: 124 58 237;
-  --theme-glow: 124 58 237;
   --theme-background-overlay:
-    radial-gradient(ellipse 75% 42% at 15% -6%, rgb(124 58 237 / 0.14), transparent 64%),
-    radial-gradient(ellipse 55% 36% at 88% 8%, rgb(56 189 248 / 0.08), transparent 68%);
-}
-
-[data-theme='nexus'] {
-  --site-bg: 7 11 16;
-  --bg-canvas: 7 11 16;
-  --bg-elevated-1: 12 18 27;
-  --bg-elevated-2: 18 28 40;
-  --ink-950: 7 11 16;
-  --ink-900: 12 18 27;
-  --ink-800: 18 28 40;
-  --ink-700: 32 48 68;
-  --ink-600: 60 84 112;
-  --ink-500: 106 134 164;
-  --ink-400: 158 184 210;
-  --ink-300: 202 222 238;
-  --ink-200: 230 242 252;
-  --ink-100: 245 251 255;
-  --accent-400: 56 189 248;
-  --accent-500: 8 145 178;
-  --accent-600: 14 116 144;
-  --accent-fg: 255 255 255;
-  --accent-sec-400: 96 165 250;
-  --accent-sec-500: 37 99 235;
-  --accent-sec-600: 29 78 216;
-  --frost-400: 96 165 250;
-  --frost-500: 37 99 235;
-  --frost-600: 29 78 216;
-  --shadow-400: 56 189 248;
-  --shadow-500: 8 145 178;
-  --shadow-600: 14 116 144;
-  --gold-400: 251 191 36;
-  --gold-500: 217 119 6;
-  --gold-600: 146 64 14;
-  --theme-surface: 12 18 27;
-  --theme-surface-2: 18 28 40;
-  --theme-line: 164 214 238;
-  --line-hairline: 164 214 238;
-  --line-subtle: 8 145 178;
-  --theme-glow: 8 145 178;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(8 145 178 / 0.12), transparent 62%);
-}
-
-[data-theme='eclipse'] {
-  --site-bg: 10 8 15;
-  --bg-canvas: 10 8 15;
-  --bg-elevated-1: 18 14 26;
-  --bg-elevated-2: 26 21 38;
-  --ink-950: 10 8 15;
-  --ink-900: 18 14 26;
-  --ink-800: 26 21 38;
-  --ink-700: 46 37 68;
-  --ink-600: 78 64 108;
-  --ink-500: 124 110 156;
-  --ink-400: 174 162 204;
-  --ink-300: 212 204 232;
-  --ink-200: 236 230 248;
-  --ink-100: 249 246 255;
-  --accent-400: 192 132 252;
-  --accent-500: 147 51 234;
-  --accent-600: 107 33 168;
-  --accent-fg: 255 255 255;
-  --accent-sec-400: 244 114 182;
-  --accent-sec-500: 219 39 119;
-  --accent-sec-600: 190 24 93;
-  --frost-400: 244 114 182;
-  --frost-500: 219 39 119;
-  --frost-600: 190 24 93;
-  --shadow-400: 192 132 252;
-  --shadow-500: 147 51 234;
-  --shadow-600: 107 33 168;
-  --gold-400: 251 191 36;
-  --gold-500: 217 119 6;
-  --gold-600: 146 64 14;
-  --theme-surface: 18 14 26;
-  --theme-surface-2: 26 21 38;
-  --theme-line: 206 184 242;
-  --line-hairline: 206 184 242;
-  --line-subtle: 147 51 234;
-  --theme-glow: 147 51 234;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(147 51 234 / 0.12), transparent 62%);
-}
-
-[data-theme='titan'] {
-  --site-bg: 12 11 9;
-  --bg-canvas: 12 11 9;
-  --bg-elevated-1: 21 19 15;
-  --bg-elevated-2: 31 28 22;
-  --ink-950: 12 11 9;
-  --ink-900: 21 19 15;
-  --ink-800: 31 28 22;
-  --ink-700: 56 49 38;
-  --ink-600: 88 78 60;
-  --ink-500: 136 124 100;
-  --ink-400: 184 172 148;
-  --ink-300: 220 212 194;
-  --ink-200: 240 234 220;
-  --ink-100: 252 249 242;
-  --accent-400: 250 204 21;
-  --accent-500: 202 138 4;
-  --accent-600: 146 92 6;
-  --accent-fg: 15 12 8;
-  --accent-sec-400: 251 146 60;
-  --accent-sec-500: 234 88 12;
-  --accent-sec-600: 194 65 12;
-  --frost-400: 251 146 60;
-  --frost-500: 234 88 12;
-  --frost-600: 194 65 12;
-  --shadow-400: 250 204 21;
-  --shadow-500: 202 138 4;
-  --shadow-600: 146 92 6;
-  --gold-400: 253 224 71;
-  --gold-500: 234 179 8;
-  --gold-600: 161 98 7;
-  --theme-surface: 21 19 15;
-  --theme-surface-2: 31 28 22;
-  --theme-line: 230 204 134;
-  --line-hairline: 230 204 134;
-  --line-subtle: 202 138 4;
-  --theme-glow: 202 138 4;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(202 138 4 / 0.11), transparent 62%);
-}
-
-[data-theme='forge'] {
-  --site-bg: 12 10 10;
-  --bg-canvas: 12 10 10;
-  --bg-elevated-1: 21 17 16;
-  --bg-elevated-2: 31 26 24;
-  --ink-950: 12 10 10;
-  --ink-900: 21 17 16;
-  --ink-800: 31 26 24;
-  --ink-700: 54 46 42;
-  --ink-600: 86 76 70;
-  --ink-500: 134 122 114;
-  --ink-400: 182 170 162;
-  --ink-300: 218 210 204;
-  --ink-200: 238 232 228;
-  --ink-100: 251 248 245;
-  --accent-400: 251 146 60;
-  --accent-500: 234 88 12;
-  --accent-600: 194 65 12;
-  --accent-fg: 255 255 255;
-  --accent-sec-400: 251 191 36;
-  --accent-sec-500: 217 119 6;
-  --accent-sec-600: 180 83 9;
-  --frost-400: 251 191 36;
-  --frost-500: 217 119 6;
-  --frost-600: 180 83 9;
-  --shadow-400: 251 146 60;
-  --shadow-500: 234 88 12;
-  --shadow-600: 194 65 12;
-  --gold-400: 253 224 71;
-  --gold-500: 234 179 8;
-  --gold-600: 161 98 7;
-  --theme-surface: 21 17 16;
-  --theme-surface-2: 31 26 24;
-  --theme-line: 234 184 146;
-  --line-hairline: 234 184 146;
-  --line-subtle: 234 88 12;
-  --theme-glow: 234 88 12;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(234 88 12 / 0.11), transparent 62%);
-}
-
-[data-theme='shogun'] {
-  --site-bg: 13 8 10;
-  --bg-canvas: 13 8 10;
-  --bg-elevated-1: 23 13 16;
-  --bg-elevated-2: 34 20 25;
-  --ink-950: 13 8 10;
-  --ink-900: 23 13 16;
-  --ink-800: 34 20 25;
-  --ink-700: 60 32 41;
-  --ink-600: 96 54 66;
-  --ink-500: 144 96 108;
-  --ink-400: 192 154 164;
-  --ink-300: 226 200 206;
-  --ink-200: 243 226 230;
-  --ink-100: 254 246 248;
-  --accent-400: 251 113 133;
-  --accent-500: 225 29 72;
-  --accent-600: 190 18 60;
-  --accent-fg: 255 255 255;
-  --accent-sec-400: 251 191 36;
-  --accent-sec-500: 217 119 6;
-  --accent-sec-600: 180 83 9;
-  --frost-400: 251 191 36;
-  --frost-500: 217 119 6;
-  --frost-600: 180 83 9;
-  --shadow-400: 251 113 133;
-  --shadow-500: 225 29 72;
-  --shadow-600: 190 18 60;
-  --gold-400: 253 224 71;
-  --gold-500: 234 179 8;
-  --gold-600: 161 98 7;
-  --theme-surface: 23 13 16;
-  --theme-surface-2: 34 20 25;
-  --theme-line: 238 164 180;
-  --line-hairline: 238 164 180;
-  --line-subtle: 225 29 72;
-  --theme-glow: 225 29 72;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(225 29 72 / 0.11), transparent 62%);
-}
-
-[data-theme='rogue'] {
-  --site-bg: 7 12 10;
-  --bg-canvas: 7 12 10;
-  --bg-elevated-1: 13 21 17;
-  --bg-elevated-2: 20 31 25;
-  --ink-950: 7 12 10;
-  --ink-900: 13 21 17;
-  --ink-800: 20 31 25;
-  --ink-700: 34 54 43;
-  --ink-600: 60 88 72;
-  --ink-500: 102 136 114;
-  --ink-400: 156 188 168;
-  --ink-300: 200 222 208;
-  --ink-200: 226 240 232;
-  --ink-100: 244 252 247;
-  --accent-400: 52 211 153;
-  --accent-500: 16 185 129;
-  --accent-600: 5 150 105;
-  --accent-fg: 6 18 13;
-  --accent-sec-400: 163 230 53;
-  --accent-sec-500: 101 163 13;
-  --accent-sec-600: 77 124 15;
-  --frost-400: 163 230 53;
-  --frost-500: 101 163 13;
-  --frost-600: 77 124 15;
-  --shadow-400: 52 211 153;
-  --shadow-500: 16 185 129;
-  --shadow-600: 5 150 105;
-  --gold-400: 251 191 36;
-  --gold-500: 217 119 6;
-  --gold-600: 146 64 14;
-  --theme-surface: 13 21 17;
-  --theme-surface-2: 20 31 25;
-  --theme-line: 140 212 178;
-  --line-hairline: 140 212 178;
-  --line-subtle: 16 185 129;
-  --theme-glow: 16 185 129;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(16 185 129 / 0.11), transparent 62%);
-}
-
-[data-theme='overdrive'] {
-  --site-bg: 7 10 16;
-  --bg-canvas: 7 10 16;
-  --bg-elevated-1: 12 18 29;
-  --bg-elevated-2: 19 28 44;
-  --ink-950: 7 10 16;
-  --ink-900: 12 18 29;
-  --ink-800: 19 28 44;
-  --ink-700: 35 49 76;
-  --ink-600: 64 84 118;
-  --ink-500: 106 130 166;
-  --ink-400: 158 182 216;
-  --ink-300: 202 220 242;
-  --ink-200: 228 238 250;
-  --ink-100: 245 249 255;
-  --accent-400: 96 165 250;
-  --accent-500: 37 99 235;
-  --accent-600: 29 78 216;
-  --accent-fg: 255 255 255;
-  --accent-sec-400: 56 189 248;
-  --accent-sec-500: 14 165 233;
-  --accent-sec-600: 2 132 199;
-  --frost-400: 56 189 248;
-  --frost-500: 14 165 233;
-  --frost-600: 2 132 199;
-  --shadow-400: 96 165 250;
-  --shadow-500: 37 99 235;
-  --shadow-600: 29 78 216;
-  --gold-400: 251 191 36;
-  --gold-500: 217 119 6;
-  --gold-600: 146 64 14;
-  --theme-surface: 12 18 29;
-  --theme-surface-2: 19 28 44;
-  --theme-line: 162 202 246;
-  --line-hairline: 162 202 246;
-  --line-subtle: 37 99 235;
-  --theme-glow: 37 99 235;
-  --theme-background-overlay:
-    radial-gradient(ellipse 78% 42% at 50% -10%, rgb(37 99 235 / 0.12), transparent 62%);
+    radial-gradient(ellipse 76% 46% at 14% -8%, rgb(117 69 217 / 0.14), transparent 64%),
+    radial-gradient(ellipse 62% 40% at 88% 4%, rgb(57 117 232 / 0.11), transparent 68%);
 }

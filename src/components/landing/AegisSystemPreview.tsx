@@ -36,7 +36,7 @@ const PREVIEW_TABS: { id: PreviewTabId; label: string; scope: string; icon: type
   { id: 'study', label: 'Study', scope: 'Focus & Revisions', icon: BookOpen },
   { id: 'leaderboard', label: 'Leaderboard', scope: 'Live Standings', icon: Medal },
   { id: 'profile', label: 'Profile', scope: '20 Ranks & Gear', icon: UserRound },
-  { id: 'settings', label: 'Settings', scope: 'Themes & Sync', icon: Settings },
+  { id: 'settings', label: 'Settings', scope: 'Atmosphere & Sync', icon: Settings },
 ];
 
 export function AegisSystemPreview() {
@@ -132,7 +132,7 @@ export function AegisSystemPreview() {
                       >
                         <span className="flex items-center gap-2.5 truncate">
                           {done ? (
-                            <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+                            <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0" />
                           ) : (
                             <Circle size={16} className="text-ink-400 shrink-0" />
                           )}
@@ -246,9 +246,9 @@ export function AegisSystemPreview() {
               <span className="text-xs font-semibold text-ink-200 block">Weekly Subject Allocation</span>
               <div className="space-y-3 pt-1">
                 {[
-                  { name: 'Mathematics', pct: 82, mins: '195m / 240m', color: '#818cf8' },
-                  { name: 'Systems Architecture', pct: 64, mins: '115m / 180m', color: '#38bdf8' },
-                  { name: 'Languages & Reading', pct: 50, mins: '60m / 120m', color: '#34d399' },
+                  { name: 'Mathematics', pct: 82, mins: '195m / 240m', color: '#7545D9' },
+                  { name: 'Systems Architecture', pct: 64, mins: '115m / 180m', color: '#3975E8' },
+                  { name: 'Languages & Reading', pct: 50, mins: '60m / 120m', color: '#8C5CFF' },
                 ].map((subj) => (
                   <div key={subj.name} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
@@ -268,7 +268,7 @@ export function AegisSystemPreview() {
         {activeTab === 'leaderboard' && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-7 space-y-2.5">
-              <div className="flex items-center gap-2 text-gold-400">
+              <div className="flex items-center gap-2 text-accent-400">
                 <Award size={17} />
                 <span className="text-xs font-semibold">Live Multi-Mode Standings</span>
               </div>
@@ -285,7 +285,7 @@ export function AegisSystemPreview() {
                 <span>Weekly standings reset cleanly by ISO week</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <CheckCircle2 size={14} className="text-accent-sec-400 shrink-0" />
                 <span>Canonical Hunter Rank computed from XP</span>
               </li>
               <li className="flex items-center gap-2">
@@ -301,7 +301,7 @@ export function AegisSystemPreview() {
             <div className="flex flex-wrap items-center gap-4 pb-5 border-b border-white/[0.08]">
               <RankBadge rank={sampleRank} size="md" />
               <div className="space-y-1">
-                <span className="text-xs font-medium text-gold-400">Hunter Identity &amp; 20-Rank Roadmap</span>
+                <span className="text-xs font-medium text-accent-400">Hunter Identity &amp; 20-Rank Roadmap</span>
                 <h4 className="font-display text-lg font-bold text-ink-100">Weapons, Shields, Auras &amp; Titles</h4>
                 <p className="text-xs text-ink-400">
                   Claim rank rewards at every milestone from E-Rank through System Overlord and equip them to your profile.
@@ -322,20 +322,20 @@ export function AegisSystemPreview() {
                 <span className="text-xs font-semibold text-ink-100">7-Category System Calibration</span>
               </div>
               <p className="text-xs text-ink-300 leading-relaxed">
-                Configure themes, backdrop layers, identity codename, daily routine toggles, notifications, privacy, accessibility, and real-time sync diagnostics.
+                Configure Dark Hunter OS atmosphere, backdrop layers, identity codename, daily routine toggles, notifications, privacy, accessibility, and real-time sync diagnostics.
               </p>
-              <div className="grid grid-cols-4 gap-2 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 {[
-                  { name: 'Void', hex: '#6366f1' },
-                  { name: 'Nexus', hex: '#0891b2' },
-                  { name: 'Forge', hex: '#c2410c' },
-                  { name: 'Titan', hex: '#b47808' },
+                  { name: 'Obsidian Base', hex: '#05060B' },
+                  { name: 'Deep Navy', hex: '#0D1222' },
+                  { name: 'Electric Blue', hex: '#3975E8' },
+                  { name: 'Royal Violet', hex: '#8C5CFF' },
                 ].map((t) => (
                   <div
                     key={t.name}
                     className="border border-white/[0.1] rounded-lg px-2.5 py-2 flex items-center gap-2 text-xs text-ink-200"
                   >
-                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: t.hex }} />
+                    <span className="h-2.5 w-2.5 rounded-full shrink-0 border border-white/25" style={{ backgroundColor: t.hex }} />
                     <span className="truncate">{t.name}</span>
                   </div>
                 ))}
@@ -343,15 +343,15 @@ export function AegisSystemPreview() {
             </div>
             <ul className="md:col-span-5 space-y-2 border-t md:border-t-0 md:border-l border-white/[0.08] pt-5 md:pt-0 md:pl-6 text-xs text-ink-300">
               <li className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                <span>All 8 themes supported</span>
+                <CheckCircle2 size={14} className="text-accent-sec-400 shrink-0" />
+                <span>Unified Dark Hunter OS palette</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <CheckCircle2 size={14} className="text-accent-sec-400 shrink-0" />
                 <span>Live Sync Queue &amp; Retry telemetry</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                <CheckCircle2 size={14} className="text-accent-sec-400 shrink-0" />
                 <span>Reduced Motion &amp; High Contrast modes</span>
               </li>
             </ul>

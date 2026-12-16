@@ -1,19 +1,22 @@
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'secret';
 
 export const RARITY_META: Record<Rarity, { label: string; color: string; glow: string; weight: number }> = {
-  common: { label: 'Common', color: '#9ca3af', glow: 'rgba(156,163,175,0.4)', weight: 50 },
-  rare: { label: 'Rare', color: '#3b82f6', glow: 'rgba(59,130,246,0.5)', weight: 30 },
-  epic: { label: 'Epic', color: '#a855f7', glow: 'rgba(168,85,247,0.6)', weight: 15 },
-  legendary: { label: 'Legendary', color: '#f59e0b', glow: 'rgba(245,158,11,0.7)', weight: 4.5 },
-  mythic: { label: 'Mythic', color: '#ec4899', glow: 'rgba(236,72,153,0.75)', weight: 0.4 },
-  secret: { label: 'Secret', color: '#fbbf24', glow: 'rgba(251,191,36,0.9)', weight: 0.1 },
+  common: { label: 'Common', color: '#707991', glow: 'rgba(112,121,145,0.4)', weight: 50 },
+  rare: { label: 'Rare', color: '#3975E8', glow: 'rgba(57,117,232,0.5)', weight: 30 },
+  epic: { label: 'Epic', color: '#7545D9', glow: 'rgba(117,69,217,0.6)', weight: 15 },
+  legendary: { label: 'Legendary', color: '#8C5CFF', glow: 'rgba(140,92,255,0.72)', weight: 4.5 },
+  mythic: { label: 'Mythic', color: '#5E72FF', glow: 'rgba(94,114,255,0.75)', weight: 0.4 },
+  secret: { label: 'Secret', color: '#A78BFA', glow: 'rgba(167,139,250,0.9)', weight: 0.1 },
 };
 
 export interface Aura {
   id: string;
   name: string;
   rarity: Rarity;
+  /** Canonical SQL aura_color stored/mapped by sync_my_leaderboard_entry */
   color: string;
+  /** Unified Dark Hunter OS UI rendering color */
+  displayColor: string;
   /** 0-100 visual intensity */
   intensity: number;
   description: string;
@@ -21,47 +24,74 @@ export interface Aura {
 
 export const AURAS: Aura[] = [
   // Common
-  { id: 'ember', name: 'Ember Aura', rarity: 'common', color: '#ff7a18', intensity: 30, description: 'A warm flicker of determination.' },
-  { id: 'breeze', name: 'Breeze Aura', rarity: 'common', color: '#7dd3fc', intensity: 30, description: 'A gentle wind at your back.' },
-  { id: 'mist', name: 'Mist Aura', rarity: 'common', color: '#cbd5e1', intensity: 30, description: 'Soft and elusive.' },
-  { id: 'stone', name: 'Stone Aura', rarity: 'common', color: '#a8a29e', intensity: 35, description: 'Unmovable resolve.' },
-  { id: 'bronze', name: 'Bronze Aura', rarity: 'common', color: '#b45309', intensity: 35, description: 'Forged in effort.' },
+  { id: 'ember', name: 'Ember Aura', rarity: 'common', color: '#ff7a18', displayColor: '#3975E8', intensity: 30, description: 'A quiet spark of cold resolve.' },
+  { id: 'breeze', name: 'Breeze Aura', rarity: 'common', color: '#7dd3fc', displayColor: '#8CA8E8', intensity: 30, description: 'A gentle wind at your back.' },
+  { id: 'mist', name: 'Mist Aura', rarity: 'common', color: '#cbd5e1', displayColor: '#A3A9BD', intensity: 30, description: 'Soft and elusive.' },
+  { id: 'stone', name: 'Stone Aura', rarity: 'common', color: '#a8a29e', displayColor: '#707991', intensity: 35, description: 'Unmovable resolve.' },
+  { id: 'bronze', name: 'Bronze Aura', rarity: 'common', color: '#b45309', displayColor: '#5E6D91', intensity: 35, description: 'Forged in effort.' },
   // Rare
-  { id: 'frost', name: 'Frost Aura', rarity: 'rare', color: '#38bdf8', intensity: 50, description: 'Cold, sharp focus.' },
-  { id: 'storm', name: 'Storm Aura', rarity: 'rare', color: '#6366f1', intensity: 55, description: 'Crackling energy.' },
-  { id: 'crimson', name: 'Crimson Aura', rarity: 'rare', color: '#ef4444', intensity: 55, description: 'Burning passion.' },
-  { id: 'azure', name: 'Azure Aura', rarity: 'rare', color: '#3b82f6', intensity: 55, description: 'Deep and steady.' },
-  { id: 'phantom', name: 'Phantom Aura', rarity: 'rare', color: '#8b5cf6', intensity: 60, description: 'A ghostly presence.' },
+  { id: 'frost', name: 'Frost Aura', rarity: 'rare', color: '#38bdf8', displayColor: '#4E8BFF', intensity: 50, description: 'Cold, sharp focus.' },
+  { id: 'storm', name: 'Storm Aura', rarity: 'rare', color: '#6366f1', displayColor: '#5260E6', intensity: 55, description: 'Crackling energy.' },
+  { id: 'crimson', name: 'Crimson Aura', rarity: 'rare', color: '#ef4444', displayColor: '#5942B8', intensity: 55, description: 'Deep relentless focus.' },
+  { id: 'azure', name: 'Azure Aura', rarity: 'rare', color: '#3b82f6', displayColor: '#3975E8', intensity: 55, description: 'Deep and steady.' },
+  { id: 'phantom', name: 'Phantom Aura', rarity: 'rare', color: '#8b5cf6', displayColor: '#7545D9', intensity: 60, description: 'A ghostly presence.' },
   // Epic
-  { id: 'void', name: 'Void Aura', rarity: 'epic', color: '#1e1b4b', intensity: 70, description: 'The pull of nothingness.' },
-  { id: 'eclipse', name: 'Eclipse Aura', rarity: 'epic', color: '#4c1d95', intensity: 70, description: 'Shadow over light.' },
-  { id: 'inferno', name: 'Inferno Aura', rarity: 'epic', color: '#dc2626', intensity: 75, description: 'An unquenchable blaze.' },
-  { id: 'celestial', name: 'Celestial Aura', rarity: 'epic', color: '#fbbf24', intensity: 75, description: 'Touched by the heavens.' },
-  { id: 'titan', name: 'Titan Aura', rarity: 'epic', color: '#0ea5e9', intensity: 75, description: 'The strength of giants.' },
+  { id: 'void', name: 'Void Aura', rarity: 'epic', color: '#1e1b4b', displayColor: '#273252', intensity: 70, description: 'The pull of nothingness.' },
+  { id: 'eclipse', name: 'Eclipse Aura', rarity: 'epic', color: '#4c1d95', displayColor: '#433A9E', intensity: 70, description: 'Shadow over light.' },
+  { id: 'inferno', name: 'Inferno Aura', rarity: 'epic', color: '#dc2626', displayColor: '#5B45D6', intensity: 75, description: 'An unquenchable surge.' },
+  { id: 'celestial', name: 'Celestial Aura', rarity: 'epic', color: '#fbbf24', displayColor: '#6E8EFF', intensity: 75, description: 'Touched by the upper vault.' },
+  { id: 'titan', name: 'Titan Aura', rarity: 'epic', color: '#0ea5e9', displayColor: '#2856B8', intensity: 75, description: 'The strength of giants.' },
   // Legendary
-  { id: 'shadow_monarch', name: 'Shadow Monarch Aura', rarity: 'legendary', color: '#7c3aed', intensity: 90, description: 'Command of the shadow army.' },
-  { id: 'solar', name: 'Solar Aura', rarity: 'legendary', color: '#f59e0b', intensity: 90, description: 'Radiant as the sun.' },
-  { id: 'dragon', name: 'Dragon Aura', rarity: 'legendary', color: '#16a34a', intensity: 90, description: 'The aura of the ancient wyrms.' },
-  { id: 'divine', name: 'Divine Aura', rarity: 'legendary', color: '#fde68a', intensity: 90, description: 'Blessed by the divine.' },
-  { id: 'eternal', name: 'Eternal Aura', rarity: 'legendary', color: '#a78bfa', intensity: 90, description: 'Beyond the flow of time.' },
+  { id: 'shadow_monarch', name: 'Shadow Monarch Aura', rarity: 'legendary', color: '#7c3aed', displayColor: '#7545D9', intensity: 90, description: 'Command of the shadow army.' },
+  { id: 'solar', name: 'Solar Aura', rarity: 'legendary', color: '#f59e0b', displayColor: '#5D7CFF', intensity: 90, description: 'Brilliant indigo radiance.' },
+  { id: 'dragon', name: 'Dragon Aura', rarity: 'legendary', color: '#16a34a', displayColor: '#3975E8', intensity: 90, description: 'The aura of the ancient wyrms.' },
+  { id: 'divine', name: 'Divine Aura', rarity: 'legendary', color: '#fde68a', displayColor: '#9D7BFF', intensity: 90, description: 'Elevated sovereign aura.' },
+  { id: 'eternal', name: 'Eternal Aura', rarity: 'legendary', color: '#a78bfa', displayColor: '#8C5CFF', intensity: 90, description: 'Beyond the flow of time.' },
   // Mythic
-  { id: 'abyss', name: 'Abyss Aura', rarity: 'mythic', color: '#0f172a', intensity: 95, description: 'Stares back from the deep.' },
-  { id: 'cosmic', name: 'Cosmic Aura', rarity: 'mythic', color: '#6366f1', intensity: 95, description: 'Woven from stardust.' },
-  { id: 'chaos', name: 'Chaos Aura', rarity: 'mythic', color: '#be123c', intensity: 95, description: 'Order undone.' },
-  { id: 'infinity', name: 'Infinity Aura', rarity: 'mythic', color: '#0891b2', intensity: 95, description: 'Without end.' },
-  { id: 'ragnarok', name: 'Ragnarok Aura', rarity: 'mythic', color: '#b91c1c', intensity: 95, description: 'The end of all things.' },
+  { id: 'abyss', name: 'Abyss Aura', rarity: 'mythic', color: '#0f172a', displayColor: '#151D35', intensity: 95, description: 'Stares back from the deep.' },
+  { id: 'cosmic', name: 'Cosmic Aura', rarity: 'mythic', color: '#6366f1', displayColor: '#5B62F0', intensity: 95, description: 'Woven from starlight.' },
+  { id: 'chaos', name: 'Chaos Aura', rarity: 'mythic', color: '#be123c', displayColor: '#693ED9', intensity: 95, description: 'Order refracted.' },
+  { id: 'infinity', name: 'Infinity Aura', rarity: 'mythic', color: '#0891b2', displayColor: '#2856B8', intensity: 95, description: 'Without end.' },
+  { id: 'ragnarok', name: 'Ragnarok Aura', rarity: 'mythic', color: '#b91c1c', displayColor: '#433A9E', intensity: 95, description: 'The convergence of all things.' },
   // Secret / Limited
-  { id: 'sung', name: 'Sung Aura', rarity: 'secret', color: '#facc15', intensity: 100, description: 'The aura of the Solo Leveler.' },
-  { id: 'black_flame', name: 'Black Flame Aura', rarity: 'secret', color: '#18181b', intensity: 100, description: 'Fire that consumes shadow itself.' },
-  { id: 'blood_moon', name: 'Blood Moon Aura', rarity: 'secret', color: '#dc2626', intensity: 100, description: 'Rises once an age.' },
-  { id: 'necromancer', name: 'Necromancer Aura', rarity: 'secret', color: '#4c1d95', intensity: 100, description: 'Master of the fallen.' },
-  { id: 'world_breaker', name: 'World Breaker Aura', rarity: 'secret', color: '#f59e0b', intensity: 100, description: 'Shatters the very world.' },
-  { id: 'dimensional', name: 'Dimensional Aura', rarity: 'secret', color: '#06b6d4', intensity: 100, description: 'Between worlds.' },
-  { id: 'eclipse_monarch', name: 'Eclipse Monarch Aura', rarity: 'secret', color: '#7c3aed', intensity: 100, description: 'Ruler of the eclipse.' },
-  { id: 'genesis', name: 'Genesis Aura', rarity: 'secret', color: '#fde68a', intensity: 100, description: 'The first aura.' },
-  { id: 'void_king', name: 'Void King Aura', rarity: 'secret', color: '#1e1b4b', intensity: 100, description: 'Sovereign of the void.' },
-  { id: 'ascended_shadow', name: 'Ascended Shadow Aura', rarity: 'secret', color: '#a78bfa', intensity: 100, description: 'Shadow transcended.' },
+  { id: 'sung', name: 'Sung Aura', rarity: 'secret', color: '#facc15', displayColor: '#8C5CFF', intensity: 100, description: 'The aura of the Solo Ascendant.' },
+  { id: 'black_flame', name: 'Black Flame Aura', rarity: 'secret', color: '#18181b', displayColor: '#273252', intensity: 100, description: 'Fire that consumes shadow itself.' },
+  { id: 'blood_moon', name: 'Blood Moon Aura', rarity: 'secret', color: '#dc2626', displayColor: '#6141C7', intensity: 100, description: 'Rises once an age.' },
+  { id: 'necromancer', name: 'Necromancer Aura', rarity: 'secret', color: '#4c1d95', displayColor: '#433A9E', intensity: 100, description: 'Master of the fallen.' },
+  { id: 'world_breaker', name: 'World Breaker Aura', rarity: 'secret', color: '#f59e0b', displayColor: '#3975E8', intensity: 100, description: 'Shatters the barrier.' },
+  { id: 'dimensional', name: 'Dimensional Aura', rarity: 'secret', color: '#06b6d4', displayColor: '#4E8BFF', intensity: 100, description: 'Between worlds.' },
+  { id: 'eclipse_monarch', name: 'Eclipse Monarch Aura', rarity: 'secret', color: '#7c3aed', displayColor: '#7545D9', intensity: 100, description: 'Ruler of the eclipse.' },
+  { id: 'genesis', name: 'Genesis Aura', rarity: 'secret', color: '#fde68a', displayColor: '#B49AFF', intensity: 100, description: 'The first aura.' },
+  { id: 'void_king', name: 'Void King Aura', rarity: 'secret', color: '#1e1b4b', displayColor: '#39306E', intensity: 100, description: 'Sovereign of the void.' },
+  { id: 'ascended_shadow', name: 'Ascended Shadow Aura', rarity: 'secret', color: '#a78bfa', displayColor: '#A78BFA', intensity: 100, description: 'Shadow transcended.' },
 ];
+
+const LEGACY_AURA_TO_DARK_HUNTER: Record<string, string> = {
+  '#ff7a18': '#3975E8',
+  '#b45309': '#5E6D91',
+  '#ef4444': '#5942B8',
+  '#dc2626': '#5B45D6',
+  '#fbbf24': '#6E8EFF',
+  '#f59e0b': '#5D7CFF',
+  '#16a34a': '#3975E8',
+  '#fde68a': '#9D7BFF',
+  '#be123c': '#693ED9',
+  '#b91c1c': '#433A9E',
+  '#facc15': '#8C5CFF',
+  '#06b6d4': '#4E8BFF',
+  '#0891b2': '#2856B8',
+  '#7dd3fc': '#8CA8E8',
+  '#38bdf8': '#4E8BFF',
+  '#0ea5e9': '#2856B8',
+  '#a8a29e': '#707991',
+};
+
+export function resolveDarkHunterAuraColor(color?: string | null): string | undefined {
+  if (!color) return undefined;
+  const trimmed = color.trim();
+  if (!trimmed) return undefined;
+  return LEGACY_AURA_TO_DARK_HUNTER[trimmed.toLowerCase()] ?? trimmed;
+}
 
 export interface Title {
   id: string;
@@ -241,16 +271,16 @@ export interface Frame {
 }
 
 export const FRAMES: Frame[] = [
-  { id: 'shadow_frame', name: 'Shadow Frame', rarity: 'rare', color: '#1e1b4b' },
-  { id: 'golden_frame', name: 'Golden Frame', rarity: 'epic', color: '#f59e0b' },
-  { id: 'crimson_frame', name: 'Crimson Frame', rarity: 'epic', color: '#dc2626' },
-  { id: 'frost_frame', name: 'Frost Frame', rarity: 'epic', color: '#38bdf8' },
-  { id: 'eclipse_frame', name: 'Eclipse Frame', rarity: 'legendary', color: '#7c3aed' },
-  { id: 'dragon_frame', name: 'Dragon Frame', rarity: 'legendary', color: '#16a34a' },
-  { id: 'void_frame', name: 'Void Frame', rarity: 'mythic', color: '#0f172a' },
-  { id: 'celestial_frame', name: 'Celestial Frame', rarity: 'mythic', color: '#fde68a' },
-  { id: 'monarch_frame', name: 'Monarch Frame', rarity: 'secret', color: '#a78bfa' },
-  { id: 'infinity_frame', name: 'Infinity Frame', rarity: 'secret', color: '#06b6d4' },
+  { id: 'shadow_frame', name: 'Shadow Frame', rarity: 'rare', color: '#151D35' },
+  { id: 'golden_frame', name: 'Monarch Frame', rarity: 'epic', color: '#7545D9' },
+  { id: 'crimson_frame', name: 'Obsidian Frame', rarity: 'epic', color: '#433A9E' },
+  { id: 'frost_frame', name: 'Frost Frame', rarity: 'epic', color: '#3975E8' },
+  { id: 'eclipse_frame', name: 'Eclipse Frame', rarity: 'legendary', color: '#8C5CFF' },
+  { id: 'dragon_frame', name: 'Cobalt Frame', rarity: 'legendary', color: '#2856B8' },
+  { id: 'void_frame', name: 'Void Frame', rarity: 'mythic', color: '#0D1222' },
+  { id: 'celestial_frame', name: 'Celestial Frame', rarity: 'mythic', color: '#9D7BFF' },
+  { id: 'monarch_frame', name: 'Sovereign Frame', rarity: 'secret', color: '#A78BFA' },
+  { id: 'infinity_frame', name: 'Infinity Frame', rarity: 'secret', color: '#4E8BFF' },
 ];
 
 export interface BackgroundItem {
@@ -262,16 +292,16 @@ export interface BackgroundItem {
 }
 
 export const BACKGROUNDS: BackgroundItem[] = [
-  { id: 'shadow_realm', name: 'Shadow Realm', rarity: 'rare', css: 'radial-gradient(circle at 30% 20%, #1e1b4b, #05060a 70%)' },
-  { id: 'crimson_eclipse_bg', name: 'Crimson Eclipse', rarity: 'epic', css: 'radial-gradient(circle at 70% 30%, #7f1d1d, #05060a 70%)' },
-  { id: 'frozen_kingdom', name: 'Frozen Kingdom', rarity: 'epic', css: 'radial-gradient(circle at 50% 10%, #0c4a6e, #05060a 70%)' },
-  { id: 'celestial_sky', name: 'Celestial Sky', rarity: 'epic', css: 'radial-gradient(circle at 50% 20%, #1e3a8a, #05060a 70%)' },
-  { id: 'dragons_lair', name: "Dragon's Lair", rarity: 'legendary', css: 'radial-gradient(circle at 40% 60%, #14532d, #05060a 70%)' },
-  { id: 'abyss_gate', name: 'Abyss Gate', rarity: 'legendary', css: 'radial-gradient(circle at 60% 40%, #4c1d95, #05060a 70%)' },
-  { id: 'mystic_forest', name: 'Mystic Forest', rarity: 'rare', css: 'radial-gradient(circle at 30% 70%, #064e3b, #05060a 70%)' },
-  { id: 'neon_city', name: 'Neon City', rarity: 'epic', css: 'linear-gradient(135deg, #0f172a, #1e1b4b, #0c4a6e)' },
-  { id: 'galaxy_horizon', name: 'Galaxy Horizon', rarity: 'legendary', css: 'radial-gradient(circle at 50% 50%, #312e81, #05060a 70%)' },
-  { id: 'throne_of_monarch', name: 'Throne of Monarch', rarity: 'secret', css: 'radial-gradient(circle at 50% 30%, #78350f, #05060a 70%)' },
+  { id: 'shadow_realm', name: 'Shadow Realm', rarity: 'rare', css: 'radial-gradient(circle at 28% 18%, #1D214A, #05060B 72%)' },
+  { id: 'crimson_eclipse_bg', name: 'Violet Eclipse', rarity: 'epic', css: 'radial-gradient(circle at 72% 24%, #39306E, #05060B 72%)' },
+  { id: 'frozen_kingdom', name: 'Cobalt Horizon', rarity: 'epic', css: 'radial-gradient(circle at 50% 10%, #19326B, #05060B 72%)' },
+  { id: 'celestial_sky', name: 'Celestial Sky', rarity: 'epic', css: 'radial-gradient(circle at 50% 20%, #1E3A8A, #05060B 72%)' },
+  { id: 'dragons_lair', name: 'Obsidian Vault', rarity: 'legendary', css: 'radial-gradient(circle at 40% 60%, #151D35, #05060B 72%)' },
+  { id: 'abyss_gate', name: 'Abyss Gate', rarity: 'legendary', css: 'radial-gradient(circle at 60% 35%, #433A9E, #05060B 72%)' },
+  { id: 'mystic_forest', name: 'Deep Navy Mist', rarity: 'rare', css: 'radial-gradient(circle at 30% 70%, #11182B, #05060B 72%)' },
+  { id: 'neon_city', name: 'Hunter Grid', rarity: 'epic', css: 'linear-gradient(135deg, #080B14, #151D35, #2856B8)' },
+  { id: 'galaxy_horizon', name: 'Galaxy Horizon', rarity: 'legendary', css: 'radial-gradient(circle at 50% 50%, #312E81, #05060B 72%)' },
+  { id: 'throne_of_monarch', name: 'Throne of Monarch', rarity: 'secret', css: 'radial-gradient(circle at 50% 28%, #4C2A96, #05060B 72%)' },
 ];
 
 export interface Badge {

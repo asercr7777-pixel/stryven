@@ -1,8 +1,8 @@
 import { sanitizeCssHexColor, sanitizeMediaUrl } from '../../lib/progression';
 
 const AVATARS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲', '💀', '🤴', '🥷', '🧙'];
-const NAME_COLORS = ['#f4c95d', '#a78bfa', '#5cecff', '#76f5bd', '#fb7185', '#38bdf8', '#fbbf24', '#ec4899'];
-const BANNER_COLORS = ['#1e1b4b', '#0c4a6e', '#14532d', '#4c1d95', '#0f172a', '#7f1d1d', '#78350f', '#831843'];
+const NAME_COLORS = ['#E5E7F2', '#A78BFA', '#8C5CFF', '#7545D9', '#3975E8', '#5E8BFF', '#93A8E8', '#6B5CE7'];
+const BANNER_COLORS = ['#0D1222', '#11182B', '#151D35', '#1D1B4B', '#162347', '#261C4D', '#0B1020', '#192341'];
 
 interface PersonalizationPanelProps {
   username: string;

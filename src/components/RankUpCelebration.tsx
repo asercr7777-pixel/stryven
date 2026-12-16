@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Award, Check, Crown, Lock, Sparkles, X } from 'lucide-react';
 import { RANKS, type Rank, getRankIndex } from '../data/ranks';
-import { getRankCssVars, getRankTheme } from '../data/rankThemes';
+import { getRankTheme } from '../data/rankThemes';
 import { RankBadge } from './ui/RankBadge';
 
 type RankUpDetail = { rank: Rank; previousRank: Rank; xp: number };
@@ -12,10 +12,15 @@ interface RankUpCelebrationProps {
   reducedMotion?: boolean;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function RankUpCelebration({ xp, claimedRankIds, reducedMotion = false }: RankUpCelebrationProps) {
   const [detail, setDetail] = useState<RankUpDetail | null>(null);
   const [open, setOpen] = useState(false);
+  const modalRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const claimed = useMemo(() => new Set(claimedRankIds), [claimedRankIds]);
 
   useEffect(() => {
@@ -31,10 +36,26 @@ export function RankUpCelebration({ xp, claimedRankIds, reducedMotion = false }:
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !modalRef.current) return;
+      const focusables = Array.from(modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => el.offsetParent !== null || el === document.activeElement,
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
     const previousOverflow = document.body.style.overflow;
@@ -46,6 +67,9 @@ export function RankUpCelebration({ xp, claimedRankIds, reducedMotion = false }:
       window.cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
+      if (previousFocusRef.current && document.contains(previousFocusRef.current)) {
+        previousFocusRef.current.focus();
+      }
     };
   }, [open]);
 
@@ -61,14 +85,13 @@ export function RankUpCelebration({ xp, claimedRankIds, reducedMotion = false }:
   return (
     <div
       className={`rank-up-overlay ${reducedMotion ? 'reduced-motion' : ''}`}
-      data-rank={current.id}
-      style={getRankCssVars(current.id)}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) setOpen(false);
       }}
     >
       <section
+        ref={modalRef}
         className="rank-up-modal text-ink-100"
         role="dialog"
         aria-modal="true"

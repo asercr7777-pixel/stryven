@@ -19,7 +19,7 @@ import { NAV_ITEMS, type ViewId } from '../../lib/navigation';
 import { useAuth } from '../../lib/auth';
 import { useStore } from '../../store/useStore';
 import { getNextRank, getRankByXp } from '../../data/ranks';
-import { getRankCssVars, getRankTheme } from '../../data/rankThemes';
+import { getRankTheme } from '../../data/rankThemes';
 import { playSound } from '../../lib/sound';
 import { Drawer } from '../ui/Drawer';
 import { RankBadge } from '../ui/RankBadge';
@@ -106,13 +106,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
   );
 
   return (
-    <div
-      className="hunter-shell"
-      data-theme={state.theme}
-      data-rank={rank.id}
-      data-module={current}
-      style={getRankCssVars(rank.id)}
-    >
+    <div className="hunter-shell" data-module={current}>
       <aside className="hunter-sidebar" aria-label="STRYVEN workspace sidebar">
         <button type="button" onClick={() => handleNav('dashboard')} className="hunter-brand" aria-label="STRYVEN Dashboard">
           <span className="hunter-brand-symbol">
@@ -137,7 +131,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
             <RankBadge rank={rank} size="sm" showRing={false} />
             <span className="hunter-identity-name">
               <strong>{state.username || 'Hunter'}</strong>
-              <small style={{ color: rankTheme.highlightHex }}>{rank.name}</small>
+              <small className="text-accent-400">{rank.name}</small>
             </span>
             <span className="hunter-level">LV.{state.level}</span>
           </div>

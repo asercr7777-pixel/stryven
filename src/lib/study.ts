@@ -22,14 +22,14 @@ export type StudyTimerMode = 'stopwatch' | 'pomodoro';
 export type PomodoroPhase = 'focus' | 'break';
 
 export const STUDY_SUBJECT_COLORS = [
-  '#38bdf8', // Frost Cyan
-  '#f59e0b', // Forge Amber
-  '#a78bfa', // Void Violet
-  '#34d399', // Emerald
-  '#f43f5e', // Crimson
-  '#fbbf24', // Sovereign Gold
-  '#60a5fa', // Nexus Blue
-  '#fb7185', // Rose
+  '#3975E8', // Electric Blue
+  '#7545D9', // Deep Purple
+  '#8C5CFF', // Bright Violet
+  '#433A9E', // Deep Indigo
+  '#2856B8', // Cobalt Blue
+  '#5E7CE8', // Azure Steel
+  '#A78BFA', // Sovereign Violet
+  '#707991', // Muted Slate
 ] as const;
 
 export interface StudySubject {

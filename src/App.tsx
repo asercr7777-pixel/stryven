@@ -16,7 +16,6 @@ import { InstallButton } from './components/pwa/InstallButton';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { isSupabaseConfigured } from './lib/supabase';
 import { RankUpCelebration } from './components/RankUpCelebration';
-import { getRankByXp } from './data/ranks';
 
 
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -184,14 +183,8 @@ function AppContent() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [state.accessibility?.reducedMotion]);
 
-  const activeRankId = getRankByXp(state.xp).id;
-
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', state.theme);
-    document.body.setAttribute('data-theme', state.theme);
-    root.setAttribute('data-rank', activeRankId);
-    document.body.setAttribute('data-rank', activeRankId);
     if (state.accessibility?.reducedMotion) root.setAttribute('data-reduced-motion', 'true');
     else root.removeAttribute('data-reduced-motion');
     if (state.accessibility?.highContrast) root.setAttribute('data-high-contrast', 'true');
@@ -199,15 +192,11 @@ function AppContent() {
     if (state.accessibility?.compactDensity) root.setAttribute('data-compact-density', 'true');
     else root.removeAttribute('data-compact-density');
     return () => {
-      root.removeAttribute('data-theme');
-      document.body.removeAttribute('data-theme');
-      root.removeAttribute('data-rank');
-      document.body.removeAttribute('data-rank');
       root.removeAttribute('data-reduced-motion');
       root.removeAttribute('data-high-contrast');
       root.removeAttribute('data-compact-density');
     };
-  }, [state.theme, activeRankId, state.accessibility]);
+  }, [state.accessibility]);
 
   const handleNavigate = (target: ViewId) => {
     runRouteTransition(() => {
@@ -322,7 +311,7 @@ function AppContent() {
     state.workoutSessions.length === 0;
 
   return (
-    <div className="relative min-h-[100dvh] text-ink-100" data-theme={state.theme}>
+    <div className="relative min-h-[100dvh] text-ink-100">
       <Background />
       <ToastContainer />
       <Confetti />

@@ -20,9 +20,9 @@ export function ProgressBar({
 
   const fillClass =
     tone === 'gold'
-      ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+      ? 'bg-gradient-to-r from-accent-500 to-accent-400'
       : tone === 'emerald'
-        ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+        ? 'bg-gradient-to-r from-accent-sec-500 to-accent-sec-400'
         : 'xp-bar-fill';
 
   return (

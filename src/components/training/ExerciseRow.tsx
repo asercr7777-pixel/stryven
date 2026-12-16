@@ -29,14 +29,14 @@ export function ExerciseRow({
   return (
     <div
       className={`flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3 transition-colors ${
-        exercise.done ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.025]'
+        exercise.done ? 'bg-accent-sec-500/[0.07]' : 'hover:bg-white/[0.025]'
       }`}
     >
       <button
         type="button"
         onClick={() => onToggle(exercise.id)}
         className={`h-11 w-11 shrink-0 rounded-lg border flex items-center justify-center transition ${
-          exercise.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-white/20 text-ink-300 hover:border-accent-400'
+          exercise.done ? 'bg-accent-sec-500 border-accent-sec-400 text-white' : 'border-white/20 text-ink-300 hover:border-accent-400'
         }`}
         aria-label={exercise.done ? `Mark ${exercise.name} incomplete` : `Mark ${exercise.name} complete`}
       >

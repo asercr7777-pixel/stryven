@@ -159,7 +159,7 @@ export function StudyTimerDeck({
           <div className="flex items-center gap-2">
             <span
               className="h-9 w-2 shrink-0 rounded-[2px]"
-              style={{ backgroundColor: currentSubject?.color ?? '#38bdf8' }}
+              style={{ backgroundColor: currentSubject?.color ?? '#3975E8' }}
               aria-hidden="true"
             />
             <select

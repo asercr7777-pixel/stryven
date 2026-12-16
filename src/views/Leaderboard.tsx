@@ -241,7 +241,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         right={
           <div className="flex flex-wrap items-center gap-2">
             <div className="border border-white/[0.12] rounded-[4px] bg-ink-950/80 px-3.5 py-2 flex items-center gap-2 text-xs font-mono tabular-nums text-ink-300">
-              <Medal size={15} className="text-gold-400 shrink-0" />
+              <Medal size={15} className="text-accent-400 shrink-0" />
               <span>{weekKey}</span>
             </div>
             {cloudConfigured && (
@@ -283,8 +283,8 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       />
 
       {!cloudConfigured && (
-        <div className="border border-gold-500/35 rounded-[4px] bg-gold-500/[0.06] p-4 flex items-start gap-3">
-          <WifiOff size={18} className="text-gold-400 shrink-0 mt-0.5" />
+        <div className="border border-accent-400/35 rounded-[4px] bg-accent-500/[0.06] p-4 flex items-start gap-3">
+          <WifiOff size={18} className="text-accent-400 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-ink-100">Offline Local Mode Active</p>
             <p className="text-xs text-ink-300 mt-0.5">
@@ -295,7 +295,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       )}
 
       {schemaNotice && (
-        <div className="border border-gold-500/30 rounded-[4px] bg-ink-950/60 px-4 py-3 flex items-center gap-2.5 text-xs text-gold-400">
+        <div className="border border-accent-400/30 rounded-[4px] bg-ink-950/60 px-4 py-3 flex items-center gap-2.5 text-xs text-accent-400">
           <Info size={15} className="shrink-0" />
           <span>{schemaNotice}</span>
         </div>
@@ -311,7 +311,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
               <span
                 className={`font-mono text-xs font-bold px-2 py-0.5 rounded-sm border ${
                   showOnLeaderboard
-                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400'
+                    ? 'border-accent-sec-400/35 bg-accent-sec-500/10 text-accent-sec-400'
                     : 'border-white/15 bg-white/5 text-ink-400'
                 }`}
               >
@@ -417,7 +417,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
               {podiumEntries.map((entry) => {
                 const rank = getRankByXp(entry.xp);
                 const place = entry.rankPosition;
-                const medalColor = place === 1 ? '#facc15' : place === 2 ? '#cbd5e1' : '#f59e0b';
+                const medalColor = place === 1 ? '#8C5CFF' : place === 2 ? '#3975E8' : '#A3A9BD';
                 return (
                   <article
                     key={entry.id}
@@ -436,13 +436,13 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        {place === 1 && <Crown size={14} className="text-gold-400 shrink-0" />}
+                        {place === 1 && <Crown size={14} className="text-accent-400 shrink-0" />}
                         <h3 className="font-display text-sm font-bold text-ink-100 truncate">
                           {entry.username}
                           {entry.isCurrentUser ? ' (You)' : ''}
                         </h3>
                       </div>
-                      <p className="text-xs font-mono mt-0.5" style={{ color: rank.color }}>
+                      <p className="text-xs font-mono mt-0.5" style={{ color: getRankTheme(rank.id).highlightHex }}>
                         {rank.name} · LVL {entry.level}
                       </p>
                       <p className="mt-1.5 font-display text-base font-bold tabular-nums text-ink-100">
@@ -546,7 +546,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                         {entry.isCurrentUser ? ' (You)' : ''}
                       </p>
                       <p className="text-xs font-mono text-ink-400 truncate">
-                        <span style={{ color: rank.color }}>{rank.name}</span> · LVL {entry.level} · {entry.streak}d streak
+                        <span style={{ color: getRankTheme(rank.id).highlightHex }}>{rank.name}</span> · LVL {entry.level} · {entry.streak}d streak
                       </p>
                     </div>
                     <strong className="font-mono text-xs font-bold tabular-nums text-ink-100 shrink-0">
