@@ -320,3 +320,49 @@ test('reconcileStudyCollectionFromCloud merges remote updates while honoring per
   ]);
 });
 
+test('computeStudyAnalytics preserves past sessions across midnight rollover while separating today totals', () => {
+  const analyticsAfterMidnight = computeStudyAnalytics({
+    subjects: SAMPLE_SUBJECTS,
+    sessions: [
+      {
+        id: 'yesterday-1',
+        localId: 'yesterday-1',
+        subjectId: 'subj-algo',
+        subjectTitle: 'Algorithms',
+        subjectColor: '#38bdf8',
+        durationSeconds: 2400, // 40m
+        startedAt: 1000,
+        endedAt: 2401000,
+        dateKey: '2026-12-16',
+        xpAwarded: 120,
+        notes: '',
+      },
+      {
+        id: 'today-1',
+        localId: 'today-1',
+        subjectId: 'subj-lang',
+        subjectTitle: 'Japanese',
+        subjectColor: '#8C5CFF',
+        durationSeconds: 900, // 15m
+        startedAt: 3000000,
+        endedAt: 3900000,
+        dateKey: '2026-12-17',
+        xpAwarded: 45,
+        notes: '',
+      },
+    ],
+    tasks: [],
+    revisions: [],
+    goals: { dailyTargetMinutes: 60, weeklyTargetMinutes: 300 },
+    todayKey: '2026-12-17',
+  });
+
+  assert.equal(analyticsAfterMidnight.todayMinutes, 15);
+  assert.equal(analyticsAfterMidnight.todayStudyXp, 45);
+  // Both yesterday and today fall inside the same ISO week (2026-W51), so weekly minutes combine both cleanly
+  assert.equal(analyticsAfterMidnight.weeklyMinutes, 55);
+  assert.equal(analyticsAfterMidnight.totalMinutes, 55);
+  assert.equal(analyticsAfterMidnight.totalSessions, 2);
+});
+
+

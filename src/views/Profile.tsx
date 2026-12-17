@@ -1010,7 +1010,7 @@ function LoadoutSlot({
       <div className="flex items-center justify-between gap-2">
         <span className={`eyebrow-label ${toneClass}`}>{title}</span>
         {hasEquipped && (
-          <button type="button" onClick={onClear} className="text-xs text-ink-400 hover:text-ink-100 min-h-[36px] px-2">
+          <button type="button" onClick={onClear} className="text-xs text-ink-400 hover:text-ink-100 min-h-[44px] px-3">
             Clear
           </button>
         )}

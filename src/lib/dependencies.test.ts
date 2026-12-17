@@ -33,12 +33,21 @@ describe('Dependency security and package-lock synchronization', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')) as {
       name: string;
       version: string;
+      devDependencies?: Record<string, string>;
     };
     const lock = JSON.parse(fs.readFileSync(path.join(rootDir, 'package-lock.json'), 'utf8')) as PackageLockShape;
 
     assert.equal(lock.name, pkg.name);
     assert.equal(lock.version, pkg.version);
     assert.equal(lock.packages?.['']?.version, pkg.version);
+
+    const declaredVite = (pkg.devDependencies?.vite ?? '').replace(/^[~^]/, '');
+    assert.ok(declaredVite, 'Expected vite devDependency in package.json');
+    assert.equal(parseSemver(declaredVite)[0], 7, `Expected Vite 7.x declaration, got ${declaredVite}`);
+    assert.ok(
+      isAtLeast(declaredVite, [7, 3, 8]),
+      `package.json vite range must declare at least 7.3.8, got ${pkg.devDependencies?.vite}`,
+    );
   });
 
   it('pins patched Vite (>= 7.3.8 in 7.x) and patched semver across all resolved entries', () => {

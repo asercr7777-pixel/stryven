@@ -2,6 +2,7 @@ interface ProgressBarProps {
   value: number;
   max?: number;
   label?: string;
+  ariaLabel?: string;
   valueText?: string;
   compact?: boolean;
   tone?: 'accent' | 'gold' | 'emerald';
@@ -11,6 +12,7 @@ export function ProgressBar({
   value,
   max = 100,
   label,
+  ariaLabel,
   valueText,
   compact = false,
   tone = 'accent',
@@ -35,6 +37,7 @@ export function ProgressBar({
       )}
       <div
         role="progressbar"
+        aria-label={ariaLabel || label || `Progress (${Math.round(pct)}%)`}
         aria-valuenow={Math.round(pct)}
         aria-valuemin={0}
         aria-valuemax={100}

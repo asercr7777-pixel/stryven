@@ -21,6 +21,7 @@ export function XpBar({ xp, showNumbers = true, compact = false }: XpBarProps) {
       )}
       <div
         role="progressbar"
+        aria-label={`Level ${prog.level} XP progress (${Math.round(prog.pct)}%)`}
         aria-valuenow={Math.round(prog.pct)}
         aria-valuemin={0}
         aria-valuemax={100}

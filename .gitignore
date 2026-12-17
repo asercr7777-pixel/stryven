@@ -34,4 +34,11 @@ vite.config.*.timestamp-*.mjs
 !.env.example
 .aistudio
 .playwright-cli
+playwright-report
+test-results
+.system_generated
+.tempmediaStorage
+STRYVEN_RELEASE_BUNDLE.zip
+*.zip
+public/assets/aistudio/
 bun.lock

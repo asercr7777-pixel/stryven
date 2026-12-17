@@ -89,6 +89,16 @@ describe('calculateDisciplineScoreFromTasks', () => {
   it('returns 0 when no tasks exist', () => {
     assert.equal(calculateDisciplineScoreFromTasks([], {}, [], {}), 0);
   });
+
+  it('supports more than 20 unlimited Main Quests cleanly without artificial truncation', () => {
+    const core = Array.from({ length: 24 }, (_, idx) => ({
+      id: `main_${idx + 1}`,
+      enabled: true,
+    }));
+    const completed = Object.fromEntries(core.slice(0, 18).map((q) => [q.id, true]));
+    const score = calculateDisciplineScoreFromTasks(core, completed, [], {});
+    assert.equal(score, 75);
+  });
 });
 
 describe('sanitizeDayIndex and formatTimerClock', () => {

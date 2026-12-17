@@ -7,7 +7,7 @@ export interface XpSourceRule {
 export const XP_RULES: XpSourceRule[] = [
   {
     source: 'Main Quests',
-    reward: 'Up to 200 XP / quest',
+    reward: 'Up to 100 base XP / quest',
     rule: 'Awarded once per calendar day upon confirming completion. Core defaults span 40–100 XP.',
   },
   {
@@ -124,7 +124,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
       'Define your daily non-negotiables across core habits and unlimited custom quests, locked cleanly once completed per calendar day.',
     capabilities: [
       'Unlimited custom daily Main Quests',
-      'Configurable XP rewards up to 200 XP',
+      'Configurable base XP up to 100 XP',
       'Category filters & priority ordering',
       'Midnight calendar reset protection',
     ],
@@ -196,7 +196,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
       'Obsidian atmosphere & custom backdrops',
       'Offline queue & cloud sync status',
       'Reduced motion & high-contrast toggles',
-      'CSV / JSON export & account controls',
+      'Account security & PWA controls',
     ],
   },
 ];

@@ -16,6 +16,7 @@ import { InstallButton } from './components/pwa/InstallButton';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { isSupabaseConfigured } from './lib/supabase';
 import { RankUpCelebration } from './components/RankUpCelebration';
+import { getRouteSeoMeta } from './lib/seo';
 
 
 const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -141,6 +142,25 @@ function AppContent() {
   useEffect(() => {
     syncSoundFlag(state.soundEnabled);
   }, [state.soundEnabled]);
+
+  useEffect(() => {
+    if (loading || typeof document === 'undefined') return;
+    const seo = getRouteSeoMeta({
+      isAuthenticated: Boolean(user),
+      isReset,
+      publicScreen,
+      authMode,
+      view,
+    });
+    document.title = seo.title;
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.name = 'robots';
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.content = seo.robots;
+  }, [loading, user, isReset, publicScreen, authMode, view]);
 
   const userId = user?.id ?? null;
   const userMetadataUsername =

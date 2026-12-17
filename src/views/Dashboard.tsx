@@ -715,7 +715,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 type="button"
                 onClick={() => setQuoteOffset((prev) => prev + 1)}
                 aria-label="Rotate daily Hunter quote"
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-[4px] text-xs text-ink-300 hover:bg-white/[0.05] hover:text-ink-100 transition"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[4px] text-xs text-ink-300 hover:bg-white/[0.05] hover:text-ink-100 transition"
               >
                 <RefreshCw size={13} />
                 <span>Next</span>

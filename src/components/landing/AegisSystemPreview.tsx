@@ -105,9 +105,9 @@ export function AegisSystemPreview() {
             <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
               <div className="space-y-1">
                 <span className="text-xs font-medium text-accent-400">Daily Command Overview</span>
-                <h4 className="font-display text-xl font-bold text-ink-100">
+                <h3 className="font-display text-xl font-bold text-ink-100">
                   Active Rank, Daily Execution &amp; Live Progress
-                </h4>
+                </h3>
               </div>
               <RankBadge rank={sampleRank} size="sm" />
             </div>
@@ -160,9 +160,9 @@ export function AegisSystemPreview() {
         {activeTab === 'quests' && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             <div className="md:col-span-7 space-y-3">
-              <h4 className="font-display text-lg font-bold text-ink-100">Main Quests Ledger</h4>
+              <h3 className="font-display text-lg font-bold text-ink-100">Main Quests Ledger</h3>
               <p className="text-xs text-ink-300 leading-relaxed">
-                Customize unlimited recurring daily commitments, configure XP up to 200 per quest, and confirm completion once per calendar day.
+                Customize unlimited recurring daily commitments, configure base XP up to 100 per quest, and confirm completion once per calendar day.
               </p>
               <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
                 {CORE_TASKS.slice(0, 4).map((t) => (
@@ -175,7 +175,7 @@ export function AegisSystemPreview() {
             </div>
             <div className="md:col-span-5 border-t md:border-t-0 md:border-l border-white/[0.08] pt-5 md:pt-0 md:pl-6 flex flex-col justify-between gap-4">
               <div className="space-y-2">
-                <h5 className="text-sm font-semibold text-ink-100">Category Filtering</h5>
+                <h4 className="text-sm font-semibold text-ink-100">Category Filtering</h4>
                 <p className="text-xs text-ink-300 leading-relaxed">
                   Group quests by Physical, Mindset, Discipline, or Execution categories, reorder priorities, and filter across All, Pending, or Completed.
                 </p>
@@ -193,9 +193,9 @@ export function AegisSystemPreview() {
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
               <div>
                 <span className="text-xs font-medium text-accent-sec-400">6-Day Strength Split</span>
-                <h4 className="font-display text-lg font-bold text-ink-100 mt-0.5">
+                <h3 className="font-display text-lg font-bold text-ink-100 mt-0.5">
                   Structured Workouts, Live Clocks &amp; Rest Timers
-                </h4>
+                </h3>
               </div>
               <div className="flex items-center gap-2 font-mono text-sm font-bold text-ink-100 tabular-nums">
                 <Clock3 size={16} className="text-accent-400" />
@@ -226,9 +226,9 @@ export function AegisSystemPreview() {
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                 <div>
                   <span className="text-xs font-medium text-accent-400">Deep Work &amp; Spaced Revisions</span>
-                  <h4 className="font-display text-lg font-bold text-ink-100 mt-0.5">
+                  <h3 className="font-display text-lg font-bold text-ink-100 mt-0.5">
                     Pomodoro, Stopwatch, Tasks &amp; Revisions
-                  </h4>
+                  </h3>
                 </div>
                 <span className="font-mono text-sm font-bold text-accent-sec-400 tabular-nums">25:00</span>
               </div>
@@ -272,9 +272,9 @@ export function AegisSystemPreview() {
                 <Award size={17} />
                 <span className="text-xs font-semibold">Live Multi-Mode Standings</span>
               </div>
-              <h4 className="font-display text-lg font-bold text-ink-100">
+              <h3 className="font-display text-lg font-bold text-ink-100">
                 All-Time XP · Weekly Momentum · Streak Leaders
-              </h4>
+              </h3>
               <p className="text-xs text-ink-300 leading-relaxed">
                 Displays strictly real participating STRYVEN accounts synced via Supabase with zero simulated competitors.
               </p>
@@ -302,7 +302,7 @@ export function AegisSystemPreview() {
               <RankBadge rank={sampleRank} size="md" />
               <div className="space-y-1">
                 <span className="text-xs font-medium text-accent-400">Hunter Identity &amp; 20-Rank Roadmap</span>
-                <h4 className="font-display text-lg font-bold text-ink-100">Weapons, Shields, Auras &amp; Titles</h4>
+                <h3 className="font-display text-lg font-bold text-ink-100">Weapons, Shields, Auras &amp; Titles</h3>
                 <p className="text-xs text-ink-400">
                   Claim rank rewards at every milestone from E-Rank through System Overlord and equip them to your profile.
                 </p>

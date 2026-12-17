@@ -309,7 +309,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                     {
                       icon: Target,
                       title: 'Main Quests',
-                      meta: 'Up to 200 XP / quest',
+                      meta: 'Up to 100 base XP / quest',
                       desc: 'Confirm core commitments once daily.',
                       color: 'text-accent-400',
                     },
