@@ -17,6 +17,7 @@ import { StudyHistoryList } from '../components/study/StudyHistoryList';
 import { SubjectDetailDrawer } from '../components/study/SubjectDetailDrawer';
 import { toast } from '../components/ui/Toast';
 import { triggerConfetti } from '../components/ui/Confetti';
+import { getStudySessionDispatchFeedback } from '../lib/progressionDispatch';
 
 type StudyTab = 'overview' | 'focus' | 'subjects' | 'planner' | 'progress';
 
@@ -78,7 +79,7 @@ export function Study() {
     ? analytics.subjectBreakdown.find((b) => b.subjectId === inspectedSubject.id)
     : undefined;
 
-  function handleFinish() {
+  async function handleFinish() {
     const res = finishSession();
     if ('skippedBreak' in res && res.skippedBreak) {
       toast({ title: 'Break ended', message: 'Focus timer ready for your next block.', type: 'info' });
@@ -92,18 +93,21 @@ export function Study() {
       });
       return;
     }
-    if (!res.recorded) {
+    if (!res.recorded || !res.dispatchPromise) {
       toast({ title: 'Already logged', message: 'This study block was already saved.', type: 'info' });
       return;
     }
-    triggerConfetti(res.xpAwarded > 0 ? 38 : 20);
+    const outcome = await res.dispatchPromise;
+    const feedback = getStudySessionDispatchFeedback(outcome, {
+      durationLabel: formatStudyDuration(res.durationSeconds),
+      xpAwarded: res.xpAwarded,
+    });
+    if (!feedback) return;
+    if (feedback.showConfetti) triggerConfetti(feedback.confettiCount);
     toast({
-      title: 'Study session logged',
-      message:
-        'Saved ' +
-        formatStudyDuration(res.durationSeconds) +
-        (res.xpAwarded > 0 ? ' · +' + res.xpAwarded + ' XP awarded.' : ' · Time recorded.'),
-      type: res.xpAwarded > 0 ? 'reward' : 'success',
+      title: feedback.title,
+      message: feedback.message,
+      type: feedback.type,
     });
   }
 

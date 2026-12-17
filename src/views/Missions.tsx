@@ -254,7 +254,7 @@ export function Missions() {
                     <CatIcon size={16} />
                   </div>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[140px] flex-1">
                     <p className={`text-sm font-medium break-words ${complete ? 'line-through text-ink-400' : 'text-ink-100'}`}>
                       {task.label}
                     </p>
@@ -264,15 +264,18 @@ export function Missions() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1 ml-auto">
-                    {complete && (
-                      <span className="font-mono text-xs font-semibold text-accent-sec-400 px-2 py-0.5 rounded-[4px] bg-accent-sec-500/10 border border-accent-sec-400/25">
-                        Claimed
+                  <div className="flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-end gap-1 sm:ml-auto border-t border-white/[0.06] sm:border-t-0 pt-2 sm:pt-0">
+                    <div className="flex items-center gap-1.5">
+                      {complete && (
+                        <span className="font-mono text-xs font-semibold text-accent-sec-400 px-2 py-0.5 rounded-[4px] bg-accent-sec-500/10 border border-accent-sec-400/25">
+                          Claimed
+                        </span>
+                      )}
+                      <span className="font-mono text-xs font-bold tabular-nums text-accent-400 px-1.5">
+                        +{task.points} XP
                       </span>
-                    )}
-                    <span className="font-mono text-xs font-bold tabular-nums text-accent-400 px-1.5">
-                      +{task.points} XP
-                    </span>
+                    </div>
+                    <div className="flex items-center gap-0.5">
                     <button
                       type="button"
                       disabled={isFirst}
@@ -315,6 +318,7 @@ export function Missions() {
                     >
                       <Trash2 size={15} />
                     </button>
+                    </div>
                   </div>
                 </article>
               );

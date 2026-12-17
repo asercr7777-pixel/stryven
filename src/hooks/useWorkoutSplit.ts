@@ -10,6 +10,7 @@ import {
   MAX_WORKOUT_SESSION_SECONDS,
   sanitizeMediaUrl,
 } from '../lib/progression';
+import { getWorkoutSessionDispatchFeedback } from '../lib/progressionDispatch';
 import {
   canClaimLegacyWorkoutData,
   clampWorkoutDayIndex,
@@ -880,7 +881,8 @@ export function useWorkoutSplit() {
       const nextHistory = [entry, ...loadScopedHistory(scopeKey)].slice(0, 100);
       saveScopedHistory(scopeKey, nextHistory);
       setHistory(nextHistory);
-      saveWorkoutSession('custom', durationSeconds, {
+      const completedDayName = current.name;
+      const savePromise = saveWorkoutSession('custom', durationSeconds, {
         localId: entry.id,
         dayId: entry.dayId,
         dayName: entry.dayName,
@@ -890,10 +892,17 @@ export function useWorkoutSplit() {
         exerciseResults: entry.exerciseResults,
       });
       playSound('workoutComplete');
-      toast({
-        title: 'Training session queued for sync',
-        message: `${current.name} (${formatDuration(durationSeconds)}) recorded.`,
-        type: 'success',
+      void savePromise.then((outcome) => {
+        const feedback = getWorkoutSessionDispatchFeedback(outcome, {
+          dayName: completedDayName,
+          durationLabel: formatDuration(durationSeconds),
+        });
+        if (!feedback) return;
+        toast({
+          title: feedback.title,
+          message: feedback.message,
+          type: feedback.type,
+        });
       });
       window.dispatchEvent(new Event('stryven-workout-history-updated'));
       resetTimer();

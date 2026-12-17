@@ -33,7 +33,7 @@ export function PersonalizationPanel({
   onSelectNameColor,
   onSelectBannerColor,
 }: PersonalizationPanelProps) {
-  const safeBanner = sanitizeCssHexColor(bannerColor, '#1e1b4b');
+  const safeBanner = sanitizeCssHexColor(bannerColor, '#0D1222');
   const safeName = nameColor ? sanitizeCssHexColor(nameColor, '') || undefined : undefined;
   const safeAvatarImg = /^(?:https?:|data:|blob:)/i.test(avatar.trim()) ? sanitizeMediaUrl(avatar, 'image') : null;
 

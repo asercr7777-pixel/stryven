@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   coalesceSyncQueueOp,
+  enqueueSyncOpRecord,
+  getRpcDedupeKey,
   readSyncQueue,
+  removeSyncOp,
   writeSyncQueue,
   getCombinedSyncSnapshot,
   hasPendingPrefOps,
@@ -332,6 +335,67 @@ test('writeSyncQueue reports a domain error instead of silently losing changes w
     assert.match(snapshot.domains.study.detail, /storage is full/i);
   } finally {
     setActiveSyncUser(null);
+    if (originalWindow) {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      Reflect.deleteProperty(globalThis, 'window');
+    }
+  }
+});
+
+test('enqueueSyncOpRecord keeps two distinct same-day quests separate and removes only the targeted op', () => {
+  const originalWindow = globalThis.window;
+  const storage = new Map<string, string>();
+  const fakeWindow = {
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
+    },
+  } as unknown as Window;
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    writable: true,
+    value: fakeWindow,
+  });
+
+  try {
+    const first = enqueueSyncOpRecord('user-multi', {
+      kind: 'rpc',
+      action: 'complete_core_task',
+      todayKey: '2026-12-16',
+      payload: { taskId: 'sleep' },
+    });
+    const second = enqueueSyncOpRecord('user-multi', {
+      kind: 'rpc',
+      action: 'complete_core_task',
+      todayKey: '2026-12-16',
+      payload: { taskId: 'train' },
+    });
+
+    assert.equal(first.written, true);
+    assert.equal(second.written, true);
+    assert.ok(first.opId && second.opId && first.opId !== second.opId);
+    assert.notEqual(
+      getRpcDedupeKey('complete_core_task', '2026-12-16', { taskId: 'sleep' }),
+      getRpcDedupeKey('complete_core_task', '2026-12-16', { taskId: 'train' }),
+    );
+    assert.equal(readSyncQueue('user-multi').length, 2);
+
+    const afterRemoveFirst = removeSyncOp('user-multi', first.opId);
+    assert.equal(afterRemoveFirst.length, 1);
+    assert.equal(afterRemoveFirst[0].id, second.opId);
+    assert.equal(afterRemoveFirst[0].payload.taskId, 'train');
+  } finally {
     if (originalWindow) {
       Object.defineProperty(globalThis, 'window', {
         configurable: true,

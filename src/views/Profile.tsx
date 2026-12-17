@@ -191,7 +191,9 @@ export function Profile() {
       if (claimed) {
         toast({
           title: `${rankName} rewards claimed`,
-          message: 'The server verified the unlock and added it to your Profile Loadout.',
+          message: isSupabaseConfigured()
+            ? 'The server verified the unlock and added it to your Profile Loadout.'
+            : 'Added to your local Profile Loadout.',
           type: 'reward',
         });
       }

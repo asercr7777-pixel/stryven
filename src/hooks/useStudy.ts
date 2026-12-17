@@ -1281,6 +1281,7 @@ export function useStudy() {
       xpAwarded: result.xpAwarded,
       durationSeconds: duration,
       tooShort: false,
+      dispatchPromise: result.dispatchPromise,
     };
   }, [activeTimer, completeStudySession, scopeKey, selectedSubjectId, subjects]);
 

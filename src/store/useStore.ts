@@ -61,7 +61,9 @@ import { getMilestoneById, type Milestone } from '../data/milestones';
 import {
   consumePrefQueueKeys,
   enqueueSyncOp,
+  enqueueSyncOpRecord,
   getCombinedSyncSnapshot,
+  getRpcDedupeKey,
   hasPendingPrefOps,
   isNetworkSyncError,
   markSyncOpFailure,
@@ -78,6 +80,11 @@ import {
   type SyncSnapshot,
   writePrefLocalUpdatedAt,
 } from '../lib/sync';
+import {
+  getCoreTaskDispatchFeedback,
+  isTransientProgressionError,
+  type ProgressionDispatchResult,
+} from '../lib/progressionDispatch';
 import { toast } from '../components/ui/Toast';
 import { triggerConfetti } from '../components/ui/Confetti';
 
@@ -106,21 +113,6 @@ let missingDispatchRpc = false;
 let missingPreferencesRpc = false;
 let missingLeaderboardSyncRpc = false;
 let missingStudyCloudSchema = false;
-
-function isTransientProgressionError(error: unknown): boolean {
-  if (isNetworkSyncError(error)) return true;
-  if (!error || typeof error !== 'object') return false;
-  const value = error as { code?: unknown; message?: unknown; status?: unknown };
-  const code = typeof value.code === 'string' ? value.code.toUpperCase() : '';
-  const message = typeof value.message === 'string' ? value.message.toLowerCase() : '';
-  const status = typeof value.status === 'number' ? value.status : 0;
-  return (
-    status >= 500 ||
-    code.startsWith('08') ||
-    ['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014'].includes(code) ||
-    /network|fetch failed|failed to fetch|timeout|timed out|connection reset|temporarily unavailable|offline/.test(message)
-  );
-}
 
 function updateStoreSyncStatus(override?: Partial<DomainSyncState>) {
   const missingMigration = missingDispatchRpc || missingPreferencesRpc || missingLeaderboardSyncRpc;
@@ -170,20 +162,10 @@ function updateStoreSyncStatus(override?: Partial<DomainSyncState>) {
   });
 }
 
-function queueFailedProgressionAction(
-  userId: string,
-  action: string,
-  payload: Record<string, unknown>,
-  todayKey: string,
-  lastError?: string,
-) {
-  enqueueSyncOp(userId, {
-    kind: 'rpc',
-    action,
-    payload,
-    todayKey,
-    lastError,
-  });
+function updateQueuedOpError(userId: string, opId: string | null, lastError?: string) {
+  if (opId && lastError) {
+    markSyncOpFailure(userId, opId, lastError);
+  }
   writeScopedFallbackState(userId, globalState);
   updateStoreSyncStatus();
 }
@@ -673,35 +655,98 @@ function rollbackLocalWorkoutEntry(localId: string) {
   }
 }
 
-function dispatchProgressionAction(action: string, payload: Record<string, unknown> = {}): Promise<boolean> {
-  if (!isSupabaseConfigured() || !globalUserId) return Promise.resolve(true);
+function rollbackLocalStudyEntry(localId: string) {
+  const existing = (globalState.studySessions ?? []).find(
+    (entry) => entry.localId === localId || entry.id === localId,
+  );
+  if (!existing) return;
+  globalState = {
+    ...globalState,
+    studySessions: (globalState.studySessions ?? []).filter(
+      (entry) => entry.localId !== localId && entry.id !== localId,
+    ),
+    totalStudySeconds: Math.max(0, (globalState.totalStudySeconds ?? 0) - Math.max(0, existing.durationSeconds)),
+    dailyStudyXp:
+      globalState.studyDailyXpDate === existing.dateKey
+        ? Math.max(0, (globalState.dailyStudyXp ?? 0) - Math.max(0, existing.xpAwarded))
+        : (globalState.dailyStudyXp ?? 0),
+  };
+  notify();
+}
+
+function dispatchProgressionAction(
+  action: string,
+  payload: Record<string, unknown> = {},
+): Promise<ProgressionDispatchResult> {
+  if (!isSupabaseConfigured() || !globalUserId) {
+    return Promise.resolve({ status: 'local', queued: false });
+  }
   const uidAtCall = globalUserId;
   const todayKey = todayStr();
-  if (missingDispatchRpc) {
-    queueFailedProgressionAction(uidAtCall, action, payload, todayKey, 'Database migration required');
-    return Promise.resolve(true);
+  const enqueueResult = enqueueSyncOpRecord(uidAtCall, {
+    kind: 'rpc',
+    action,
+    payload,
+    todayKey,
+    lastError: missingDispatchRpc ? 'Database migration required' : undefined,
+  });
+
+  if (!enqueueResult.written) {
+    toast({
+      title: 'Action not saved',
+      message: 'Local browser storage is full. Free space before syncing new progress.',
+      type: 'error',
+    });
+    return Promise.resolve({
+      status: 'failed',
+      queued: false,
+      reason: 'Local browser storage is full.',
+    });
   }
 
-  enqueueSyncOp(uidAtCall, { kind: 'rpc', action, payload, todayKey });
+  const queuedOpId = enqueueResult.opId;
+  const targetDedupeKey = getRpcDedupeKey(action, todayKey, payload);
+  const removeMatchedQueuedOp = () => {
+    const queue = readSyncQueue(uidAtCall);
+    const matched =
+      (queuedOpId ? queue.find((op) => op.id === queuedOpId) : undefined) ??
+      (targetDedupeKey
+        ? queue.find(
+            (op) =>
+              op.kind === 'rpc' &&
+              getRpcDedupeKey(op.action, op.todayKey, op.payload) === targetDedupeKey,
+          )
+        : undefined);
+    if (matched) removeSyncOp(uidAtCall, matched.id);
+  };
+
   writeScopedFallbackState(uidAtCall, globalState);
+
+  if (missingDispatchRpc) {
+    updateStoreSyncStatus();
+    return Promise.resolve({
+      status: 'queued',
+      queued: true,
+      reason: 'Database migration required',
+    });
+  }
+
   updateStoreSyncStatus({ status: 'syncing', detail: 'Syncing progression…' });
 
-  const actionPromise = cloudQueue.then(async (): Promise<boolean> => {
-    if (uidAtCall !== globalUserId) return false;
+  const actionPromise = cloudQueue.then(async (): Promise<ProgressionDispatchResult> => {
+    if (uidAtCall !== globalUserId) {
+      return { status: 'failed', queued: false, reason: 'Account switched' };
+    }
     if (missingDispatchRpc) {
-      queueFailedProgressionAction(uidAtCall, action, payload, todayKey, 'Database migration required');
-      return true;
+      updateStoreSyncStatus();
+      return { status: 'queued', queued: true, reason: 'Database migration required' };
     }
 
     const hasPendingPreferences = Object.keys(pendingPrefPatch).length > 0;
     const preferencesSaved = await flushPreferencesInternal();
     if (hasPendingPreferences && !preferencesSaved) {
-      toast({
-        title: 'Quest changes queued locally',
-        message: 'STRYVEN could not reach the server. Your progress is safely queued and will sync automatically.',
-        type: 'info',
-      });
-      return false;
+      updateStoreSyncStatus();
+      return { status: 'queued', queued: true, reason: 'Waiting for preferences sync' };
     }
 
     try {
@@ -714,27 +759,21 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
         if (isMissingRpcError(error, 'dispatch_stryven_action')) {
           if (!missingDispatchRpc) {
             missingDispatchRpc = true;
-            console.warn('[STRYVEN] Cloud progression RPC (dispatch_stryven_action) awaits database migration; using local session state.');
+            console.warn(
+              '[STRYVEN] Cloud progression RPC (dispatch_stryven_action) awaits database migration; queuing locally.',
+            );
           }
-          queueFailedProgressionAction(uidAtCall, action, payload, todayKey, error.message);
-          return true;
+          updateQueuedOpError(uidAtCall, queuedOpId, error.message);
+          return { status: 'queued', queued: true, reason: error.message };
         }
 
         console.error(`[dispatch:${action}] rpc error:`, error);
         if (isTransientProgressionError(error)) {
-          queueFailedProgressionAction(uidAtCall, action, payload, todayKey, error.message);
-          toast({
-            title: 'Action queued for sync',
-            message: 'Connection interrupted. Your progress is saved locally and queued for retry.',
-            type: 'info',
-          });
-          return false;
+          updateQueuedOpError(uidAtCall, queuedOpId, error.message);
+          return { status: 'queued', queued: true, reason: error.message };
         }
 
-        const pendingRpc = readSyncQueue(uidAtCall).find(
-          (op) => op.kind === 'rpc' && op.action === action && op.todayKey === todayKey,
-        );
-        if (pendingRpc) removeSyncOp(uidAtCall, pendingRpc.id);
+        removeMatchedQueuedOp();
 
         if (action === 'save_workout_session') {
           const meta = payload.metadata as Record<string, unknown> | undefined;
@@ -754,38 +793,35 @@ function dispatchProgressionAction(action: string, payload: Record<string, unkno
           .maybeSingle();
         if (uidAtCall === globalUserId && fresh?.state) {
           applyServerStateSlice(fresh.state as AppState);
+          if (action === 'complete_study_session' && typeof payload.localId === 'string') {
+            rollbackLocalStudyEntry(payload.localId);
+          }
+          writeScopedFallbackState(uidAtCall, globalState);
+        } else if (uidAtCall === globalUserId && action === 'complete_study_session' && typeof payload.localId === 'string') {
+          rollbackLocalStudyEntry(payload.localId);
           writeScopedFallbackState(uidAtCall, globalState);
         }
         updateStoreSyncStatus();
-        return false;
+        return {
+          status: 'rejected',
+          queued: false,
+          reason: error.message || 'Rejected by server',
+        };
       }
 
-      const matching = readSyncQueue(uidAtCall).find(
-        (op) => op.kind === 'rpc' && op.action === action && op.todayKey === todayKey,
-      );
-      if (matching) removeSyncOp(uidAtCall, matching.id);
+      removeMatchedQueuedOp();
 
       if (uidAtCall === globalUserId && data && typeof data === 'object') {
         applyServerStateSlice(data as AppState);
         writeScopedFallbackState(uidAtCall, globalState);
       }
       updateStoreSyncStatus();
-      return true;
+      return { status: 'confirmed', queued: false };
     } catch (err) {
       console.error(`[dispatch:${action}] error:`, err);
-      queueFailedProgressionAction(
-        uidAtCall,
-        action,
-        payload,
-        todayKey,
-        err instanceof Error ? err.message : 'Network error',
-      );
-      toast({
-        title: 'Action queued for sync',
-        message: 'STRYVEN could not reach the server. Your action is stored locally and will retry when the connection returns.',
-        type: 'info',
-      });
-      return false;
+      const message = err instanceof Error ? err.message : 'Network error';
+      updateQueuedOpError(uidAtCall, queuedOpId, message);
+      return { status: 'queued', queued: true, reason: message };
     }
   });
 
@@ -1058,10 +1094,10 @@ function updateProfile(
   }
   if ('avatar' in sanitized && sanitized.avatar !== undefined) sanitized.avatar = sanitizeAvatarValue(sanitized.avatar);
   if ('avatarColor' in sanitized && sanitized.avatarColor !== undefined) {
-    sanitized.avatarColor = sanitizeCssHexColor(sanitized.avatarColor, '#ff7a18');
+    sanitized.avatarColor = sanitizeCssHexColor(sanitized.avatarColor, '#3975E8');
   }
   if ('bannerColor' in sanitized && sanitized.bannerColor !== undefined) {
-    sanitized.bannerColor = sanitizeCssHexColor(sanitized.bannerColor, '#1e1b4b');
+    sanitized.bannerColor = sanitizeCssHexColor(sanitized.bannerColor, '#0D1222');
   }
   if ('nameColor' in sanitized && sanitized.nameColor !== undefined) {
     sanitized.nameColor = sanitized.nameColor ? sanitizeCssHexColor(sanitized.nameColor, '') : '';
@@ -1126,14 +1162,19 @@ function toggleCoreTask(id: string) {
     return { ...withPoints, coins: withPoints.coins + coinReward };
   });
   if (dispatched) {
-    void dispatchProgressionAction('complete_core_task', { taskId: id }).then((saved) => {
-      if (!saved) return;
-      triggerConfetti(clearedDailyBoard ? 68 : 26);
+    void dispatchProgressionAction('complete_core_task', { taskId: id }).then((outcome) => {
+      const feedback = getCoreTaskDispatchFeedback(outcome, {
+        label: completedLabel,
+        awardedXp,
+        clearedDailyBoard,
+      });
+      if (!feedback) return;
+      if (feedback.showConfetti) triggerConfetti(feedback.confettiCount);
       toast({
-        title: clearedDailyBoard ? 'Daily quest board cleared!' : 'Quest completed',
-        message: (clearedDailyBoard ? 'Every active Main Quest is complete. ' : completedLabel + ' confirmed. ') + '+' + awardedXp + ' XP secured.',
-        type: 'reward',
-        icon: clearedDailyBoard ? '🏆' : '⚡',
+        title: feedback.title,
+        message: feedback.message,
+        type: feedback.type,
+        icon: feedback.icon,
       });
     });
   }
@@ -1719,7 +1760,7 @@ function addFriend(name: string) {
     ...s,
     friends: [
       ...s.friends,
-      { id: uid(), name, level: 1, rankId: 'E' as const, streak: 0, xp: 0, auraColor: '#ff7a18' },
+      { id: uid(), name, level: 1, rankId: 'E' as const, streak: 0, xp: 0, auraColor: '#3975E8' },
     ],
   }));
   queuePreferencePatch({ friends: globalState.friends });
@@ -2114,7 +2155,7 @@ function saveWorkoutSession(
   type: WorkoutSessionRecord['type'],
   durationSeconds: number,
   metadata: Record<string, unknown> = {},
-) {
+): Promise<ProgressionDispatchResult> {
   const safeDuration = Math.max(
     1,
     Math.min(MAX_WORKOUT_SESSION_SECONDS, Math.floor(Number.isFinite(durationSeconds) ? durationSeconds : 1)),
@@ -2144,12 +2185,12 @@ function saveWorkoutSession(
     }
     return next;
   });
-  dispatchProgressionAction('save_workout_session', {
+  playSound('reward');
+  return dispatchProgressionAction('save_workout_session', {
     type,
     durationSeconds: safeDuration,
     metadata: finalMetadata,
   });
-  playSound('reward');
 }
 
 function claimBossChallenge(bossId: string): boolean {
@@ -2188,8 +2229,17 @@ function claimBossChallenge(bossId: string): boolean {
   });
   if (claimed) {
     playSound('reward');
-    if (!reducedMotion) triggerConfetti(56);
-    dispatchProgressionAction('claim_boss_challenge', { bossId });
+    void dispatchProgressionAction('claim_boss_challenge', { bossId }).then((outcome) => {
+      if ((outcome.status === 'confirmed' || outcome.status === 'local') && !reducedMotion) {
+        triggerConfetti(56);
+      } else if (outcome.status === 'queued') {
+        toast({
+          title: 'Saved locally',
+          message: 'Boss reward saved locally — waiting for cloud synchronization.',
+          type: 'info',
+        });
+      }
+    });
   }
   return claimed;
 }
@@ -2245,22 +2295,38 @@ async function claimRankReward(rankId: string): Promise<boolean> {
   const hasProgressionCloud = isSupabaseConfigured() && Boolean(globalUserId);
   if (!hasProgressionCloud || missingDispatchRpc) {
     if (!applyLocalRankReward(rankId)) return false;
-    const accepted = await dispatchProgressionAction('claim_rank_reward', { rankId });
-    if (!accepted) return false;
+    const outcome = await dispatchProgressionAction('claim_rank_reward', { rankId });
+    if (outcome.status === 'rejected' || outcome.status === 'failed') return false;
     playSound('rankup');
+    if (outcome.status === 'queued') {
+      toast({
+        title: `${rank.name} rewards queued locally`,
+        message: 'Saved locally — waiting for cloud synchronization.',
+        type: 'info',
+      });
+      return false;
+    }
     return true;
   }
 
   // Online claims are server-first. The returned authoritative state updates the
   // inventory only after the server verifies the XP threshold and reward mapping.
-  const accepted = await dispatchProgressionAction('claim_rank_reward', { rankId });
-  if (!accepted) return false;
+  const outcome = await dispatchProgressionAction('claim_rank_reward', { rankId });
+  if (outcome.status === 'rejected' || outcome.status === 'failed') return false;
 
-  // If the RPC disappeared during this request, it was safely queued for retry.
-  // Keep the local/offline experience consistent while the queued action syncs.
-  if (missingDispatchRpc && !globalState.rankRewardsClaimed.includes(rankId)) {
-    applyLocalRankReward(rankId);
+  if (outcome.status === 'queued') {
+    // If the RPC disappeared during this request, keep local loadout synced while queued.
+    if (missingDispatchRpc && !globalState.rankRewardsClaimed.includes(rankId)) {
+      applyLocalRankReward(rankId);
+    }
+    toast({
+      title: `${rank.name} rewards queued locally`,
+      message: 'Saved locally — waiting for cloud synchronization.',
+      type: 'info',
+    });
+    return false;
   }
+
   playSound('rankup');
   return true;
 }
@@ -2319,14 +2385,24 @@ function completeStudySession(input: {
   endedAt?: number;
   notes?: string;
   localId?: string;
-}): { recorded: boolean; xpAwarded: number; session: StudySession | null } {
+}): {
+  recorded: boolean;
+  xpAwarded: number;
+  session: StudySession | null;
+  dispatchPromise: Promise<ProgressionDispatchResult>;
+} {
   const safeDuration = Math.max(
     1,
     Math.min(MAX_STUDY_SESSION_SECONDS, Math.floor(Number.isFinite(input.durationSeconds) ? input.durationSeconds : 1)),
   );
   const localId = typeof input.localId === 'string' && input.localId.trim() ? input.localId.trim().slice(0, 80) : uid();
   if (hasCompletedStudyLocalId(globalState.studySessions ?? [], localId)) {
-    return { recorded: false, xpAwarded: 0, session: null };
+    return {
+      recorded: false,
+      xpAwarded: 0,
+      session: null,
+      dispatchPromise: Promise.resolve({ status: 'rejected', queued: false, reason: 'Already recorded' }),
+    };
   }
 
   const today = todayStr();
@@ -2386,10 +2462,15 @@ function completeStudySession(input: {
   });
 
   if (!createdSession) {
-    return { recorded: false, xpAwarded: 0, session: null };
+    return {
+      recorded: false,
+      xpAwarded: 0,
+      session: null,
+      dispatchPromise: Promise.resolve({ status: 'rejected', queued: false, reason: 'Already recorded' }),
+    };
   }
 
-  dispatchProgressionAction('complete_study_session', {
+  const dispatchPromise = dispatchProgressionAction('complete_study_session', {
     subjectId: input.subjectId,
     subjectTitle: cleanSubjectTitle,
     subjectColor: cleanSubjectColor,
@@ -2401,7 +2482,7 @@ function completeStudySession(input: {
   });
   playSound(awardedXp > 0 ? 'reward' : 'task');
 
-  return { recorded: true, xpAwarded: awardedXp, session: createdSession };
+  return { recorded: true, xpAwarded: awardedXp, session: createdSession, dispatchPromise };
 }
 
 async function loadFromCloud(userId: string, preferredUsername?: string) {
@@ -2834,7 +2915,7 @@ export interface StoreActions {
     type: WorkoutSessionRecord['type'],
     durationSeconds: number,
     metadata?: Record<string, unknown>,
-  ) => void;
+  ) => Promise<ProgressionDispatchResult>;
   claimRankReward: (rankId: string) => Promise<boolean>;
   claimAllRankRewards: () => Promise<string[]>;
   updateStudyGoals: (patch: Partial<StudyGoals>) => void;
@@ -2847,7 +2928,12 @@ export interface StoreActions {
     endedAt?: number;
     notes?: string;
     localId?: string;
-  }) => { recorded: boolean; xpAwarded: number; session: StudySession | null };
+  }) => {
+    recorded: boolean;
+    xpAwarded: number;
+    session: StudySession | null;
+    dispatchPromise: Promise<ProgressionDispatchResult>;
+  };
   loadFromCloud: (userId: string, preferredUsername?: string) => Promise<void>;
   saveToCloud: (userId: string) => Promise<boolean>;
   setUserId: (userId: string | null) => void;

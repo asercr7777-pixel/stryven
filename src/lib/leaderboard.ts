@@ -71,7 +71,7 @@ export function sanitizeAvatar(raw: string | null | undefined): string {
   return trimmed.slice(0, 12);
 }
 
-export function sanitizeHexColor(raw: string | null | undefined, fallback = '#ff7a18'): string {
+export function sanitizeHexColor(raw: string | null | undefined, fallback = '#3975E8'): string {
   const trimmed = (raw ?? '').trim();
   return HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
 }

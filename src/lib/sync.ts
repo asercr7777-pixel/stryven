@@ -156,7 +156,11 @@ export function writeSyncQueue(userId: string | null, ops: QueuedSyncOp[]): bool
   }
 }
 
-function getRpcDedupeKey(action: string | undefined, todayKey: string | undefined, payload: Record<string, unknown>): string | null {
+export function getRpcDedupeKey(
+  action: string | undefined,
+  todayKey: string | undefined,
+  payload: Record<string, unknown>,
+): string | null {
   if (!action) return null;
   if (action === 'daily_reset') return `daily_reset:${todayKey ?? ''}`;
   if (action === 'complete_core_task' || action === 'complete_custom_task') {
@@ -294,6 +298,46 @@ export function coalesceSyncQueueOp(
   return next;
 }
 
+export interface EnqueueSyncOpResult {
+  queue: QueuedSyncOp[];
+  written: boolean;
+  opId: string | null;
+}
+
+export function enqueueSyncOpRecord(
+  userId: string | null,
+  incoming: Omit<QueuedSyncOp, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'attempts'> & {
+    id?: string;
+    createdAt?: number;
+    updatedAt?: number;
+  },
+): EnqueueSyncOpResult {
+  if (!userId) return { queue: [], written: false, opId: null };
+  const now = Date.now();
+  const current = readSyncQueue(userId);
+  const generatedId =
+    incoming.id ?? `${incoming.kind}-${incoming.createdAt ?? now}-${Math.random().toString(36).slice(2, 8)}`;
+  const next = coalesceSyncQueueOp(current, {
+    ...incoming,
+    id: generatedId,
+    userId,
+    createdAt: incoming.createdAt ?? now,
+    updatedAt: incoming.updatedAt ?? now,
+  });
+  const written = writeSyncQueue(userId, next);
+  let resolvedOpId: string | null = generatedId;
+  if (incoming.kind === 'rpc') {
+    const dedupeKey = getRpcDedupeKey(incoming.action, incoming.todayKey, incoming.payload);
+    if (dedupeKey) {
+      const matched = next.find(
+        (item) => item.kind === 'rpc' && getRpcDedupeKey(item.action, item.todayKey, item.payload) === dedupeKey,
+      );
+      if (matched) resolvedOpId = matched.id;
+    }
+  }
+  return { queue: next, written, opId: resolvedOpId };
+}
+
 export function enqueueSyncOp(
   userId: string | null,
   incoming: Omit<QueuedSyncOp, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'attempts'> & {
@@ -302,17 +346,7 @@ export function enqueueSyncOp(
     updatedAt?: number;
   },
 ): QueuedSyncOp[] {
-  if (!userId) return [];
-  const now = Date.now();
-  const current = readSyncQueue(userId);
-  const next = coalesceSyncQueueOp(current, {
-    ...incoming,
-    userId,
-    createdAt: incoming.createdAt ?? now,
-    updatedAt: incoming.updatedAt ?? now,
-  });
-  writeSyncQueue(userId, next);
-  return next;
+  return enqueueSyncOpRecord(userId, incoming).queue;
 }
 
 export function removeSyncOp(userId: string | null, opId: string): QueuedSyncOp[] {

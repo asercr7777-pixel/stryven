@@ -223,7 +223,7 @@ const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a
 const SAFE_VIDEO_DATA_URL_RE = /^data:video\/(?:mp4|webm|ogg);base64,[a-z0-9+/=]+$/i;
 const UNSAFE_CSS_CHARS_RE = /["'()\\<>\r\n]/;
 
-export function sanitizeCssHexColor(raw: unknown, fallback = '#ff7a18'): string {
+export function sanitizeCssHexColor(raw: unknown, fallback = '#3975E8'): string {
   if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
   return HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
