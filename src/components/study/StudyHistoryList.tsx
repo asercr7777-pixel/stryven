@@ -63,9 +63,9 @@ export function StudyHistoryList({ sessions, limit = 25 }: StudyHistoryListProps
                       {formatSessionTimestamp(session.endedAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 ml-auto">
+                  <div className="flex items-center gap-3 ms-auto">
                     {session.xpAwarded > 0 && (
-                      <span className="font-mono text-xs font-bold tabular-nums text-accent-400 border border-accent-500/25 bg-accent-500/10 px-2 py-0.5 rounded-md">
+                      <span className="font-mono text-xs font-bold tabular-nums text-accent-400">
                         +{session.xpAwarded} XP
                       </span>
                     )}

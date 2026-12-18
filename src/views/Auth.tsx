@@ -149,7 +149,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   return (
     <div className="stryven-auth relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
       {/* Left Column: Full-Viewport Atmospheric Obsidian Monolith */}
-      <aside className="stryven-auth-visual lg:col-span-6 relative min-h-[250px] lg:min-h-[100dvh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-r border-white/[0.1] overflow-hidden">
+      <aside className="stryven-auth-visual lg:col-span-6 relative min-h-0 lg:min-h-[100dvh] flex flex-col justify-between p-4 sm:p-8 lg:p-14 bg-ink-950 border-b lg:border-b-0 lg:border-e border-white/[0.1] overflow-hidden">
         <img
           src={heroHunterImg}
           alt=""
@@ -157,11 +157,15 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
           width={1200}
           height={670}
           decoding="async"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_20%] opacity-45"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/78 to-ink-950/62"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_24%_22%,rgba(117,69,217,0.22),transparent_62%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/76 to-ink-950/58"
         />
 
         <div className="relative z-10 flex items-center justify-between gap-4">
@@ -178,22 +182,22 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
               onClick={onBackToLanding}
               className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[4px] text-xs font-semibold text-ink-300 hover:bg-white/[0.06] hover:text-ink-100 transition"
             >
-              <ArrowLeft size={15} />
+              <ArrowLeft size={15} className="rtl:rotate-180" />
               <span>Overview</span>
             </button>
           )}
         </div>
 
-        <div className="relative z-10 space-y-6 my-auto py-8 max-w-lg">
+        <div className="relative z-10 space-y-2 sm:space-y-4 lg:space-y-6 my-auto pt-3 pb-1 lg:py-8 max-w-lg">
           <span className="eyebrow-label text-accent-sec-400 block">Obsidian Access Gateway</span>
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-ink-100 leading-[1.06]">
+          <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-ink-100 leading-[1.08]">
             Enter the command system for daily discipline.
           </h1>
-          <p className="text-sm sm:text-base text-ink-300 leading-relaxed">
+          <p className="hidden lg:block text-base text-ink-300 leading-relaxed">
             Execute daily quests, train across a 6-day split, log deep Study sessions, and rise across twenty Hunter Ranks.
           </p>
 
-          <ul className="space-y-3 text-xs sm:text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
+          <ul className="hidden lg:block space-y-3 text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
               <span>All 7 modules—including Study &amp; 6-Day Training—ready on sign-in</span>
@@ -209,7 +213,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
           </ul>
         </div>
 
-        <div className="relative z-10 pt-4 border-t border-white/[0.1] flex items-center justify-between text-xs font-mono text-ink-400">
+        <div className="hidden lg:flex relative z-10 pt-4 border-t border-white/[0.1] items-center justify-between text-xs font-mono text-ink-400">
           <span>E-Rank</span>
           <span className="h-[1px] flex-1 mx-4 bg-white/[0.15]" aria-hidden="true" />
           <span className="text-accent-400">System Overlord</span>
@@ -217,8 +221,8 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
       </aside>
 
       {/* Right Column: Clean Email/Password Authentication Console */}
-      <div className="stryven-auth-form lg:col-span-6 flex items-center justify-center p-6 sm:p-10 lg:p-16">
-        <div className="w-full max-w-md space-y-6">
+      <div className="stryven-auth-form lg:col-span-6 flex items-start lg:items-center justify-center p-4 sm:p-8 lg:p-14">
+        <div className="sv-monolith w-full max-w-md p-5 sm:p-8 space-y-4 sm:space-y-6">
           <div className="space-y-1.5">
             <span className="eyebrow-label text-accent-400">
               {mode === 'login' ? 'Operator Sign In' : 'New Hunter Registration'}
@@ -284,10 +288,10 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   Hunter Codename
                 </label>
                 <div className="relative mt-1.5">
-                  <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                  <UserIcon size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                   <input
                     id="auth-username"
-                    className="input pl-10"
+                    className="input ps-10"
                     placeholder="ShadowHunter"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -306,11 +310,11 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                 Email
               </label>
               <div className="relative mt-1.5">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                <Mail size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                 <input
                   id="auth-email"
                   type="email"
-                  className={`input pl-10 ${!emailValid ? '!border-danger-500/70' : ''}`}
+                  className={`input ps-10 ${!emailValid ? '!border-danger-500/70' : ''}`}
                   placeholder="hunter@system.com"
                   value={email}
                   onChange={(e) => {
@@ -328,11 +332,11 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                 Password
               </label>
               <div className="relative mt-1.5">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                <Lock size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                 <input
                   id="auth-password"
                   type={showPw ? 'text' : 'password'}
-                  className={`input pl-10 pr-11 ${!passwordValid ? '!border-danger-500/70' : ''}`}
+                  className={`input ps-10 pe-11 ${!passwordValid ? '!border-danger-500/70' : ''}`}
                   placeholder={mode === 'signup' ? 'Minimum 8 characters' : '••••••••'}
                   value={password}
                   onChange={(e) => {
@@ -346,7 +350,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   type="button"
                   aria-label={showPw ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPw(!showPw)}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:text-ink-100"
+                  className="absolute end-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:text-ink-100"
                 >
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -378,11 +382,11 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   Confirm Password
                 </label>
                 <div className="relative mt-1.5">
-                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                  <Lock size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                   <input
                     id="auth-confirm-password"
                     type={showPw ? 'text' : 'password'}
-                    className={`input pl-10 ${!passwordsMatch ? '!border-danger-500/70' : ''}`}
+                    className={`input ps-10 ${!passwordsMatch ? '!border-danger-500/70' : ''}`}
                     placeholder="Repeat password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -420,7 +424,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
             <button type="submit" disabled={!canSubmit} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">
               {loading && <Loader2 size={16} className="animate-spin" />}
               <span>{mode === 'login' ? 'Enter STRYVEN' : 'Create Account'}</span>
-              {!loading && <ArrowRight size={15} />}
+              {!loading && <ArrowRight size={15} className="rtl:rotate-180" />}
             </button>
           </form>
 

@@ -53,14 +53,14 @@ export function AegisSystemPreview() {
   };
 
   return (
-    <div className="aegis-sheet overflow-hidden">
-      {/* Top Horizontal Module Dock (Mirroring the new AEGIS Shell) */}
-      <div className="border-b border-white/[0.1] bg-elevated2/55 px-4 sm:px-6">
+    <div className="sv-monolith overflow-hidden">
+      {/* Top Horizontal Module Dock (Mirroring the STRYVEN Workspace Shell) */}
+      <div className="border-b border-white/[0.1] bg-elevated2/65 px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-white/[0.08]">
           <div className="flex items-center gap-2.5">
             <Shield size={15} className="text-accent-400" />
             <span className="font-display text-sm font-bold tracking-[0.14em] text-ink-100">STRYVEN</span>
-            <span className="text-ink-600" aria-hidden="true">·</span>
+            <span className="text-ink-500" aria-hidden="true">·</span>
             <span className="text-xs text-ink-300">{currentMeta.scope}</span>
           </div>
           <span className="text-xs font-mono text-ink-400">Interactive Workspace Preview</span>
@@ -69,7 +69,7 @@ export function AegisSystemPreview() {
         <div
           role="tablist"
           aria-label="Application module previews"
-          className="flex items-center gap-1 overflow-x-auto py-1.5"
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5"
         >
           {PREVIEW_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -81,16 +81,16 @@ export function AegisSystemPreview() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative inline-flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`relative inline-flex items-center gap-2 px-3 py-2 min-h-[42px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   selected
-                    ? 'bg-accent-500/15 text-ink-100'
+                    ? 'bg-accent-500/18 text-ink-100'
                     : 'text-ink-400 hover:bg-white/[0.04] hover:text-ink-100'
                 }`}
               >
-                <Icon size={14} className={selected ? 'text-accent-400' : 'text-ink-500'} />
+                <Icon size={14} className={selected ? 'text-accent-400' : 'text-ink-400'} />
                 <span>{tab.label}</span>
                 {selected && (
-                  <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-accent-400" />
+                  <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-accent-sec-400 to-accent-400" />
                 )}
               </button>
             );
@@ -173,7 +173,7 @@ export function AegisSystemPreview() {
                 ))}
               </div>
             </div>
-            <div className="md:col-span-5 border-t md:border-t-0 md:border-l border-white/[0.08] pt-5 md:pt-0 md:pl-6 flex flex-col justify-between gap-4">
+            <div className="md:col-span-5 border-t md:border-t-0 md:border-s border-white/[0.08] pt-5 md:pt-0 md:ps-6 flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <h4 className="text-sm font-semibold text-ink-100">Category Filtering</h4>
                 <p className="text-xs text-ink-300 leading-relaxed">
@@ -242,7 +242,7 @@ export function AegisSystemPreview() {
                 <PreviewMetric label="Daily Budget" value="600 XP / day" />
               </div>
             </div>
-            <div className="md:col-span-5 space-y-3 border-t md:border-t-0 md:border-l border-white/[0.08] pt-5 md:pt-0 md:pl-6">
+            <div className="md:col-span-5 space-y-3 border-t md:border-t-0 md:border-s border-white/[0.08] pt-5 md:pt-0 md:ps-6">
               <span className="text-xs font-semibold text-ink-200 block">Weekly Subject Allocation</span>
               <div className="space-y-3 pt-1">
                 {[
@@ -279,7 +279,7 @@ export function AegisSystemPreview() {
                 Displays strictly real participating STRYVEN accounts synced via Supabase with zero simulated competitors.
               </p>
             </div>
-            <ul className="md:col-span-5 space-y-2.5 border-t md:border-t-0 md:border-l border-white/[0.08] pt-5 md:pt-0 md:pl-6 text-xs text-ink-300">
+            <ul className="md:col-span-5 space-y-2.5 border-t md:border-t-0 md:border-s border-white/[0.08] pt-5 md:pt-0 md:ps-6 text-xs text-ink-300">
               <li className="flex items-center gap-2">
                 <Flame size={14} className="text-accent-400 shrink-0" />
                 <span>Weekly standings reset cleanly by ISO week</span>
@@ -341,7 +341,7 @@ export function AegisSystemPreview() {
                 ))}
               </div>
             </div>
-            <ul className="md:col-span-5 space-y-2 border-t md:border-t-0 md:border-l border-white/[0.08] pt-5 md:pt-0 md:pl-6 text-xs text-ink-300">
+            <ul className="md:col-span-5 space-y-2 border-t md:border-t-0 md:border-s border-white/[0.08] pt-5 md:pt-0 md:ps-6 text-xs text-ink-300">
               <li className="flex items-center gap-2">
                 <CheckCircle2 size={14} className="text-accent-sec-400 shrink-0" />
                 <span>Unified Dark Hunter OS palette</span>
@@ -358,8 +358,8 @@ export function AegisSystemPreview() {
           </div>
         )}
 
-        <div className="border-t border-white/[0.08] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
-          <span className="font-medium text-ink-300">{currentMeta.label} Module</span>
+        <div className="border-t border-white/[0.08] pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-400">
+          <span className="font-medium text-ink-200">{currentMeta.label} Module</span>
           <span>Cross-device synced · Offline resilient</span>
         </div>
       </div>

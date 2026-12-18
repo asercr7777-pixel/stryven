@@ -18,16 +18,26 @@ export function RestTimerBar({
   onStart,
   onStop,
 }: RestTimerBarProps) {
+  const restPct = restDuration > 0 ? Math.max(0, Math.min(100, (restRemaining / restDuration) * 100)) : 0;
+
   return (
     <section className="p-5 sm:p-6 flex flex-col justify-between gap-4 h-full">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Clock size={17} className="text-accent-sec-400" />
-          <h2 className="font-display text-lg font-bold text-ink-100">Rest Timer</h2>
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Clock size={17} className="text-accent-sec-400" />
+            <h2 className="font-display text-lg font-bold text-ink-100">Rest Timer</h2>
+          </div>
+          <strong className="font-mono text-2xl tabular-nums text-accent-sec-400">
+            {formatTimerClock(restRemaining)}
+          </strong>
         </div>
-        <strong className="font-mono text-2xl tabular-nums text-accent-sec-400">
-          {formatTimerClock(restRemaining)}
-        </strong>
+        <div className="h-1.5 w-full rounded-full bg-ink-950 border border-white/[0.08] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-accent-sec-500 to-accent-sec-400 transition-all duration-300"
+            style={{ width: `${restRunning ? restPct : 100}%` }}
+          />
+        </div>
       </div>
 
       <div className="border border-white/[0.1] rounded-lg grid grid-cols-4 divide-x divide-white/[0.08] overflow-hidden bg-ink-950/60">

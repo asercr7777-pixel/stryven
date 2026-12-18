@@ -248,7 +248,7 @@ export function SubjectDetailDrawer({
                       <button
                         type="button"
                         onClick={() => void onToggleTask(task.id)}
-                        className="flex items-center gap-2.5 text-left min-w-0 flex-1"
+                        className="flex items-center gap-2.5 text-start min-w-0 flex-1"
                       >
                         <span
                           className={`h-5 w-5 shrink-0 rounded-sm border flex items-center justify-center ${
@@ -262,12 +262,12 @@ export function SubjectDetailDrawer({
                         <div className="min-w-0">
                           <p
                             className={`text-sm font-medium truncate ${
-                              task.status === 'completed' ? 'line-through text-ink-500' : 'text-ink-100'
+                              task.status === 'completed' ? 'line-through text-ink-400' : 'text-ink-100'
                             }`}
                           >
                             {task.title}
                           </p>
-                          <p className="text-[11px] font-mono text-ink-400 tabular-nums">
+                          <p className="text-xs font-mono text-ink-400 tabular-nums">
                             {bucket === 'overdue'
                               ? `Overdue (${task.dueDate})`
                               : task.dueDate
@@ -328,7 +328,7 @@ export function SubjectDetailDrawer({
                     <div key={rev.id} className="p-3 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-ink-100 truncate">{rev.topic}</p>
-                        <p className="text-[11px] font-mono text-ink-400 tabular-nums">
+                        <p className="text-xs font-mono text-ink-400 tabular-nums">
                           {bucket === 'overdue'
                             ? `Overdue (${rev.nextReviewDate})`
                             : bucket === 'due_today'

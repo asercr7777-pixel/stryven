@@ -48,7 +48,7 @@ export function RankExplorer() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 divide-y divide-white/[0.07] border-b lg:border-b-0 lg:border-r border-white/[0.08] max-h-[400px] overflow-y-auto">
+        <div className="lg:col-span-7 divide-y divide-white/[0.07] border-b lg:border-b-0 lg:border-e border-white/[0.08] max-h-[400px] overflow-y-auto">
           {visibleRanks.map((r) => {
             const active = selectedRank.id === r.id;
             const globalIndex = RANKS.findIndex((x) => x.id === r.id) + 1;
@@ -57,12 +57,12 @@ export function RankExplorer() {
                 key={r.id}
                 type="button"
                 onClick={() => setSelectedId(r.id)}
-                className={`w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors min-h-[52px] ${
-                  active ? 'bg-accent-500/[0.11] text-ink-100' : 'hover:bg-white/[0.03] text-ink-300'
+                className={`w-full flex items-center justify-between gap-3 px-5 py-3.5 text-start transition-colors min-h-[52px] ${
+                  active ? 'bg-accent-500/[0.14] text-ink-100' : 'hover:bg-white/[0.03] text-ink-300'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono text-xs text-ink-500 tabular-nums w-6 shrink-0">
+                  <span className="font-mono text-xs text-ink-400 tabular-nums w-6 shrink-0">
                     {String(globalIndex).padStart(2, '0')}
                   </span>
                   <RankBadge rank={r} size="sm" showRing={false} />
@@ -77,7 +77,7 @@ export function RankExplorer() {
                   <span className="font-mono text-xs font-semibold tabular-nums text-accent-sec-400">
                     {r.xpRequired.toLocaleString()} XP
                   </span>
-                  <ChevronRight size={15} className={active ? 'text-accent-400' : 'text-ink-500'} />
+                  <ChevronRight size={15} className={`rtl:rotate-180 ${active ? 'text-accent-400' : 'text-ink-400'}`} />
                 </div>
               </button>
             );

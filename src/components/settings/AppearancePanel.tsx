@@ -164,12 +164,12 @@ export function AppearancePanel({
                   type="button"
                   onClick={() => onSelectPreset(bg.id)}
                   style={{ background: bg.css }}
-                  className={`relative flex h-16 flex-col justify-end rounded-[6px] border p-2.5 text-left transition ${
+                  className={`relative flex h-16 flex-col justify-end rounded-[6px] border p-2.5 text-start transition ${
                     selected ? 'border-accent-sec-400 ring-2 ring-accent-sec-400/40' : 'border-white/15 hover:border-white/30'
                   }`}
                 >
                   <span className="text-xs font-bold text-ink-100 drop-shadow">{bg.name}</span>
-                  {selected && <Check size={14} className="absolute right-2 top-2 text-accent-sec-400" />}
+                  {selected && <Check size={14} className="absolute end-2 top-2 text-accent-sec-400" />}
                 </button>
               );
             })}

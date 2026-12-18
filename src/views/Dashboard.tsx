@@ -155,6 +155,18 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
             );
           })}
 
+          {activePoint && (
+            <line
+              x1={activePoint.x}
+              y1={padTop}
+              x2={activePoint.x}
+              y2={padTop + plotH}
+              stroke="rgba(140, 92, 255, 0.42)"
+              strokeWidth="1"
+              strokeDasharray="3 3"
+            />
+          )}
+
           {areaPath && <path d={areaPath} fill="url(#obsidianXpGrad)" />}
           {linePath && (
             <path
@@ -178,12 +190,20 @@ function XpTrajectoryChart({ data }: { data: TrajectoryPoint[] }) {
                     x={pt.x}
                     y={height - 10}
                     textAnchor="middle"
-                    fill="rgb(var(--ink-400))"
+                    fill={isSelected ? 'rgb(var(--ink-100))' : 'rgb(var(--ink-400))'}
                     fontSize="12"
                     fontFamily="JetBrains Mono, monospace"
                   >
                     {pt.label}
                   </text>
+                )}
+                {isSelected && (
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={9}
+                    fill="rgba(57, 117, 232, 0.22)"
+                  />
                 )}
                 <circle
                   cx={pt.x}
@@ -383,7 +403,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               <button type="button" onClick={() => onNavigate('workout')} className="btn-primary">
                 <Dumbbell size={16} />
                 <span>Start Training</span>
-                <ArrowUpRight size={15} />
+                <ArrowUpRight size={15} className="rtl:-rotate-90" />
               </button>
               <button type="button" onClick={() => onNavigate('study')} className="btn-ghost">
                 <BookOpen size={16} className="text-accent-sec-400" />
@@ -396,7 +416,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </div>
           </div>
 
-          <div className="xl:col-span-5 xl:pl-7 xl:border-l xl:border-white/[0.08] space-y-4 ascension-progression-panel">
+          <div className="xl:col-span-5 xl:ps-7 xl:border-s xl:border-white/[0.08] space-y-4 ascension-progression-panel">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="eyebrow-label">Total Progression</span>
@@ -764,13 +784,20 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           </div>
 
           {recentActivity.length > 0 ? (
-            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            <ol className="relative ms-2 border-s border-white/[0.12] ps-5 space-y-4 py-1">
               {recentActivity.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 py-2.5"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-white/[0.04] text-accent-sec-400">
+                <li key={item.id} className="relative flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -start-[25px] top-1.5 h-2.5 w-2.5 rounded-full border border-ink-950 ${
+                      item.kind === 'study'
+                        ? 'bg-accent-sec-400 shadow-[0_0_8px_rgba(57,117,232,0.7)]'
+                        : item.kind === 'training'
+                          ? 'bg-accent-400 shadow-[0_0_8px_rgba(140,92,255,0.7)]'
+                          : 'bg-ink-200'
+                    }`}
+                  />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-ink-950/75 text-accent-sec-400">
                     {item.kind === 'training' ? (
                       <Dumbbell size={15} />
                     ) : item.kind === 'study' ? (
@@ -781,11 +808,11 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-ink-100 truncate">{item.title}</p>
-                    <p className="text-xs text-ink-400 truncate">{item.detail}</p>
+                    <p className="text-xs text-ink-400 truncate mt-0.5">{item.detail}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           ) : (
             <EmptyState
               icon={<Clock3 size={18} />}
@@ -852,7 +879,7 @@ function AttrCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="p-3">
       <span className="eyebrow-label block">{label}</span>
-      <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-500' : 'text-ink-100'}`}>
+      <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-400' : 'text-ink-100'}`}>
         {value}
       </strong>
     </div>

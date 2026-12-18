@@ -95,7 +95,7 @@ export function AegisShell({ current, onNavigate, children }: AegisShellProps) {
                     <Icon size={17} strokeWidth={1.85} />
                   </span>
                   <span className="hunter-nav-label">{item.label}</span>
-                  {active && <ChevronRight size={14} className="hunter-nav-arrow" aria-hidden="true" />}
+                  {active && <ChevronRight size={14} className="hunter-nav-arrow rtl:rotate-180" aria-hidden="true" />}
                 </button>
               );
             })}

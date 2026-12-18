@@ -184,14 +184,14 @@ export function RankUpCelebration({ xp, claimedRankIds, reducedMotion = false }:
                 <div
                   key={rank.id}
                   title={`${rank.name} (${rank.xpRequired.toLocaleString()} XP)`}
-                  className="h-7 rounded flex items-center justify-center border text-[10px] font-mono transition-colors"
+                  className="h-8 rounded flex items-center justify-center border text-xs font-mono transition-colors"
                   style={{
                     borderColor: isCurrent ? t.primaryHex : isPast ? `${t.primaryHex}66` : 'rgba(255,255,255,0.08)',
                     backgroundColor: isCurrent ? `${t.primaryHex}30` : isPast ? `${t.primaryHex}14` : 'rgba(10,12,20,0.6)',
-                    color: isCurrent ? t.highlightHex : isPast ? t.primaryHex : 'rgba(148,163,184,0.55)',
+                    color: isCurrent ? t.highlightHex : isPast ? t.primaryHex : 'rgba(148,163,184,0.65)',
                   }}
                 >
-                  {isPast ? <Check size={11} /> : isCurrent ? index + 1 : <Lock size={10} />}
+                  {isPast ? <Check size={12} /> : isCurrent ? index + 1 : <Lock size={11} />}
                 </div>
               );
             })}

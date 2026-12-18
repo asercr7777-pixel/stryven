@@ -107,7 +107,7 @@ export function StudyOverviewTab({
           </div>
 
           {/* 3-stat quick ledger */}
-          <div className="grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-left">
+          <div className="grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-start">
             <div>
               <span className="eyebrow-label block">Tasks Due</span>
               <p className="mt-1 font-display text-xl font-bold tabular-nums text-ink-100">
@@ -143,7 +143,7 @@ export function StudyOverviewTab({
               className="btn-ghost"
             >
               <span>Open Tasks &amp; Revisions</span>
-              <ArrowRight size={15} />
+              <ArrowRight size={15} className="rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -200,14 +200,14 @@ export function StudyOverviewTab({
                     <button
                       type="button"
                       onClick={() => void onToggleTask(task.id)}
-                      className="flex items-center gap-2.5 text-left min-w-0 flex-1"
+                      className="flex items-center gap-2.5 text-start min-w-0 flex-1"
                     >
                       <span className="h-5 w-5 shrink-0 rounded-[3px] border border-white/25 flex items-center justify-center text-transparent hover:border-accent-400">
                         <Check size={12} />
                       </span>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-ink-100 truncate">{task.title}</p>
-                        <p className="text-[11px] font-mono tabular-nums text-ink-400">
+                        <p className="text-xs font-mono tabular-nums text-ink-400">
                           <span className={bucket === 'overdue' ? 'text-danger-400' : 'text-accent-sec-400'}>
                             {bucket === 'overdue' ? `Overdue (${task.dueDate})` : 'Due today'}
                           </span>
@@ -259,7 +259,7 @@ export function StudyOverviewTab({
                   <div key={rev.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink-100 truncate">{rev.topic}</p>
-                      <p className="text-[11px] font-mono tabular-nums text-ink-400">
+                      <p className="text-xs font-mono tabular-nums text-ink-400">
                         <span className={bucket === 'overdue' ? 'text-danger-400' : 'text-accent-sec-400'}>
                           {bucket === 'overdue' ? `Overdue (${rev.nextReviewDate})` : 'Due today'}
                         </span>
@@ -294,9 +294,10 @@ export function StudyOverviewTab({
           <button
             type="button"
             onClick={() => onNavigateTab('subjects')}
-            className="min-h-[40px] inline-flex items-center px-2.5 rounded-md text-xs font-mono text-ink-400 hover:text-ink-100 hover:bg-white/[0.04] transition"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-2.5 rounded-md text-xs font-mono text-ink-400 hover:text-ink-100 hover:bg-white/[0.04] transition"
           >
-            Manage Subjects →
+            <span>Manage Subjects</span>
+            <ArrowRight size={13} className="rtl:rotate-180" />
           </button>
         </div>
 
@@ -322,7 +323,7 @@ export function StudyOverviewTab({
                   key={subj.id}
                   type="button"
                   onClick={() => onInspectSubject(subj)}
-                  className="bg-ink-950/85 p-4 text-left hover:bg-white/[0.03] transition space-y-2.5"
+                  className="bg-ink-950/85 p-4 text-start hover:bg-white/[0.03] transition space-y-2.5"
                 >
                   <div className="flex items-center gap-2">
                     <span
@@ -331,7 +332,7 @@ export function StudyOverviewTab({
                       aria-hidden="true"
                     />
                     <span className="font-semibold text-sm text-ink-100 truncate flex-1">{subj.title}</span>
-                    <span className="font-mono text-[11px] uppercase text-ink-400">{subj.priority}</span>
+                    <span className="font-mono text-xs uppercase text-ink-400">{subj.priority}</span>
                   </div>
                   <ProgressBar
                     value={pct}
@@ -356,7 +357,8 @@ export function StudyOverviewTab({
             <p>Your completed focus blocks, saved across devices.</p>
           </div>
           <button type="button" className="btn-ghost" onClick={() => onNavigateTab('progress')}>
-            Full history <ArrowRight size={14} />
+            <span>Full history</span>
+            <ArrowRight size={14} className="rtl:rotate-180" />
           </button>
         </div>
         <StudyHistoryList sessions={sessions} limit={5} />

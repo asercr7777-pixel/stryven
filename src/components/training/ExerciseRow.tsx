@@ -55,13 +55,27 @@ export function ExerciseRow({
           <p className={`font-semibold text-sm truncate ${exercise.done ? 'line-through text-ink-400' : 'text-ink-100'}`}>
             {exercise.name}
           </p>
-          <p className="text-xs font-mono tabular-nums text-ink-400">
-            {exercise.sets} sets × {exercise.reps} · {completedSets}/{exercise.sets} sets logged
+          <p className="text-xs font-mono tabular-nums text-ink-400 flex items-center gap-2 mt-0.5">
+            <span>
+              {exercise.sets} sets × {exercise.reps} · {completedSets}/{exercise.sets}
+            </span>
+            {exercise.sets > 0 && exercise.sets <= 8 && (
+              <span className="hidden sm:inline-flex items-center gap-1" aria-hidden="true">
+                {Array.from({ length: exercise.sets }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-1.5 w-2.5 rounded-[1px] ${
+                      idx < completedSets ? 'bg-accent-sec-400' : 'bg-white/[0.12]'
+                    }`}
+                  />
+                ))}
+              </span>
+            )}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 ml-auto">
+      <div className="flex flex-wrap items-center gap-2 ms-auto">
         <input
           type="number"
           min="0"

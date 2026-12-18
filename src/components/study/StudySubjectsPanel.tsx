@@ -185,7 +185,7 @@ export function StudySubjectsPanel({
                   <button
                     type="button"
                     onClick={() => onInspectSubject(subj)}
-                    className="flex items-start gap-3 text-left min-w-0 flex-1 group"
+                    className="flex items-start gap-3 text-start min-w-0 flex-1 group"
                   >
                     <span
                       className="h-10 w-2 shrink-0 rounded-[2px] mt-0.5"
@@ -197,11 +197,11 @@ export function StudySubjectsPanel({
                         <p className="font-semibold text-sm text-ink-100 truncate group-hover:text-accent-sec-400 transition-colors">
                           {subj.title}
                         </p>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-400">
+                        <span className="font-mono text-xs uppercase tracking-[0.08em] text-ink-400">
                           {subj.priority}
                         </span>
                         {subj.targetDate && (
-                          <span className="font-mono text-[10px] text-ink-400 tabular-nums">
+                          <span className="font-mono text-xs text-ink-400 tabular-nums">
                             · Target {subj.targetDate}
                           </span>
                         )}
@@ -213,7 +213,7 @@ export function StudySubjectsPanel({
                         {weeklyMins}m / {subj.weeklyTargetMinutes}m this week · {totalMins}m lifetime
                       </p>
                     </div>
-                    <ChevronRight size={16} className="text-ink-500 group-hover:text-ink-200 mt-2 shrink-0" />
+                    <ChevronRight size={16} className="text-ink-400 group-hover:text-ink-200 mt-2 shrink-0 rtl:rotate-180" />
                   </button>
 
                   <div className="flex items-center gap-1">
@@ -266,7 +266,7 @@ export function StudySubjectsPanel({
                 </div>
 
                 {subj.weeklyTargetMinutes > 0 && !subj.archived && (
-                  <div className="mt-3 pl-5">
+                  <div className="mt-3 ps-5">
                     <ProgressBar value={goalPct} compact tone="accent" />
                   </div>
                 )}
@@ -339,7 +339,7 @@ export function StudySubjectsPanel({
               onChange={(e) => setNewTarget(e.target.value)}
               aria-label="Weekly target minutes"
             />
-            <span className="text-[11px] font-mono text-ink-400 shrink-0">m/wk</span>
+            <span className="text-xs font-mono text-ink-400 shrink-0">m/wk</span>
           </div>
           <input
             type="date"
@@ -363,7 +363,7 @@ export function StudySubjectsPanel({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="eyebrow-label text-ink-400 mr-1">Color:</span>
+            <span className="eyebrow-label text-ink-400 me-1">Color:</span>
             {STUDY_SUBJECT_COLORS.map((hex) => (
               <button
                 key={hex}

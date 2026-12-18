@@ -309,12 +309,16 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="eyebrow-label text-accent-sec-400">Your Standing</span>
               <span
-                className={`font-mono text-xs font-bold px-2 py-0.5 rounded-sm border ${
-                  showOnLeaderboard
-                    ? 'border-accent-sec-400/35 bg-accent-sec-500/10 text-accent-sec-400'
-                    : 'border-white/15 bg-white/5 text-ink-400'
+                className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold ${
+                  showOnLeaderboard ? 'text-accent-sec-400' : 'text-ink-400'
                 }`}
               >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    showOnLeaderboard ? 'bg-accent-sec-400' : 'bg-ink-500'
+                  }`}
+                  aria-hidden="true"
+                />
                 {showOnLeaderboard ? 'PUBLIC' : 'HIDDEN'}
               </span>
             </div>
@@ -418,17 +422,25 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                 const rank = getRankByXp(entry.xp);
                 const place = entry.rankPosition;
                 const medalColor = place === 1 ? '#8C5CFF' : place === 2 ? '#3975E8' : '#A3A9BD';
+                const orderClass =
+                  podiumEntries.length === 3
+                    ? place === 1
+                      ? 'md:order-2'
+                      : place === 2
+                        ? 'md:order-1'
+                        : 'md:order-3'
+                    : '';
                 return (
                   <article
                     key={entry.id}
-                    className={`p-5 flex items-center gap-3.5 relative ${
-                      entry.isCurrentUser ? 'bg-accent-500/[0.08]' : ''
+                    className={`p-5 flex items-center gap-3.5 relative ${orderClass} ${
+                      place === 1 ? 'bg-accent-500/[0.09]' : entry.isCurrentUser ? 'bg-accent-sec-500/[0.06]' : ''
                     }`}
                   >
                     <div className="relative shrink-0">
                       <UserAvatar avatar={entry.avatar} rank={rank} size="md" frameColor={medalColor} />
                       <span
-                        className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-sm border border-ink-950 font-mono text-xs font-bold text-ink-950 shadow"
+                        className="absolute -top-2 -start-2 flex h-6 w-6 items-center justify-center rounded-sm border border-ink-950 font-mono text-xs font-bold text-ink-950 shadow"
                         style={{ backgroundColor: medalColor }}
                       >
                         {place}
@@ -473,16 +485,16 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
             </div>
 
             <div className="hidden lg:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-start border-collapse">
                 <thead>
                   <tr className="border-b border-white/[0.08] font-mono text-xs uppercase tracking-wider text-ink-400 bg-ink-950/50">
-                    <th className="py-3 pl-6 pr-3">Rank</th>
+                    <th className="py-3 ps-6 pe-3">Rank</th>
                     <th className="py-3 px-3">Hunter</th>
                     <th className="py-3 px-3">Tier</th>
-                    <th className="py-3 px-3 text-right">Level</th>
-                    <th className="py-3 px-3 text-right">Streak</th>
-                    <th className="py-3 px-3 text-right">Best</th>
-                    <th className="py-3 pl-3 pr-6 text-right">{metricLabel}</th>
+                    <th className="py-3 px-3 text-end">Level</th>
+                    <th className="py-3 px-3 text-end">Streak</th>
+                    <th className="py-3 px-3 text-end">Best</th>
+                    <th className="py-3 ps-3 pe-6 text-end">{metricLabel}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] text-sm">
@@ -493,7 +505,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                         key={entry.id}
                         className={entry.isCurrentUser ? 'bg-accent-500/10' : 'hover:bg-white/[0.02]'}
                       >
-                        <td className="py-3.5 pl-6 pr-3 font-mono font-bold tabular-nums text-ink-200">
+                        <td className="py-3.5 ps-6 pe-3 font-mono font-bold tabular-nums text-ink-200">
                           #{entry.rankPosition}
                         </td>
                         <td className="py-3.5 px-3">
@@ -511,12 +523,12 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                             <span>{rank.name}</span>
                           </span>
                         </td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums text-ink-200">{entry.level}</td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums text-ink-200">{entry.streak}d</td>
-                        <td className="py-3.5 px-3 text-right font-mono tabular-nums text-ink-400">
+                        <td className="py-3.5 px-3 text-end font-mono tabular-nums text-ink-200">{entry.level}</td>
+                        <td className="py-3.5 px-3 text-end font-mono tabular-nums text-ink-200">{entry.streak}d</td>
+                        <td className="py-3.5 px-3 text-end font-mono tabular-nums text-ink-400">
                           {entry.bestStreak}d
                         </td>
-                        <td className="py-3.5 pl-3 pr-6 text-right font-mono font-bold tabular-nums text-ink-100">
+                        <td className="py-3.5 ps-3 pe-6 text-end font-mono font-bold tabular-nums text-ink-100">
                           {formatPrimaryMetric(entry)}
                         </td>
                       </tr>
@@ -565,7 +577,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   className="btn-ghost px-3 text-xs"
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={14} className="rtl:rotate-180" />
                   <span>Previous</span>
                 </button>
                 <span className="font-mono text-xs tabular-nums text-ink-300">
@@ -578,7 +590,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                   className="btn-ghost px-3 text-xs"
                 >
                   <span>Next</span>
-                  <ChevronRight size={14} />
+                  <ChevronRight size={14} className="rtl:rotate-180" />
                 </button>
               </div>
             )}

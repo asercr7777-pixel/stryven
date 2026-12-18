@@ -241,13 +241,13 @@ export function Missions() {
                     disabled={complete}
                     aria-label={complete ? `${task.label} completed` : `Complete ${task.label}`}
                     onClick={() => toggleCoreTask(task.id)}
-                    className={`quest-complete-control flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition ${
+                    className={`quest-complete-control flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border transition ${
                       complete
-                        ? 'text-accent-sec-400 cursor-default'
-                        : 'text-ink-400 hover:bg-white/[0.06] hover:text-accent-400'
+                        ? 'border-accent-sec-400/45 bg-accent-sec-500/15 text-accent-sec-400 cursor-default shadow-[0_0_12px_rgba(57,117,232,0.2)]'
+                        : 'border-white/[0.1] bg-ink-950/60 text-ink-400 hover:border-accent-400/50 hover:bg-accent-500/12 hover:text-accent-400'
                     }`}
                   >
-                    {complete ? <CheckCircle2 className="quest-check-pop" size={23} /> : <Circle size={21} />}
+                    {complete ? <CheckCircle2 className="quest-check-pop" size={21} /> : <Circle size={19} />}
                   </button>
 
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.08] bg-ink-950/60 text-accent-sec-400">
@@ -264,14 +264,15 @@ export function Missions() {
                     </p>
                   </div>
 
-                  <div className="flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-end gap-1 sm:ml-auto border-t border-white/[0.06] sm:border-t-0 pt-2 sm:pt-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:ms-auto border-t border-white/[0.06] sm:border-t-0 pt-2 sm:pt-0">
+                    <div className="flex items-center gap-2 text-xs font-mono">
                       {complete && (
-                        <span className="font-mono text-xs font-semibold text-accent-sec-400 px-2 py-0.5 rounded-[4px] bg-accent-sec-500/10 border border-accent-sec-400/25">
-                          Claimed
-                        </span>
+                        <>
+                          <span className="font-semibold text-accent-sec-400">Completed</span>
+                          <span className="text-ink-500" aria-hidden="true">·</span>
+                        </>
                       )}
-                      <span className="font-mono text-xs font-bold tabular-nums text-accent-400 px-1.5">
+                      <span className="font-bold tabular-nums text-accent-400 px-1">
                         +{task.points} XP
                       </span>
                     </div>

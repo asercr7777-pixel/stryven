@@ -45,7 +45,7 @@ export function ToggleRow({
 }) {
   return (
     <div className="py-4 flex items-center justify-between gap-3 sm:gap-4">
-      <div className="min-w-0 flex-1 pr-1 sm:pr-2">
+      <div className="min-w-0 flex-1 pe-1 sm:pe-2">
         <strong className="block text-sm font-semibold text-ink-100 break-words">{label}</strong>
         <p className="mt-0.5 text-xs text-ink-400 leading-relaxed break-words">{description}</p>
       </div>
@@ -66,7 +66,7 @@ export function ToggleRow({
         >
           <span
             className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-              enabled ? 'translate-x-5' : 'translate-x-1'
+              enabled ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-1 rtl:-translate-x-1'
             }`}
           />
         </span>

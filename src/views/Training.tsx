@@ -99,15 +99,17 @@ export function Training() {
         />
 
         {!focusMode && (
-          <div className="aegis-sheet overflow-hidden">
+          <div className="sv-panel overflow-hidden">
             <div
-              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-white/[0.08]"
+              className="flex lg:grid lg:grid-cols-6 overflow-x-auto no-scrollbar snap-x snap-mandatory divide-x divide-white/[0.08]"
               role="tablist"
               aria-label="Training split days"
             >
               {days.map((d, i) => {
                 const isSelected = safeActive === i;
                 const dayDone = d.exercises.filter((e) => e.done).length;
+                const dayTotal = d.exercises.length;
+                const dayPct = dayTotal > 0 ? Math.round((dayDone / dayTotal) * 100) : 0;
                 return (
                   <button
                     key={d.id}
@@ -134,20 +136,33 @@ export function Training() {
                         selectDay(days.length - 1, true);
                       }
                     }}
-                    className={`relative p-3.5 text-left transition-colors min-h-[76px] focus-visible:outline-offset-[-2px] ${
-                      isSelected ? 'bg-accent-500/[0.12]' : 'hover:bg-white/[0.03]'
+                    className={`relative min-w-[144px] lg:min-w-0 shrink-0 snap-start p-3.5 text-start transition-colors min-h-[78px] focus-visible:outline-offset-[-2px] ${
+                      isSelected ? 'bg-accent-500/[0.15]' : 'hover:bg-white/[0.03]'
                     }`}
                   >
                     {isSelected && (
-                      <span className="absolute inset-x-0 top-0 h-[2px] bg-accent-400" aria-hidden="true" />
+                      <span
+                        className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-accent-sec-400 to-accent-400"
+                        aria-hidden="true"
+                      />
                     )}
-                    <span className={`text-xs font-medium block ${isSelected ? 'text-accent-400' : 'text-ink-400'}`}>
-                      Day {i + 1}
-                    </span>
-                    <p className="font-display font-bold text-sm text-ink-100 truncate mt-1">{d.name}</p>
-                    <p className="text-xs font-mono tabular-nums text-ink-400 mt-1">
-                      {dayDone}/{d.exercises.length} done
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-xs font-mono font-semibold ${isSelected ? 'text-accent-400' : 'text-ink-400'}`}>
+                        Day {i + 1}
+                      </span>
+                      <span className="text-xs font-mono tabular-nums text-ink-400">
+                        {dayDone}/{dayTotal}
+                      </span>
+                    </div>
+                    <p className="font-display font-bold text-sm text-ink-100 truncate mt-1.5">{d.name}</p>
+                    <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isSelected ? 'bg-gradient-to-r from-accent-sec-400 to-accent-400' : 'bg-accent-400/65'
+                        }`}
+                        style={{ width: `${dayPct}%` }}
+                      />
+                    </div>
                   </button>
                 );
               })}
@@ -280,7 +295,7 @@ export function Training() {
                     aria-label="Previous workout day"
                     className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-ink-200 transition hover:bg-white/[0.05] hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronLeft size={15} />
+                    <ChevronLeft size={15} className="rtl:rotate-180" />
                     <span>Prev</span>
                   </button>
                   <span
@@ -297,7 +312,7 @@ export function Training() {
                     className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-ink-200 transition hover:bg-white/[0.05] hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span>Next</span>
-                    <ChevronRight size={15} />
+                    <ChevronRight size={15} className="rtl:rotate-180" />
                   </button>
                 </div>
                 <button

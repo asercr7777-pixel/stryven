@@ -152,7 +152,7 @@ export function StudyRevisionsPanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-ink-100">{rev.topic}</p>
                     {subj && (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-ink-300">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-mono text-ink-300">
                         <span
                           className="h-2 w-2 rounded-[1px]"
                           style={{ backgroundColor: subj.color }}
@@ -163,7 +163,7 @@ export function StudyRevisionsPanel({
                     )}
                   </div>
                   {rev.notes && <p className="text-xs text-ink-400 mt-0.5 line-clamp-2">{rev.notes}</p>}
-                  <p className="mt-1 text-[11px] font-mono tabular-nums text-ink-400 flex flex-wrap items-center gap-2">
+                  <p className="mt-1 text-xs font-mono tabular-nums text-ink-400 flex flex-wrap items-center gap-2">
                     <span
                       className={
                         bucket === 'overdue'

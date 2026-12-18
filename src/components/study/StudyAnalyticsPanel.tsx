@@ -110,7 +110,7 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
-                  <span className="text-[10px] font-mono tabular-nums text-ink-500 hidden sm:block">
+                  <span className="text-xs font-mono tabular-nums text-ink-400 hidden sm:block">
                     {idx % 2 === 0 || idx === analytics.dailySeries14d.length - 1
                       ? pt.label.split(' ')[1]
                       : ''}
@@ -119,7 +119,7 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
               );
             })}
           </div>
-          <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-400">
+          <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-400">
             <span>Daily target benchmark: {analytics.dailyGoalMinutes}m (electric-blue bars meet goal)</span>
             <span>
               {analytics.dailySeries14d[0]?.label} –{' '}
@@ -150,7 +150,7 @@ export function StudyAnalyticsPanel({ analytics }: StudyAnalyticsPanelProps) {
                         aria-hidden="true"
                       />
                       <span className="font-semibold text-sm text-ink-100">{item.title}</span>
-                      {item.archived && <span className="font-mono text-ink-500">(archived)</span>}
+                      {item.archived && <span className="font-mono text-ink-400">(archived)</span>}
                     </div>
                     <div className="font-mono tabular-nums text-ink-300 flex items-center gap-3">
                       <span>{item.totalMinutes}m total</span>

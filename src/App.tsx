@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { AegisShell } from './components/shell/AegisShell';
 import type { ViewId } from './lib/navigation';
@@ -102,26 +101,8 @@ function PageLoader() {
 }
 
 
-function runRouteTransition(update: () => void, reducedMotion: boolean) {
-  if (reducedMotion || typeof document === 'undefined') {
-    update();
-    return;
-  }
-
-  const viewDocument = document as Document & {
-    startViewTransition?: (callback: () => void) => { finished: Promise<void> };
-  };
-  if (typeof viewDocument.startViewTransition !== 'function') {
-    update();
-    return;
-  }
-
-  try {
-    const transition = viewDocument.startViewTransition(() => flushSync(update));
-    void transition.finished.catch(() => undefined);
-  } catch {
-    update();
-  }
+function runRouteTransition(update: () => void, _reducedMotion: boolean) {
+  update();
 }
 
 function AppContent() {

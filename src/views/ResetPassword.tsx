@@ -43,7 +43,7 @@ export function ResetPassword() {
 
   return (
     <div className="stryven-reset relative z-10 min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-canvas text-ink-100">
-      <aside className="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-12 bg-ink-950 border-r border-white/[0.1] overflow-hidden">
+      <aside className="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-12 bg-ink-950 border-e border-white/[0.1] overflow-hidden">
         <img
           src={heroHunterImg}
           alt=""
@@ -51,11 +51,15 @@ export function ResetPassword() {
           width={1200}
           height={670}
           decoding="async"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_20%] opacity-42"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-ink-950/65"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_24%_22%,rgba(117,69,217,0.22),transparent_62%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/76 to-ink-950/58"
         />
         <div className="relative z-10 inline-flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-white/[0.18] bg-elevated2 text-accent-400">
@@ -77,8 +81,8 @@ export function ResetPassword() {
         </div>
       </aside>
 
-      <div className="stryven-reset-form lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-16">
-        <div className="w-full max-w-md space-y-6">
+      <div className="stryven-reset-form lg:col-span-7 flex items-center justify-center p-5 sm:p-10 lg:p-14">
+        <div className="sv-monolith w-full max-w-md p-6 sm:p-8 space-y-6">
           <div className="pb-5 border-b border-white/[0.1] space-y-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-accent-400/35 bg-accent-500/12">
@@ -107,7 +111,7 @@ export function ResetPassword() {
               </div>
               <button type="button" onClick={enter} className="btn-primary w-full uppercase tracking-wider text-xs font-bold">
                 <span>Enter STRYVEN</span>
-                <ArrowRight size={15} />
+                <ArrowRight size={15} className="rtl:rotate-180" />
               </button>
             </div>
           ) : (
@@ -117,10 +121,10 @@ export function ResetPassword() {
                   New password
                 </label>
                 <div className="relative mt-1.5">
-                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                  <Lock size={16} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
                   <input
                     id="reset-password"
-                    className="input pl-10 pr-12"
+                    className="input ps-10 pe-12"
                     type={show ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -132,7 +136,7 @@ export function ResetPassword() {
                     type="button"
                     aria-label={show ? 'Hide password' : 'Show password'}
                     onClick={() => setShow(!show)}
-                    className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:text-ink-100 transition-colors"
+                    className="absolute end-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[4px] text-ink-400 hover:text-ink-100 transition-colors"
                   >
                     {show ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>

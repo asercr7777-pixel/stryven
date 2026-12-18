@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { BookOpen } from 'lucide-react';
-import { Flame, Clock3, Target, CalendarDays, Sparkles } from 'lucide-react';
+import { BookOpen, Clock3, Flame, Target, CalendarDays, Sparkles, Play, Pause, Square, ArrowRight, Timer, Clock, Zap } from 'lucide-react';
 import { useStudy } from '../hooks/useStudy';
-import { formatStudyDuration, type StudySubject } from '../lib/study';
+import { DAILY_STUDY_XP_CAP, formatStudyDuration, type StudySubject } from '../lib/study';
+import { formatTimerClock } from '../lib/progression';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SegmentedTabs } from '../components/ui/SegmentedTabs';
 import { ConfirmModal } from '../components/ui/Dialog';
@@ -139,59 +139,59 @@ export function Study() {
 
       <section
         aria-label="Study overview"
-        className="sv-monolith grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] overflow-hidden"
+        className="sv-monolith grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] overflow-hidden"
       >
-        <article className="p-4 sm:p-5 space-y-2 bg-accent-500/[0.06]">
+        <article className="p-3.5 sm:p-5 space-y-2 bg-accent-500/[0.06] border-e border-white/[0.08] sm:border-e-0">
           <div className="flex items-center justify-between text-ink-400">
             <span className="eyebrow-label">Today&apos;s Focus</span>
             <Clock3 size={15} className="text-accent-400" />
           </div>
-          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+          <strong className="block font-display text-xl sm:text-2xl font-bold tabular-nums text-ink-100">
             {formatStudyDuration(analytics.todayMinutes * 60)}
           </strong>
           <div className="xp-bar-track !h-1.5">
             <div className="xp-bar-fill" style={{ width: `${analytics.dailyGoalPercent}%` }} />
           </div>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
-            {analytics.todayMinutes} / {analytics.dailyGoalMinutes} min target
+            {analytics.todayMinutes} / {analytics.dailyGoalMinutes} min
           </small>
         </article>
 
-        <article className="p-4 sm:p-5 space-y-2">
+        <article className="p-3.5 sm:p-5 space-y-2">
           <div className="flex items-center justify-between text-ink-400">
             <span className="eyebrow-label">This Week</span>
             <CalendarDays size={15} className="text-accent-sec-400" />
           </div>
-          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+          <strong className="block font-display text-xl sm:text-2xl font-bold tabular-nums text-ink-100">
             {formatStudyDuration(analytics.weeklyMinutes * 60)}
           </strong>
           <div className="xp-bar-track !h-1.5">
             <div className="xp-bar-fill" style={{ width: `${analytics.weeklyGoalPercent}%` }} />
           </div>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
-            {analytics.weeklyMinutes} / {analytics.weeklyGoalMinutes} min target
+            {analytics.weeklyMinutes} / {analytics.weeklyGoalMinutes} min
           </small>
         </article>
 
-        <article className="p-4 sm:p-5 space-y-2">
+        <article className="p-3.5 sm:p-5 space-y-2 border-e border-white/[0.08] sm:border-e-0">
           <div className="flex items-center justify-between text-ink-400">
             <span className="eyebrow-label">Focus Streak</span>
             <Flame size={15} className="text-accent-400" />
           </div>
-          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+          <strong className="block font-display text-xl sm:text-2xl font-bold tabular-nums text-ink-100">
             {analytics.studyStreak} {analytics.studyStreak === 1 ? 'day' : 'days'}
           </strong>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
-            Best streak: {analytics.bestStudyStreak} {analytics.bestStudyStreak === 1 ? 'day' : 'days'}
+            Best: {analytics.bestStudyStreak} {analytics.bestStudyStreak === 1 ? 'day' : 'days'}
           </small>
         </article>
 
-        <article className="p-4 sm:p-5 space-y-2">
+        <article className="p-3.5 sm:p-5 space-y-2">
           <div className="flex items-center justify-between text-ink-400">
             <span className="eyebrow-label">Due Queue</span>
             <Target size={15} className="text-accent-400" />
           </div>
-          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+          <strong className="block font-display text-xl sm:text-2xl font-bold tabular-nums text-ink-100">
             {analytics.tasksDueTodayCount + analytics.tasksOverdueCount + analytics.revisionsDueCount}
           </strong>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
@@ -199,12 +199,12 @@ export function Study() {
           </small>
         </article>
 
-        <article className="p-4 sm:p-5 space-y-2">
+        <article className="col-span-2 sm:col-span-1 p-3.5 sm:p-5 space-y-2">
           <div className="flex items-center justify-between text-ink-400">
             <span className="eyebrow-label">Total Focus</span>
             <BookOpen size={15} className="text-accent-sec-400" />
           </div>
-          <strong className="block font-display text-2xl font-bold tabular-nums text-ink-100">
+          <strong className="block font-display text-xl sm:text-2xl font-bold tabular-nums text-ink-100">
             {formatStudyDuration(analytics.totalMinutes * 60)}
           </strong>
           <small className="block text-xs font-mono tabular-nums text-ink-400">
@@ -239,29 +239,133 @@ export function Study() {
       </div>
 
       {tab === 'overview' && (
-        <StudyOverviewTab
-          subjects={subjects}
-          tasks={tasks}
-          revisions={revisions}
-          goals={goals}
-          analytics={analytics}
-          sessions={sessions}
-          recommendation={recommendation}
-          onSaveGoals={updateStudyGoals}
-          onStartFocusFromRecommendation={(rec) => {
-            startFocusFromRecommendation(rec);
-            setTab('focus');
-          }}
-          onStartTaskFocus={(task) => {
-            startFocusForTask(task);
-            setTab('focus');
-          }}
-          onToggleTask={toggleTaskComplete}
-          onRescheduleOverdue={rescheduleOverdueTasks}
-          onMarkRevisionReviewed={markRevisionReviewed}
-          onInspectSubject={(subj) => setInspectedSubjectId(subj.id)}
-          onNavigateTab={(next) => setTab(next)}
-        />
+        <div className="space-y-6">
+          {/* Quick Focus Timer Cockpit surfaced directly in Overview */}
+          <section
+            aria-label="Quick focus timer cockpit"
+            className="study-timer-deck p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative overflow-hidden"
+          >
+            <div
+              className={`absolute inset-x-0 top-0 h-[2px] ${
+                activeTimer.status === 'running'
+                  ? 'bg-gradient-to-r from-accent-sec-400 via-accent-400 to-accent-sec-400'
+                  : 'bg-white/[0.06]'
+              }`}
+              aria-hidden="true"
+            />
+            <div className="flex flex-wrap items-center gap-4 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/[0.12] bg-ink-950/85 font-mono text-ink-100">
+                  {activeTimer.status === 'running' ? (
+                    <span className="study-live-dot" aria-hidden="true" />
+                  ) : (
+                    <Clock3 size={18} className="text-accent-400" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <span className="eyebrow-label text-accent-sec-400 block">
+                    {activeTimer.phase === 'break'
+                      ? 'Break Window'
+                      : activeTimer.status === 'running'
+                        ? 'Live Focus Clock'
+                        : activeTimer.status === 'paused'
+                          ? 'Session Paused'
+                          : 'Quick Focus Deck'}
+                  </span>
+                  <div className="mt-0.5 flex items-baseline gap-3">
+                    <strong className="font-mono text-3xl sm:text-4xl font-bold tracking-[0.04em] tabular-nums text-ink-100">
+                      {formatTimerClock(activeTimer.mode === 'pomodoro' ? remainingSeconds : elapsedSeconds)}
+                    </strong>
+                    <span className="text-xs font-mono tabular-nums text-ink-400 inline-flex items-center gap-1">
+                      <Zap size={12} className="text-accent-400" />
+                      {previewQualifiesForXp ? `+${previewXp} XP` : `${remainingDailyStudyXp}/${DAILY_STUDY_XP_CAP} cap`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="inline-flex items-center border border-white/[0.1] rounded-md overflow-hidden text-xs bg-ink-950/75">
+                <button
+                  type="button"
+                  disabled={activeTimer.status !== 'idle'}
+                  onClick={() => setTimerMode('pomodoro')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 font-semibold min-h-[40px] transition ${
+                    activeTimer.mode === 'pomodoro' ? 'bg-accent-500/20 text-ink-100' : 'text-ink-400 hover:text-ink-200'
+                  } disabled:opacity-70`}
+                >
+                  <Timer size={13} />
+                  <span>Pomodoro</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={activeTimer.status !== 'idle'}
+                  onClick={() => setTimerMode('stopwatch')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 font-semibold min-h-[40px] transition ${
+                    activeTimer.mode === 'stopwatch' ? 'bg-accent-500/20 text-ink-100' : 'text-ink-400 hover:text-ink-200'
+                  } disabled:opacity-70`}
+                >
+                  <Clock size={13} />
+                  <span>Stopwatch</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {activeTimer.status === 'idle' && (
+                <button type="button" onClick={() => startSession()} className="btn-primary text-xs">
+                  <Play size={15} />
+                  <span>{activeTimer.mode === 'pomodoro' ? 'Start Pomodoro' : 'Start Focus'}</span>
+                </button>
+              )}
+              {activeTimer.status === 'running' && (
+                <button type="button" onClick={pauseSession} className="btn-ghost text-xs">
+                  <Pause size={15} />
+                  <span>Pause</span>
+                </button>
+              )}
+              {activeTimer.status === 'paused' && (
+                <button type="button" onClick={resumeSession} className="btn-primary text-xs">
+                  <Play size={15} />
+                  <span>Resume</span>
+                </button>
+              )}
+              {activeTimer.status !== 'idle' && (
+                <button type="button" onClick={handleFinish} className="btn-primary text-xs">
+                  <Square size={14} />
+                  <span>{activeTimer.phase === 'break' ? 'End Break' : 'Finish & Log'}</span>
+                </button>
+              )}
+              <button type="button" onClick={() => setTab('focus')} className="btn-ghost text-xs">
+                <span>Full Focus Deck</span>
+                <ArrowRight size={14} className="rtl:rotate-180" />
+              </button>
+            </div>
+          </section>
+
+          <StudyOverviewTab
+            subjects={subjects}
+            tasks={tasks}
+            revisions={revisions}
+            goals={goals}
+            analytics={analytics}
+            sessions={sessions}
+            recommendation={recommendation}
+            onSaveGoals={updateStudyGoals}
+            onStartFocusFromRecommendation={(rec) => {
+              startFocusFromRecommendation(rec);
+              setTab('focus');
+            }}
+            onStartTaskFocus={(task) => {
+              startFocusForTask(task);
+              setTab('focus');
+            }}
+            onToggleTask={toggleTaskComplete}
+            onRescheduleOverdue={rescheduleOverdueTasks}
+            onMarkRevisionReviewed={markRevisionReviewed}
+            onInspectSubject={(subj) => setInspectedSubjectId(subj.id)}
+            onNavigateTab={(next) => setTab(next)}
+          />
+        </div>
       )}
 
       {tab === 'focus' && (

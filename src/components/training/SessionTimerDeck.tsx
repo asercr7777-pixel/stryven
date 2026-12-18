@@ -48,7 +48,30 @@ export function SessionTimerDeck({
       </div>
 
       {/* Hardware Digital Readout */}
-      <div className="border-y border-white/[0.1] bg-ink-950/75 py-4 text-center rounded-lg">
+      <div className="relative overflow-hidden border border-white/[0.1] bg-ink-950/85 py-4 px-3 text-center rounded-lg">
+        <div
+          aria-hidden="true"
+          className={`absolute inset-x-0 top-0 h-[2px] transition-all duration-300 ${
+            running
+              ? 'bg-gradient-to-r from-accent-sec-400 via-accent-400 to-accent-sec-400 opacity-100'
+              : elapsed > 0
+                ? 'bg-accent-400/55 opacity-100'
+                : 'bg-white/[0.08] opacity-60'
+          }`}
+        />
+        <div className="mb-1 flex items-center justify-center gap-2 text-xs font-mono text-ink-400">
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${
+              running
+                ? 'bg-accent-sec-400 shadow-[0_0_8px_rgba(57,117,232,0.85)]'
+                : elapsed > 0
+                  ? 'bg-accent-400'
+                  : 'bg-ink-500'
+            }`}
+          />
+          <span>{running ? 'Active Session' : elapsed > 0 ? 'Session Paused' : 'Ready'}</span>
+        </div>
         <div
           className="font-mono text-4xl sm:text-5xl font-bold tracking-[0.06em] tabular-nums text-ink-100"
           aria-label={`Elapsed workout time ${formatTimerClock(elapsed)}`}

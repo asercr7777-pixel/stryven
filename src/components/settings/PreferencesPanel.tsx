@@ -99,7 +99,7 @@ export function PreferencesPanel({
                   >
                     <span
                       className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-150 ${
-                        task.enabled ? 'translate-x-5' : 'translate-x-1'
+                        task.enabled ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-1 rtl:-translate-x-1'
                       }`}
                     />
                   </span>

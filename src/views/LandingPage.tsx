@@ -159,7 +159,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
       {/* CHAPTER 1: NIGHTFALL HUNTER AWAKENING */}
       <section aria-labelledby="hero-heading" className="stryven-landing-hero ascension-landing-stage relative overflow-hidden border-b border-white/[0.1] bg-ink-950">
-        <div className="pointer-events-none absolute inset-0 lg:left-[38%]">
+        <div className="pointer-events-none absolute inset-0 lg:start-[36%]">
           {!heroImgFailed ? (
             <img
               src={heroHunterImg}
@@ -168,7 +168,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               height={670}
               decoding="async"
               onError={() => setHeroImgFailed(true)}
-              className="h-full w-full object-cover object-center opacity-45 lg:opacity-90"
+              className="h-full w-full object-cover object-[center_22%] opacity-55 lg:opacity-95"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-ink-900">
@@ -177,11 +177,15 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           )}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/82 to-ink-950/30"
+            className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_28%,rgba(117,69,217,0.22),transparent_62%)]"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-ink-950/60"
+            className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/76 to-ink-950/20 rtl:bg-gradient-to-l"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-ink-950/55"
           />
         </div>
 
@@ -215,7 +219,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                   className="btn-primary px-6 text-xs sm:text-sm uppercase tracking-wider font-bold whitespace-nowrap shrink-0"
                 >
                   <span>Awaken Your Hunter</span>
-                  <ArrowRight size={16} />
+                  <ArrowRight size={16} className="rtl:rotate-180" />
                 </button>
                 <button
                   type="button"
@@ -228,7 +232,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
             </div>
 
             <div className="lg:col-span-5 flex lg:justify-end">
-              <div className="sv-monolith w-full max-w-md overflow-hidden" aria-label="Sample STRYVEN Hunter Dossier">
+              <div className="sv-monolith w-full max-w-md overflow-hidden backdrop-blur-md" aria-label="Sample STRYVEN Hunter Dossier">
                 <div className="h-[2px] w-full bg-gradient-to-r from-accent-400 via-accent-sec-400 to-transparent" />
                 <div className="p-5 sm:p-6 space-y-5">
                   <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3 text-xs font-mono text-ink-400">
@@ -391,7 +395,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08] border-t border-white/[0.08] pt-8 md:pt-10">
               {WORKFLOW_STEPS.map((item) => (
-                <article key={item.step} className="py-4 md:py-0 md:px-7 first:md:pl-0 last:md:pr-0 space-y-2.5">
+                <article key={item.step} className="py-4 md:py-0 md:px-7 first:md:ps-0 last:md:pe-0 space-y-2.5">
                   <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent-sec-400 block">
                     {item.step}
                   </span>
@@ -440,15 +444,15 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 border border-white/[0.08] rounded-[4px] bg-ink-950/60">
+            <div className="grid grid-cols-1 md:grid-cols-2 border border-white/[0.09] rounded-[6px] bg-ink-950/65 overflow-hidden">
               {ECOSYSTEM_MODULES.map((mod, idx) => {
                 const isLastOdd = idx === ECOSYSTEM_MODULES.length - 1 && ECOSYSTEM_MODULES.length % 2 === 1;
                 const hasBottomBorder = idx < ECOSYSTEM_MODULES.length - 1;
                 return (
                   <article
                     key={mod.id}
-                    className={`p-6 sm:p-7 flex flex-col justify-between gap-5 border-white/[0.08] ${
-                      isLastOdd ? 'md:col-span-2' : idx % 2 === 0 ? 'md:border-r' : ''
+                    className={`p-6 sm:p-7 flex flex-col justify-between gap-5 border-white/[0.08] transition-colors hover:bg-elevated1/30 ${
+                      isLastOdd ? 'md:col-span-2' : idx % 2 === 0 ? 'md:border-e' : ''
                     } ${hasBottomBorder ? 'border-b' : ''}`}
                   >
                     <div className="space-y-2">
@@ -456,7 +460,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                         <span className="font-semibold text-accent-sec-400 uppercase tracking-[0.14em]">
                           {mod.number} · {mod.title}
                         </span>
-                        <span className="text-ink-500">Module</span>
+                        <span className="text-ink-400">Module</span>
                       </div>
                       <h3 className="font-display text-lg sm:text-xl font-bold text-ink-100">{mod.headline}</h3>
                       <p className="text-xs sm:text-sm leading-relaxed text-ink-300">{mod.description}</p>
@@ -477,7 +481,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] pt-6">
               {VALUE_PILLARS.map((pillar) => (
-                <div key={pillar.title} className="py-4 sm:py-2 sm:px-6 first:sm:pl-0 last:sm:pr-0 space-y-1.5">
+                <div key={pillar.title} className="py-4 sm:py-2 sm:px-6 first:sm:ps-0 last:sm:pe-0 space-y-1.5">
                   <h3 className="font-display text-base font-bold text-ink-100">{pillar.title}</h3>
                   <p className="text-xs sm:text-sm text-ink-400 leading-relaxed">{pillar.detail}</p>
                 </div>
@@ -575,7 +579,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] border-t border-white/[0.08]">
               {TRACKED_ATTRIBUTES.map((attr) => (
-                <div key={attr.name} className="pt-4 pb-2 lg:py-4 lg:px-5 first:lg:pl-0 last:lg:pr-0 space-y-1">
+                <div key={attr.name} className="pt-4 pb-2 lg:py-4 lg:px-5 first:lg:ps-0 last:lg:pe-0 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <strong className="font-display text-sm font-bold text-ink-100">{attr.name}</strong>
                     <span className="font-mono text-xs text-accent-sec-400">{attr.status}</span>
@@ -612,7 +616,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                      className="flex w-full items-center justify-between gap-4 py-4 sm:py-5 text-left min-h-[52px]"
+                      className="flex w-full items-center justify-between gap-4 py-4 sm:py-5 text-start min-h-[52px]"
                     >
                       <span className="font-display text-sm sm:text-base font-bold text-ink-100">
                         {String(idx + 1).padStart(2, '0')}. {item.question}
@@ -625,7 +629,9 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                       />
                     </button>
                     {isOpen && (
-                      <div className="pb-5 pr-6 text-xs sm:text-sm leading-relaxed text-ink-300">{item.answer}</div>
+                      <div className="animate-fade-in pb-5 pe-6 text-xs sm:text-sm leading-relaxed text-ink-300">
+                        {item.answer}
+                      </div>
                     )}
                   </div>
                 );
@@ -636,9 +642,13 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
 
         <section
           aria-labelledby="final-cta-heading"
-          className="border-t border-white/[0.1] bg-gradient-to-b from-elevated1/60 to-ink-950 py-16 sm:py-24 px-4 sm:px-6 text-center"
+          className="relative overflow-hidden border-t border-white/[0.1] bg-gradient-to-b from-elevated1/65 to-ink-950 py-16 sm:py-24 px-4 sm:px-6 text-center"
         >
-          <div className="mx-auto max-w-2xl space-y-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(117,69,217,0.16),transparent_65%)]"
+          />
+          <div className="relative mx-auto max-w-2xl space-y-5">
             <p className="eyebrow-label text-accent-sec-400">Begin Execution</p>
             <h2
               id="final-cta-heading"
@@ -656,7 +666,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                 className="btn-primary px-6 text-xs sm:text-sm uppercase tracking-wider font-bold whitespace-nowrap shrink-0"
               >
                 <span>Create Account</span>
-                <ArrowRight size={16} />
+                <ArrowRight size={16} className="rtl:rotate-180" />
               </button>
               <button
                 type="button"

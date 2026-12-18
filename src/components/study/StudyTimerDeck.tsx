@@ -63,9 +63,25 @@ export function StudyTimerDeck({
   const untilXpSec = secondsUntilXp % 60;
 
   const displayedSeconds = isPomodoro ? remainingSeconds : elapsedSeconds;
+  const totalPhaseSeconds = isBreak
+    ? activeTimer.pomodoroBreakMinutes * 60
+    : activeTimer.pomodoroFocusMinutes * 60;
+  const pomodoroProgressPct = isPomodoro && totalPhaseSeconds > 0
+    ? Math.min(100, Math.max(0, Math.round(((totalPhaseSeconds - remainingSeconds) / totalPhaseSeconds) * 100)))
+    : 0;
 
   return (
-    <section className="study-timer-deck p-5 sm:p-7 flex flex-col justify-between gap-6 h-full" aria-label="Study session timer">
+    <section className="study-timer-deck p-5 sm:p-7 flex flex-col justify-between gap-6 h-full relative overflow-hidden" aria-label="Study session timer">
+      <div
+        className={`absolute inset-x-0 top-0 h-[2px] transition-colors ${
+          isRunning
+            ? 'bg-gradient-to-r from-accent-sec-400 via-accent-400 to-accent-sec-400'
+            : isPaused
+              ? 'bg-accent-400/55'
+              : 'bg-white/[0.06]'
+        }`}
+        aria-hidden="true"
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-white/[0.1] bg-ink-950/80 text-accent-sec-400">
@@ -234,7 +250,15 @@ export function StudyTimerDeck({
         >
           {formatTimerClock(displayedSeconds)}
         </div>
-        <p className="mt-2 text-xs text-ink-400 font-mono tabular-nums">
+        {isPomodoro && !isIdle && (
+          <div className="mx-auto mt-3 max-w-xs h-1 rounded-full bg-white/[0.08] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-accent-sec-400 to-accent-400 transition-all duration-300"
+              style={{ width: `${Math.max(2, pomodoroProgressPct)}%` }}
+            />
+          </div>
+        )}
+        <p className="mt-2.5 text-xs text-ink-400 font-mono tabular-nums">
           {isPomodoro
             ? isBreak
               ? `Break countdown · ${activeTimer.pomodoroFocusMinutes}m focus block next`

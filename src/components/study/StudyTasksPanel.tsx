@@ -139,7 +139,7 @@ export function StudyTasksPanel({
 
       {/* Filters */}
       <div className="px-4 sm:px-6 py-3 border-b border-white/[0.08] bg-ink-950/45 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Task status filter">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar" role="group" aria-label="Task status filter">
           {(
             [
               { id: 'all', label: 'All' },
@@ -198,7 +198,7 @@ export function StudyTasksPanel({
                 <button
                   type="button"
                   onClick={() => void onToggleComplete(task.id)}
-                  className="flex items-start gap-3 text-left min-w-0 flex-1"
+                  className="flex items-start gap-3 text-start min-w-0 flex-1"
                 >
                   <span
                     className={`mt-0.5 h-5 w-5 shrink-0 rounded-[3px] border flex items-center justify-center transition ${
@@ -213,13 +213,13 @@ export function StudyTasksPanel({
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`text-sm font-semibold ${
-                          task.status === 'completed' ? 'line-through text-ink-500' : 'text-ink-100'
+                          task.status === 'completed' ? 'line-through text-ink-400' : 'text-ink-100'
                         }`}
                       >
                         {task.title}
                       </span>
                       {subj && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-ink-300">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-ink-300">
                           <span
                             className="h-2 w-2 rounded-[1px]"
                             style={{ backgroundColor: subj.color }}
@@ -232,7 +232,7 @@ export function StudyTasksPanel({
                     {task.description && (
                       <p className="text-xs text-ink-400 mt-0.5 line-clamp-2">{task.description}</p>
                     )}
-                    <p className="mt-1 text-[11px] font-mono tabular-nums text-ink-400 flex flex-wrap items-center gap-2">
+                    <p className="mt-1 text-xs font-mono tabular-nums text-ink-400 flex flex-wrap items-center gap-2">
                       <span
                         className={
                           bucket === 'overdue'

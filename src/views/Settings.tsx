@@ -313,9 +313,9 @@ export function Settings() {
                   playSound('click');
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center gap-2.5 px-3.5 py-3 lg:rounded-[4px] min-h-[48px] lg:min-h-[44px] w-full text-left text-xs font-semibold transition-colors border-white/[0.08] ${
+                className={`relative flex items-center gap-2.5 px-3.5 py-3 lg:rounded-[4px] min-h-[48px] lg:min-h-[44px] w-full text-start text-xs font-semibold transition-colors border-white/[0.08] ${
                   isLastOdd ? 'col-span-2 lg:col-span-1' : ''
-                } ${hasRightBorder ? 'border-r lg:border-r-0' : ''} ${
+                } ${hasRightBorder ? 'border-e lg:border-e-0' : ''} ${
                   hasBottomBorder ? 'border-b lg:border-b-0' : ''
                 } ${
                   active
@@ -325,13 +325,13 @@ export function Settings() {
               >
                 {active && (
                   <span
-                    className="hidden lg:block absolute left-0 top-2 bottom-2 w-[2px] bg-accent-400"
+                    className="hidden lg:block absolute start-0 top-2 bottom-2 w-[2px] bg-accent-400"
                     aria-hidden="true"
                   />
                 )}
                 {active && (
                   <span
-                    className="lg:hidden absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-accent-400"
+                    className="lg:hidden absolute start-0 top-1.5 bottom-1.5 w-[2px] bg-accent-400"
                     aria-hidden="true"
                   />
                 )}

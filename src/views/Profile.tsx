@@ -268,9 +268,9 @@ export function Profile() {
       {/* 1. Identity Hero Monolith */}
       <section className="sv-monolith overflow-hidden">
         <div
-          className="h-24 w-full border-b border-white/[0.1]"
+          className="h-28 w-full border-b border-white/[0.1] relative"
           style={{
-            background: `linear-gradient(125deg, ${safeBannerColor}cc, rgb(var(--bg-canvas)))`,
+            background: `radial-gradient(60% 110% at 85% 20%, rgba(140, 92, 255, 0.24), transparent 70%), linear-gradient(125deg, ${safeBannerColor}dd, rgb(var(--bg-canvas)))`,
           }}
         />
         <div className="p-6 sm:p-8 -mt-12 sm:-mt-14 space-y-6">
@@ -284,7 +284,7 @@ export function Profile() {
                   disabled={uploading}
                   aria-label="Upload profile image"
                   title="Upload custom portrait"
-                  className="absolute -bottom-2 -right-2 flex h-11 w-11 items-center justify-center rounded-[4px] border border-white/20 bg-elevated1 text-ink-100 shadow-lg hover:border-accent-400 transition"
+                  className="absolute -bottom-2 -end-2 flex h-11 w-11 items-center justify-center rounded-[4px] border border-white/20 bg-elevated1 text-ink-100 shadow-lg hover:border-accent-400 transition"
                 >
                   <Upload size={15} />
                 </button>
@@ -320,17 +320,17 @@ export function Profile() {
                   <span>{equippedTitle?.name || 'No title equipped'}</span>
                   {equippedWeapon && (
                     <>
-                      <span className="text-ink-600">·</span>
+                      <span className="text-ink-500">·</span>
                       <span className="text-accent-400">{equippedWeapon.name}</span>
                     </>
                   )}
                   {equippedShield && (
                     <>
-                      <span className="text-ink-600">·</span>
+                      <span className="text-ink-500">·</span>
                       <span className="text-accent-sec-400">{equippedShield.name}</span>
                     </>
                   )}
-                  <span className="text-ink-600">·</span>
+                  <span className="text-ink-500">·</span>
                   <span className="text-ink-400">{user?.email || 'Local profile'}</span>
                 </div>
               </div>
@@ -338,7 +338,7 @@ export function Profile() {
 
             <div className="flex items-center gap-3">
               <RankBadge rank={rank} size="md" auraColor={equippedAura?.color} />
-              <div className="text-right">
+              <div className="text-end">
                 <span className="eyebrow-label block">Level</span>
                 <strong className="font-display text-2xl font-bold tabular-nums text-ink-100">{state.level}</strong>
               </div>
@@ -513,8 +513,8 @@ export function Profile() {
                       {row.rank.xpRequired.toLocaleString()} XP
                     </span>
                     {row.status === 'locked' && (
-                      <span className="font-mono text-[11px] tabular-nums text-ink-500 inline-flex items-center gap-1">
-                        <Lock size={11} />
+                      <span className="font-mono text-xs tabular-nums text-ink-400 inline-flex items-center gap-1">
+                        <Lock size={12} />
                         <span>{row.xpRemaining.toLocaleString()} XP remaining</span>
                       </span>
                     )}
@@ -524,11 +524,11 @@ export function Profile() {
                     {row.rewards.map((rw) => (
                       <div
                         key={`${row.rank.id}-${rw.type}-${rw.itemId}`}
-                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-white/[0.1] bg-ink-950/70 px-2.5 py-1 text-xs"
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-white/[0.08] bg-ink-950/65 px-2.5 py-1 text-xs"
                       >
                         <RewardTypeIcon type={rw.type} />
                         <span className="font-medium text-ink-100">{rw.name}</span>
-                        <span className="font-mono text-[10px] uppercase" style={{ color: rw.rarityColor }}>
+                        <span className="font-mono text-xs uppercase" style={{ color: rw.rarityColor }}>
                           {rw.type}
                         </span>
                       </div>
@@ -542,19 +542,19 @@ export function Profile() {
                       type="button"
                       onClick={() => void handleClaimRank(row.rank.id, row.rank.name)}
                       disabled={claimingAll || claimingRankIds.includes(row.rank.id)}
-                      aria-busy={claimingRankIds.includes(row.rank.id)}
+                      aria-busy={claimingAll || claimingRankIds.includes(row.rank.id)}
                       className="btn-primary px-3.5 text-xs"
                     >
                       <Sparkles size={14} />
                       <span>{claimingRankIds.includes(row.rank.id) ? 'Claiming…' : 'Claim'}</span>
                     </button>
                   ) : row.status === 'claimed' ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-accent-sec-400/35 bg-accent-sec-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-accent-sec-400">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-accent-sec-400">
                       <CheckCircle2 size={14} />
                       <span>Claimed</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/[0.08] bg-ink-950/50 px-3 py-1.5 font-mono text-xs text-ink-500">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-400">
                       <Lock size={13} />
                       <span>Locked</span>
                     </span>
@@ -1048,7 +1048,7 @@ function AttrTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="p-3.5">
       <span className="eyebrow-label block">{label}</span>
-      <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-500' : 'text-ink-100'}`}>
+      <strong className={`mt-1 block text-xs font-semibold tabular-nums ${untracked ? 'text-ink-400' : 'text-ink-100'}`}>
         {value}
       </strong>
     </div>
