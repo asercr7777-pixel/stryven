@@ -67,7 +67,7 @@ export function SyncStatusBadge({ compact = false }: SyncStatusBadgeProps) {
       {icon}
       <span>{label}</span>
       {(isError || isPending) && !compact && (
-        <span className="ml-0.5 underline underline-offset-2 text-[11px]">Retry</span>
+        <span className="ml-0.5 underline underline-offset-2 text-xs">Retry</span>
       )}
     </button>
   );

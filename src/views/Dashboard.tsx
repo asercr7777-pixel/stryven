@@ -797,7 +797,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       </div>
 
       {/* Bottom Summary Rail */}
-      <footer className="border-t border-white/[0.08] pt-3.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-400">
+      <footer className="border-t border-white/[0.08] pt-3.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-300">
         <span className="eyebrow-label text-accent-400">Daily Status</span>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 tabular-nums">
           <span>

@@ -255,7 +255,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                     <div className="xp-bar-track">
                       <div className="xp-bar-fill" style={{ width: '64%' }} />
                     </div>
-                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-ink-400">
+                    <div className="flex items-center justify-between text-xs font-mono tabular-nums text-ink-400">
                       <span>3,420 XP earned</span>
                       <span>4,000 XP next rank</span>
                     </div>
@@ -342,7 +342,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                             <strong className="text-xs font-bold text-ink-100">
                               0{index + 1}. {node.title}
                             </strong>
-                            <span className="font-mono text-[11px] text-ink-400 tabular-nums">{node.meta}</span>
+                            <span className="font-mono text-xs text-ink-400 tabular-nums">{node.meta}</span>
                           </div>
                           <p className="text-xs text-ink-400 mt-0.5">{node.desc}</p>
                         </div>

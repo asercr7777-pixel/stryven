@@ -132,7 +132,7 @@ export function StudyTimerDeck({
         <div className="flex items-center justify-between gap-3 rounded-lg border border-accent-sec-400/30 bg-accent-sec-500/[0.08] px-3.5 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <CheckSquare size={14} className="text-accent-sec-400 shrink-0" />
-            <span className="font-mono uppercase text-[10px] tracking-[0.1em] text-accent-sec-400 shrink-0">
+            <span className="font-mono uppercase text-xs tracking-[0.08em] text-accent-sec-400 shrink-0">
               Active Task:
             </span>
             <span className="font-semibold text-ink-100 truncate">{activeTimer.taskTitle}</span>

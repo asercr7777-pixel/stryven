@@ -38,12 +38,7 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       strictPort: true,
       allowedHosts,
-      hmr: isHttpsProxy
-        ? {
-            protocol: 'wss',
-            clientPort: Number(appUrl.port || 443),
-          }
-        : true,
+      hmr: process.env.DISABLE_HMR === 'true' || isHttpsProxy ? false : true,
     },
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { AegisShell } from './components/shell/AegisShell';
@@ -17,18 +17,19 @@ import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { isSupabaseConfigured } from './lib/supabase';
 import { RankUpCelebration } from './components/RankUpCelebration';
 import { getRouteSeoMeta } from './lib/seo';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 
 
-const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
-const Missions = lazy(() => import('./views/Missions').then((m) => ({ default: m.Missions })));
-const Training = lazy(() => import('./views/Training').then((m) => ({ default: m.Training })));
-const Study = lazy(() => import('./views/Study').then((m) => ({ default: m.Study })));
-const Leaderboard = lazy(() => import('./views/Leaderboard').then((m) => ({ default: m.Leaderboard })));
-const Profile = lazy(() => import('./views/Profile').then((m) => ({ default: m.Profile })));
-const Settings = lazy(() => import('./views/Settings').then((m) => ({ default: m.Settings })));
-const LandingPage = lazy(() => import('./views/LandingPage').then((m) => ({ default: m.LandingPage })));
-const Auth = lazy(() => import('./views/Auth').then((m) => ({ default: m.Auth })));
-const ResetPassword = lazy(() => import('./views/ResetPassword').then((m) => ({ default: m.ResetPassword })));
+const Dashboard = lazyWithRetry('Dashboard', () => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Missions = lazyWithRetry('Missions', () => import('./views/Missions').then((m) => ({ default: m.Missions })));
+const Training = lazyWithRetry('Training', () => import('./views/Training').then((m) => ({ default: m.Training })));
+const Study = lazyWithRetry('Study', () => import('./views/Study').then((m) => ({ default: m.Study })));
+const Leaderboard = lazyWithRetry('Leaderboard', () => import('./views/Leaderboard').then((m) => ({ default: m.Leaderboard })));
+const Profile = lazyWithRetry('Profile', () => import('./views/Profile').then((m) => ({ default: m.Profile })));
+const Settings = lazyWithRetry('Settings', () => import('./views/Settings').then((m) => ({ default: m.Settings })));
+const LandingPage = lazyWithRetry('LandingPage', () => import('./views/LandingPage').then((m) => ({ default: m.LandingPage })));
+const Auth = lazyWithRetry('Auth', () => import('./views/Auth').then((m) => ({ default: m.Auth })));
+const ResetPassword = lazyWithRetry('ResetPassword', () => import('./views/ResetPassword').then((m) => ({ default: m.ResetPassword })));
 
 const VALID_VIEWS = new Set<ViewId>([
   'dashboard',
@@ -134,8 +135,10 @@ function AppContent() {
   const { isInstalled, isInstallable, promptInstall } = usePWA();
 
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const pathname = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
   const isReset = Boolean(
-    searchParams && (searchParams.get('reset') === '1' || searchParams.get('view') === 'reset-password'),
+    pathname === '/reset-password' ||
+      (searchParams && (searchParams.get('reset') === '1' || searchParams.get('view') === 'reset-password')),
   );
   const autostart = searchParams?.get('autostart');
 
