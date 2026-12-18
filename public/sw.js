@@ -124,5 +124,5 @@ async function staleWhileRevalidate(request, cacheName) {
       return res;
     })
     .catch(() => null);
-  return cached || (await fetchPromise);
+  return cached || (await fetchPromise) || Response.error();
 }

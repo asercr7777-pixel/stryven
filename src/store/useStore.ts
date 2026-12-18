@@ -1076,9 +1076,9 @@ function milestoneProgress(state: AppState, milestone: Milestone): number {
   }
 }
 
-function updateProfile(
+async function updateProfile(
   patch: Partial<Pick<AppState, 'username' | 'avatar' | 'avatarColor' | 'bannerColor' | 'nameColor' | 'theme'>>,
-) {
+): Promise<boolean> {
   const sanitized: Partial<Pick<AppState, 'username' | 'avatar' | 'avatarColor' | 'bannerColor' | 'nameColor' | 'theme'>> = {
     ...patch,
   };
@@ -1088,7 +1088,7 @@ function updateProfile(
     const cleanName = sanitized.username.trim().replace(/\s+/g, ' ').slice(0, 20);
     if (cleanName.length < 3) {
       toast({ title: 'Invalid codename', message: 'Codename must be at least 3 characters.', type: 'error' });
-      return;
+      return false;
     }
     sanitized.username = cleanName;
   }
@@ -1107,16 +1107,31 @@ function updateProfile(
   const { username: nextUsername, ...cosmeticPatch } = sanitized;
   if (Object.keys(cosmeticPatch).length > 0) queuePreferencePatch(cosmeticPatch);
 
+  let usernamePromise: Promise<boolean> | null = null;
   if (isSupabaseConfigured() && globalUserId) {
     const uidAtCall = globalUserId;
     if (nextUsername !== undefined) {
-      cloudQueue = cloudQueue.then(async () => {
-        if (uidAtCall !== globalUserId) return;
+      usernamePromise = cloudQueue.then(async (): Promise<boolean> => {
+        if (uidAtCall !== globalUserId) return false;
         const ok = await savePreferencesRpcInternal({ username: nextUsername });
-        if (!ok && uidAtCall === globalUserId && globalState.username === nextUsername) {
-          setState((s) => ({ ...s, username: previousUsername }));
+        if (!ok) {
+          consumePrefQueueKeys(uidAtCall, ['username']);
+          if (uidAtCall === globalUserId && globalState.username === nextUsername) {
+            setState((s) => ({ ...s, username: previousUsername }));
+            writeScopedFallbackState(uidAtCall, globalState);
+          }
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            toast({
+              title: 'Codename not updated',
+              message: 'Codename uniqueness must be verified online before saving.',
+              type: 'error',
+            });
+          }
+          return false;
         }
+        return true;
       });
+      cloudQueue = usernamePromise.then(() => undefined, () => undefined);
     }
 
     const profilePatch: Record<string, string> = {};
@@ -1135,6 +1150,8 @@ function updateProfile(
         });
     }
   }
+
+  return usernamePromise ? usernamePromise : true;
 }
 
 function toggleCoreTask(id: string) {
@@ -2812,7 +2829,7 @@ export interface StoreActions {
   retrySyncNow: () => Promise<void>;
   updateProfile: (
     patch: Partial<Pick<AppState, 'username' | 'avatar' | 'avatarColor' | 'bannerColor' | 'nameColor' | 'theme'>>,
-  ) => void;
+  ) => Promise<boolean>;
   toggleCoreTask: (id: string) => void;
   toggleCustomTask: (id: string) => void;
   addCustomTask: (label: string, emoji: string, points: number) => boolean;

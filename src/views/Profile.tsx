@@ -63,6 +63,7 @@ export function Profile() {
   const [uploading, setUploading] = useState(false);
   const [editingIdentity, setEditingIdentity] = useState(false);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
+  const [savingCodename, setSavingCodename] = useState(false);
   const [roadmapFilter, setRoadmapFilter] = useState<RoadmapFilter>('all');
   const [claimingRankIds, setClaimingRankIds] = useState<string[]>([]);
   const [claimingAll, setClaimingAll] = useState(false);
@@ -156,15 +157,27 @@ export function Profile() {
     [state.history],
   );
 
-  const handleSaveCodename = () => {
+  const handleSaveCodename = async () => {
+    if (savingCodename) return;
     const clean = codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20);
     if (clean.length < 3) {
       toast({ title: 'Codename too short', message: 'Use at least 3 characters.', type: 'error' });
       return;
     }
-    updateProfile({ username: clean });
-    setEditingIdentity(false);
-    toast({ title: 'Codename updated', message: `Active Hunter codename: ${clean}`, type: 'success' });
+    if (clean === state.username) {
+      setEditingIdentity(false);
+      return;
+    }
+    setSavingCodename(true);
+    try {
+      const ok = await updateProfile({ username: clean });
+      if (ok) {
+        setEditingIdentity(false);
+        toast({ title: 'Codename updated', message: `Active Hunter codename: ${clean}`, type: 'success' });
+      }
+    } finally {
+      setSavingCodename(false);
+    }
   };
 
   const handleClaimAll = async () => {
@@ -346,9 +359,15 @@ export function Profile() {
                   placeholder="Hunter codename (3-20 chars)"
                   className="input flex-1 min-w-[200px] max-w-xs"
                 />
-                <button type="button" onClick={handleSaveCodename} className="btn-primary text-xs">
+                <button
+                  type="button"
+                  onClick={() => void handleSaveCodename()}
+                  disabled={savingCodename}
+                  aria-busy={savingCodename}
+                  className="btn-primary text-xs"
+                >
                   <Check size={14} />
-                  <span>Save Codename</span>
+                  <span>{savingCodename ? 'Saving…' : 'Save Codename'}</span>
                 </button>
                 <button type="button" onClick={() => setEditingIdentity(false)} className="btn-ghost text-xs">
                   <X size={14} />

@@ -80,6 +80,7 @@ export function Settings() {
   const [clearingCache, setClearingCache] = useState(false);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
   const [codenameError, setCodenameError] = useState<string | null>(null);
+  const [savingCodename, setSavingCodename] = useState(false);
 
   const mounted = useRef(true);
   const cloudConfigured = isSupabaseConfigured();
@@ -100,7 +101,8 @@ export function Settings() {
     setCodenameError(null);
   }, [state.username]);
 
-  const commitCodename = () => {
+  const commitCodename = async () => {
+    if (savingCodename) return;
     const normalized = codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20);
     if (normalized.length < 3) {
       setCodenameError('Codename must be at least 3 characters.');
@@ -109,8 +111,17 @@ export function Settings() {
     setCodenameError(null);
     setCodenameDraft(normalized);
     if (normalized !== state.username) {
-      updateProfile({ username: normalized });
-      toast({ title: 'Codename saved', message: `Active Hunter codename: ${normalized}`, type: 'success' });
+      setSavingCodename(true);
+      try {
+        const ok = await updateProfile({ username: normalized });
+        if (ok && mounted.current) {
+          toast({ title: 'Codename saved', message: `Active Hunter codename: ${normalized}`, type: 'success' });
+        } else if (!ok && mounted.current) {
+          setCodenameError('Could not save that codename right now. Try another codename or verify your connection.');
+        }
+      } finally {
+        if (mounted.current) setSavingCodename(false);
+      }
     }
   };
 
@@ -367,11 +378,12 @@ export function Settings() {
               bannerColor={state.bannerColor}
               codenameDraft={codenameDraft}
               codenameError={codenameError}
+              savingCodename={savingCodename}
               onCodenameDraftChange={(val) => {
                 setCodenameDraft(val);
                 if (codenameError) setCodenameError(null);
               }}
-              onCommitCodename={commitCodename}
+              onCommitCodename={() => void commitCodename()}
               saveCodenameLabel="Save Codename"
               onSelectAvatar={(avatar) => {
                 updateProfile({ avatar });

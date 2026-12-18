@@ -146,3 +146,24 @@ describe('Default Dark Hunter profile palette consistency across app and SQL mig
     assert.doesNotMatch(migrationSql, /UPDATE\s+public\.user_state\b/i);
   });
 });
+
+describe('Codename async confirmation and PWA service worker offline fallback', () => {
+  it('awaits cloud confirmation in Profile and Settings before firing codename success toasts', () => {
+    const storeSrc = fs.readFileSync(path.join(process.cwd(), 'src/store/useStore.ts'), 'utf8');
+    const settingsSrc = fs.readFileSync(path.join(process.cwd(), 'src/views/Settings.tsx'), 'utf8');
+    const profileSrc = fs.readFileSync(path.join(process.cwd(), 'src/views/Profile.tsx'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/settings/PersonalizationPanel.tsx'), 'utf8');
+
+    assert.match(storeSrc, /async function updateProfile\(/);
+    assert.match(storeSrc, /consumePrefQueueKeys\(uidAtCall,\s*\['username'\]\)/);
+    assert.match(settingsSrc, /const ok = await updateProfile\(\{ username: normalized \}\)/);
+    assert.match(profileSrc, /const ok = await updateProfile\(\{ username: clean \}\)/);
+    assert.doesNotMatch(panelSrc, /onBlur=\{/);
+  });
+
+  it('guarantees sw.js staleWhileRevalidate falls back to Response.error() when offline and uncached', () => {
+    const swSrc = fs.readFileSync(path.join(process.cwd(), 'public/sw.js'), 'utf8');
+    assert.match(swSrc, /return cached \|\| \(await fetchPromise\) \|\| Response\.error\(\);/);
+  });
+});
+

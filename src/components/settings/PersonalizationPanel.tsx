@@ -11,6 +11,7 @@ interface PersonalizationPanelProps {
   bannerColor: string;
   codenameDraft: string;
   codenameError: string | null;
+  savingCodename?: boolean;
   onCodenameDraftChange: (v: string) => void;
   onCommitCodename: () => void;
   saveCodenameLabel?: string;
@@ -26,6 +27,7 @@ export function PersonalizationPanel({
   bannerColor,
   codenameDraft,
   codenameError,
+  savingCodename = false,
   onCodenameDraftChange,
   onCommitCodename,
   saveCodenameLabel = 'Save Codename',
@@ -94,21 +96,17 @@ export function PersonalizationPanel({
             className="input flex-1 min-w-0"
             value={codenameDraft}
             maxLength={20}
+            disabled={savingCodename}
             placeholder="Hunter name"
             onChange={(e) => onCodenameDraftChange(e.target.value)}
-            onBlur={() => {
-              const normalized = codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20);
-              if (normalized.length >= 3 && normalized !== username) {
-                onCommitCodename();
-              }
-            }}
           />
           <button
             type="submit"
-            disabled={codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20) === username}
+            disabled={savingCodename || codenameDraft.trim().replace(/\s+/g, ' ').slice(0, 20) === username}
+            aria-busy={savingCodename}
             className="btn-primary text-xs shrink-0 w-full sm:w-auto"
           >
-            {saveCodenameLabel}
+            {savingCodename ? 'Saving…' : saveCodenameLabel}
           </button>
         </form>
         {codenameError && <p className="text-xs text-danger-400">{codenameError}</p>}
