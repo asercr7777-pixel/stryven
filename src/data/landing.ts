@@ -67,7 +67,12 @@ export const LANDING_FAQS: FaqItem[] = [
   {
     question: 'What does STRYVEN unify in one account?',
     answer:
-      'STRYVEN combines daily Main Quests, a 6-day strength split, a full Study system (subjects, Pomodoro & stopwatch timers, tasks, spaced revisions, goals), a 20-rank reward roadmap, and real-player Leaderboard standings synced across desktop and mobile.',
+      'STRYVEN combines daily Main Quests, THE RULES personal code (7 self-defined elements), a 6-day strength split, a full Study system (subjects, Pomodoro & stopwatch timers, tasks, spaced revisions, goals), a 20-rank reward roadmap, and real-player Leaderboard standings synced across desktop and mobile.',
+  },
+  {
+    question: 'Does THE RULES affect XP, Rank, or the Leaderboard?',
+    answer:
+      'No. THE RULES is a completely private, self-defined personal code where each principle records +1 permanent point toward its chosen element. It has no daily cap, no streak penalty, no midnight reset, and never affects XP, Hunter Rank, or public standings.',
   },
   {
     question: 'How does cross-device synchronization work?',
@@ -130,8 +135,22 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     ],
   },
   {
-    id: 'training',
+    id: 'rules',
     number: '03',
+    title: 'THE RULES',
+    headline: 'Personal Code & Seven Self-Defined Elements',
+    description:
+      'Define your own principles, assign each to one of seven custom elements, and record +1 permanent point whenever you live by your code.',
+    capabilities: [
+      '7 customizable personal elements',
+      'Event-based +1 completion ledger',
+      'No daily cap, reset, or streak penalty',
+      'Private & independent from XP or Rank',
+    ],
+  },
+  {
+    id: 'training',
+    number: '04',
     title: 'Training',
     headline: '6-Day Strength Split & Rest Timers',
     description:
@@ -145,7 +164,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
   },
   {
     id: 'study',
-    number: '04',
+    number: '05',
     title: 'Study',
     headline: 'Deep Focus, Subjects & Spaced Revisions',
     description:
@@ -159,7 +178,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
   },
   {
     id: 'leaderboard',
-    number: '05',
+    number: '06',
     title: 'Leaderboard',
     headline: 'Real Accounts Across Three Standings',
     description:
@@ -173,7 +192,7 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
   },
   {
     id: 'profile',
-    number: '06',
+    number: '07',
     title: 'Profile',
     headline: '20 Hunter Ranks & Collectible Gear',
     description:
@@ -182,21 +201,21 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
       '20-tier canonical Hunter progression',
       'Equipable Weapons, Shields & Auras',
       'Lifetime training & study hour totals',
-      'Custom avatar & Hunter codename',
+      'Personal Code progression overview',
     ],
   },
   {
     id: 'settings',
-    number: '07',
+    number: '08',
     title: 'Settings',
     headline: 'Atmosphere, Sync Ledger & Accessibility',
     description:
-      'Calibrate Dark Hunter OS backdrop atmosphere, privacy controls, accessibility modes, account security, and real-time cloud synchronization diagnostics.',
+      'Calibrate Dark Hunter OS backdrop atmosphere, privacy controls, accessibility modes, account security, JSON backups, and live sync diagnostics.',
     capabilities: [
       'Obsidian atmosphere & custom backdrops',
       'Offline queue & cloud sync status',
       'Reduced motion & high-contrast toggles',
-      'Account security & PWA controls',
+      'JSON backup export & PWA controls',
     ],
   },
 ];

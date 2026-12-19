@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Cloud, KeyRound, LogOut, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cloud, Download, KeyRound, LogOut, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
 import { InstallButton } from '../pwa/InstallButton';
 import { APP_VERSION } from '../../lib/version';
 import type { SyncSnapshot } from '../../lib/sync';
@@ -15,9 +15,11 @@ interface DataAccountPanelProps {
   isInstalled: boolean;
   isInstallable: boolean;
   clearingCache: boolean;
+  exportingData: boolean;
   onRetryCloudLoad: () => void;
   onRetrySyncNow: () => void;
   onSyncCloudNow: () => void;
+  onExportData: () => void;
   onSendPasswordReset: () => void;
   onInstall: () => Promise<boolean>;
   onClearCache: () => void;
@@ -55,9 +57,11 @@ export function DataAccountPanel({
   isInstalled,
   isInstallable,
   clearingCache,
+  exportingData,
   onRetryCloudLoad,
   onRetrySyncNow,
   onSyncCloudNow,
+  onExportData,
   onSendPasswordReset,
   onInstall,
   onClearCache,
@@ -66,6 +70,7 @@ export function DataAccountPanel({
 }: DataAccountPanelProps) {
   const domainRows = [
     { key: 'store', label: 'Account & Quests', state: syncSnapshot.domains.store },
+    { key: 'rules', label: 'THE RULES', state: syncSnapshot.domains.rules },
     { key: 'workout', label: 'Training Split', state: syncSnapshot.domains.workout },
     { key: 'study', label: 'Study Workspace', state: syncSnapshot.domains.study },
   ];
@@ -84,7 +89,7 @@ export function DataAccountPanel({
               <h2 className="mt-1 font-display text-xl font-bold text-ink-100">Cloud Synchronization</h2>
               <p className="text-xs text-ink-400 mt-0.5 break-words">
                 {cloudConfigured && userEmail
-                  ? `Authenticated as ${userEmail}. Quests, preferences, training split, and study records sync across devices.`
+                  ? `Authenticated as ${userEmail}. Quests, Personal Code (THE RULES), preferences, training split, and study records sync across devices.`
                   : 'Running in offline local browser mode.'}
               </p>
               {cloudConfigured && cloudError && (
@@ -161,7 +166,7 @@ export function DataAccountPanel({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
               {domainRows.map((row) => (
                 <div key={row.key} className="p-3.5 flex items-center justify-between gap-2 text-xs">
                   <span className="text-ink-300 font-medium">{row.label}</span>
@@ -266,6 +271,19 @@ export function DataAccountPanel({
               Install STRYVEN
             </InstallButton>
           )}
+        </div>
+
+        <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <strong className="block text-sm font-semibold text-ink-100">Export Personal Data (JSON)</strong>
+            <span className="mt-0.5 block text-xs text-ink-400">
+              Download a local backup containing your quests, training, study workspace, and THE RULES records.
+            </span>
+          </div>
+          <button type="button" disabled={exportingData} onClick={onExportData} className="btn-ghost text-xs shrink-0 w-full sm:w-auto">
+            <Download size={14} />
+            <span>{exportingData ? 'Exporting…' : 'Export JSON Backup'}</span>
+          </button>
         </div>
 
         <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">

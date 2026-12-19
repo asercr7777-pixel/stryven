@@ -25,6 +25,7 @@ import {
 } from '../data/landing';
 import { RankBadge } from '../components/ui/RankBadge';
 import { Drawer } from '../components/ui/Drawer';
+import { Dialog } from '../components/ui/Dialog';
 import { AegisSystemPreview as LandingPreview } from '../components/landing/AegisSystemPreview';
 import { RankExplorer } from '../components/landing/RankExplorer';
 
@@ -44,6 +45,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
   const scrollToSection = (href: string) => {
     setMobileMenuOpen(false);
@@ -289,7 +291,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
         <div className="relative border-t border-white/[0.1] bg-ink-950/90 backdrop-blur-sm">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
             <SpecCell label="Progression Ladder" value="20 Ranks" detail="E-Rank to System Overlord" />
-            <SpecCell label="Operating Modules" value="7 Workspaces" detail="Dashboard, Quests, Training & Study" />
+            <SpecCell label="Operating Modules" value="8 Workspaces" detail="Quests, THE RULES, Training & Study" />
             <SpecCell label="Training Program" value="6-Day Split" detail="Live timers, rest clocks & history" />
             <SpecCell label="Study Focus Engine" value="3 XP / min" detail="Subjects, goals & 14-day analytics" />
           </div>
@@ -420,7 +422,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
               </h2>
             </div>
             <p className="text-sm text-ink-400 max-w-md">
-              Switch across Dashboard, Quests, Training, Study, Leaderboard, Hunter Profile, and Settings.
+              Switch across Dashboard, Quests, THE RULES, Training, Study, Leaderboard, Hunter Profile, and Settings.
             </p>
           </div>
           <LandingPreview />
@@ -431,7 +433,7 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-10">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.1] pb-6">
               <div className="max-w-2xl space-y-2">
-                <p className="eyebrow-label text-accent-400">Complete Ecosystem · Seven Modules</p>
+                <p className="eyebrow-label text-accent-400">Complete Ecosystem · Eight Modules</p>
                 <h2
                   id="ecosystem-heading"
                   className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-ink-100 text-balance"
@@ -703,6 +705,12 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
                 {link.label}
               </a>
             ))}
+            <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-ink-100 transition-colors min-h-[44px]">
+              Privacy
+            </button>
+            <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-ink-100 transition-colors min-h-[44px]">
+              Terms
+            </button>
             <button type="button" onClick={() => onStartAuth('login')} className="hover:text-ink-100 transition-colors min-h-[44px]">
               Sign In
             </button>
@@ -716,6 +724,45 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
           </div>
         </div>
       </footer>
+
+      <Dialog
+        open={legalModal !== null}
+        onClose={() => setLegalModal(null)}
+        title={legalModal === 'privacy' ? 'Privacy Summary' : 'Terms of Use'}
+        size="md"
+      >
+        {legalModal === 'privacy' ? (
+          <div className="space-y-3 text-xs sm:text-sm text-ink-300 leading-relaxed">
+            <p>
+              STRYVEN stores your account profile, quests, training logs, study records, and Personal Code (THE RULES)
+              using Supabase with row-level ownership controls so only your authenticated session can read or update private records.
+            </p>
+            <p>
+              Emails, passwords, session tokens, quest notes, and THE RULES entries are never displayed on the public Leaderboard.
+              You can hide your codename, rank, XP, and streak from the Leaderboard at any time under Settings &gt; Privacy.
+            </p>
+            <p>
+              Offline snapshots are scoped per account in your browser so STRYVEN remains usable when connectivity drops.
+              You can export a local JSON backup under Settings &gt; Data &amp; Account.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3 text-xs sm:text-sm text-ink-300 leading-relaxed">
+            <p>
+              STRYVEN is provided as a personal productivity and self-development operating system. All eight active modules are
+              available free of paid subscription tiers.
+            </p>
+            <p>
+              XP, daily caps (10,000 XP/day overall and 600 XP/day for Study), ranks, and streaks follow server-verified rules.
+              Manipulating requests or attempting unauthorized access to other accounts is prohibited.
+            </p>
+            <p>
+              Training and study content is self-directed for organizational purposes and does not constitute medical advice.
+              Always use proper judgment when exercising or managing sleep and workload.
+            </p>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

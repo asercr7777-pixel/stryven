@@ -12,6 +12,18 @@ import { toast } from '../components/ui/Toast';
 import { playSound } from '../lib/sound';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { buildExportFilename, buildStryvenExportPayload } from '../lib/dataExport';
+import { loadOfflineSnapshot } from '../lib/offlineDb';
+import {
+  RULES_STORAGE_COMPLETIONS_PREFIX,
+  RULES_STORAGE_ELEMENTS_PREFIX,
+  RULES_STORAGE_LIST_PREFIX,
+} from '../lib/rules';
+import {
+  STUDY_REVISIONS_STORAGE_KEY,
+  STUDY_SUBJECTS_STORAGE_KEY,
+  STUDY_TASKS_STORAGE_KEY,
+} from '../lib/study';
 import { AppearancePanel } from '../components/settings/AppearancePanel';
 import { PersonalizationPanel } from '../components/settings/PersonalizationPanel';
 import { PreferencesPanel } from '../components/settings/PreferencesPanel';
@@ -78,6 +90,7 @@ export function Settings() {
   const [syncingCloud, setSyncingCloud] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
   const [codenameError, setCodenameError] = useState<string | null>(null);
   const [savingCodename, setSavingCodename] = useState(false);
@@ -274,6 +287,75 @@ export function Settings() {
     }
   };
 
+  const readJsonArray = (key: string): unknown[] => {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const handleExportData = async () => {
+    setExportingData(true);
+    try {
+      const uid = user?.id ?? 'local';
+      let elements = readJsonArray(`${RULES_STORAGE_ELEMENTS_PREFIX}:${uid}`);
+      let rules = readJsonArray(`${RULES_STORAGE_LIST_PREFIX}:${uid}`);
+      let completions = readJsonArray(`${RULES_STORAGE_COMPLETIONS_PREFIX}:${uid}`);
+
+      if (user?.id) {
+        const snapshot = await loadOfflineSnapshot<{
+          elements?: unknown[];
+          rules?: unknown[];
+          completions?: unknown[];
+        }>(user.id, 'rules');
+        if (snapshot?.data) {
+          if (elements.length === 0 && Array.isArray(snapshot.data.elements)) elements = snapshot.data.elements;
+          if (rules.length === 0 && Array.isArray(snapshot.data.rules)) rules = snapshot.data.rules;
+          if (completions.length === 0 && Array.isArray(snapshot.data.completions)) completions = snapshot.data.completions;
+        }
+      }
+
+      const studySubjects = readJsonArray(`${STUDY_SUBJECTS_STORAGE_KEY}:${uid}`);
+      const studyTasks = readJsonArray(`${STUDY_TASKS_STORAGE_KEY}:${uid}`);
+      const studyRevisions = readJsonArray(`${STUDY_REVISIONS_STORAGE_KEY}:${uid}`);
+
+      const payload = buildStryvenExportPayload({
+        email: user?.email ?? null,
+        state: state as unknown as Record<string, unknown>,
+        personalCode: { elements, rules, completions },
+        study: {
+          subjects: studySubjects.length > 0 ? studySubjects : readJsonArray(STUDY_SUBJECTS_STORAGE_KEY),
+          tasks: studyTasks.length > 0 ? studyTasks : readJsonArray(STUDY_TASKS_STORAGE_KEY),
+          revisions: studyRevisions.length > 0 ? studyRevisions : readJsonArray(STUDY_REVISIONS_STORAGE_KEY),
+        },
+      });
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = buildExportFilename();
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      toast({ title: 'Data export downloaded', message: 'Your JSON backup is saved on this device.', type: 'success' });
+    } catch (error) {
+      toast({
+        title: 'Export failed',
+        message: error instanceof Error ? error.message : 'Could not build JSON backup.',
+        type: 'error',
+      });
+    } finally {
+      if (mounted.current) setExportingData(false);
+    }
+  };
+
   return (
     <div className="stryven-settings ascension-settings space-y-6">
       <PageHeader
@@ -453,9 +535,11 @@ export function Settings() {
               isInstalled={isInstalled}
               isInstallable={isInstallable}
               clearingCache={clearingCache}
+              exportingData={exportingData}
               onRetryCloudLoad={() => void retryCloudLoad()}
               onRetrySyncNow={() => void retrySyncNow()}
               onSyncCloudNow={() => void syncCloudNow()}
+              onExportData={() => void handleExportData()}
               onSendPasswordReset={() => void sendPasswordReset()}
               onInstall={promptInstall}
               onClearCache={() => void handleClearCache()}

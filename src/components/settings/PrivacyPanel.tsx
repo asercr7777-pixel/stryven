@@ -11,6 +11,7 @@ const EXPOSURE_FIELDS = [
   { field: 'Current Rank Tier & Level', publicWhenVisible: 'Visible', privateWhenHidden: 'Hidden' },
   { field: 'Total XP & Best Streak', publicWhenVisible: 'Visible', privateWhenHidden: 'Hidden' },
   { field: 'Account Email & Session Keys', publicWhenVisible: 'Never Exposed', privateWhenHidden: 'Never Exposed' },
+  { field: 'Personal Code (THE RULES)', publicWhenVisible: 'Private Only', privateWhenHidden: 'Private Only' },
   { field: 'Quest History & Daily Notes', publicWhenVisible: 'Private Only', privateWhenHidden: 'Private Only' },
 ];
 

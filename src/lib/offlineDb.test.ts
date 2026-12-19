@@ -8,7 +8,7 @@ import {
   mergeOfflineQueueRecords,
   type OfflineQueueRecord,
 } from './offlineDb';
-import { getElementAngleDegrees, polarPoint } from '../components/rules/PersonalCodeWheel';
+import { getElementAngleDegrees, polarPoint } from './rulesWheel';
 
 const ROOT = process.cwd();
 

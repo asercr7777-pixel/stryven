@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Circle,
   Clock3,
+  Compass,
   Dumbbell,
   Flame,
   LayoutDashboard,
@@ -23,6 +24,7 @@ import { XpBar } from '../ui/XpBar';
 type PreviewTabId =
   | 'dashboard'
   | 'quests'
+  | 'rules'
   | 'training'
   | 'study'
   | 'leaderboard'
@@ -32,6 +34,7 @@ type PreviewTabId =
 const PREVIEW_TABS: { id: PreviewTabId; label: string; scope: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', scope: 'Command Center', icon: LayoutDashboard },
   { id: 'quests', label: 'Quests', scope: 'Daily Commitments', icon: Target },
+  { id: 'rules', label: 'THE RULES', scope: 'Personal Code', icon: Compass },
   { id: 'training', label: 'Training', scope: '6-Day Split', icon: Dumbbell },
   { id: 'study', label: 'Study', scope: 'Focus & Revisions', icon: BookOpen },
   { id: 'leaderboard', label: 'Leaderboard', scope: 'Live Standings', icon: Medal },
@@ -183,6 +186,43 @@ export function AegisSystemPreview() {
               <div className="border-t border-white/[0.08] pt-3 text-xs text-ink-400 space-y-1">
                 <p className="font-semibold text-ink-100">Calendar Reset Guardrail</p>
                 <p>Completed quests lock until midnight so daily XP totals stay authentic across devices.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'rules' && (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-7 space-y-3">
+              <div className="flex items-center gap-2">
+                <Compass size={16} className="text-accent-400" />
+                <span className="text-xs font-semibold text-accent-400">Personal Code System</span>
+              </div>
+              <h3 className="font-display text-lg font-bold text-ink-100">Seven Self-Defined Elements</h3>
+              <p className="text-xs text-ink-300 leading-relaxed">
+                Name seven personal elements, write your own principles, and record +1 permanent point every time you genuinely live by your code.
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                {['Element 01', 'Element 02', 'Element 03', 'Element 04', 'Element 05', 'Element 06', 'Element 07'].map((slot) => (
+                  <div
+                    key={slot}
+                    className="border border-white/[0.1] rounded-md bg-ink-950/60 px-2.5 py-2 text-xs font-mono text-ink-300"
+                  >
+                    {slot}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="md:col-span-5 border-t md:border-t-0 md:border-s border-white/[0.08] pt-5 md:pt-0 md:ps-6 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-ink-100">Strictly Independent</h4>
+                <p className="text-xs text-ink-300 leading-relaxed">
+                  THE RULES is private to your account and never affects XP, Hunter Rank, daily caps, streaks, or the public leaderboard.
+                </p>
+              </div>
+              <div className="border-t border-white/[0.08] pt-3 text-xs text-ink-400 space-y-1">
+                <p className="font-semibold text-ink-100">Auditable Ledger</p>
+                <p>Archiving a rule preserves every historical point earned. Accidental logs can be reversed cleanly.</p>
               </div>
             </div>
           </div>

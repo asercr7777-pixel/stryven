@@ -59,7 +59,7 @@ export function NotificationsPanel({ notifications, onUpdateNotification }: Noti
           </span>
         </div>
         <p className="text-xs text-ink-400 leading-relaxed max-w-2xl">
-          Synced reminder preference flags saved to your Hunter profile. Device push delivery depends on your browser&apos;s system notification permissions.
+          Synced reminder preference flags saved to your Hunter profile. Automated push notifications and scheduled reminders are not currently sent by STRYVEN.
         </p>
       </section>
 

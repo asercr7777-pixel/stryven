@@ -200,7 +200,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
           <ul className="hidden lg:block space-y-3 text-sm text-ink-300 pt-5 border-t border-white/[0.1]">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
-              <span>All 7 modules—including Study &amp; 6-Day Training—ready on sign-in</span>
+              <span>All 8 modules—including THE RULES, Study &amp; 6-Day Training—ready on sign-in</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={16} className="text-accent-sec-400 shrink-0 mt-0.5" />
