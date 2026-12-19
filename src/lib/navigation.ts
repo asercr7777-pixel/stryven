@@ -3,6 +3,7 @@ import {
   Dumbbell,
   LayoutDashboard,
   Medal,
+  Scale,
   Settings,
   Target,
   UserRound,
@@ -11,6 +12,7 @@ import {
 export type ViewId =
   | 'dashboard'
   | 'quests'
+  | 'rules'
   | 'workout'
   | 'study'
   | 'leaderboard'
@@ -27,6 +29,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
   { id: 'quests', label: 'Quests', shortLabel: 'Quests', icon: Target },
+  { id: 'rules', label: 'THE RULES', shortLabel: 'Rules', icon: Scale },
   { id: 'workout', label: 'Training', shortLabel: 'Train', icon: Dumbbell },
   { id: 'study', label: 'Study', shortLabel: 'Study', icon: BookOpen },
   { id: 'leaderboard', label: 'Leaderboard', shortLabel: 'Ranks', icon: Medal },

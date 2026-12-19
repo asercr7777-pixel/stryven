@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { clearUserOfflineData } from './offlineDb';
 
 interface AuthContextValue {
   user: User | null;
@@ -171,8 +172,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    const previousUserId = session?.user?.id ?? null;
     localStorage.removeItem('stryven-offline-user');
     sessionStorage.removeItem('stryven-offline-user');
+    if (previousUserId) {
+      // Remove cached read-only snapshots for privacy on shared devices while keeping
+      // any unsynced offline write queue intact under that user's own isolated key.
+      void clearUserOfflineData(previousUserId, { includePendingQueue: false });
+    }
     if (isSupabaseConfigured()) {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;

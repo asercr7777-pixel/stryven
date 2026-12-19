@@ -9,6 +9,7 @@ import {
   LogOut,
   Medal,
   Menu,
+  Scale,
   Settings,
   Shield,
   Target,
@@ -31,15 +32,16 @@ interface AegisShellProps {
   children: ReactNode;
 }
 
-const MOBILE_PRIMARY = new Set<ViewId>(['dashboard', 'quests', 'workout', 'study']);
+const MOBILE_PRIMARY = new Set<ViewId>(['dashboard', 'quests', 'rules', 'study']);
 const NAV_GROUPS: { label: string; ids: ViewId[] }[] = [
-  { label: 'Command', ids: ['dashboard', 'quests'] },
+  { label: 'Command', ids: ['dashboard', 'quests', 'rules'] },
   { label: 'Development', ids: ['workout', 'study', 'leaderboard'] },
   { label: 'Account', ids: ['profile', 'settings'] },
 ];
 const NAV_ICONS: Partial<Record<ViewId, typeof LayoutDashboard>> = {
   dashboard: LayoutDashboard,
   quests: Target,
+  rules: Scale,
   workout: Dumbbell,
   study: BookOpen,
   leaderboard: Medal,

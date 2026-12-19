@@ -918,3 +918,622 @@ body {
 .animate-slide-up {
   animation: stryvenStageIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* ==========================================================================
+   THE RULES — ISOLATED PERSONAL CODE VISUAL IDENTITY (COMMAND CHAMBER v2)
+   Strictly scoped to .rules-page-root and .rules-dialog-scope.
+   Does NOT alter :root, body, global themes, or any other STRYVEN page.
+   ========================================================================== */
+.rules-page-root,
+.rules-dialog-scope {
+  --rc-bg: #07060b;
+  --rc-bg-secondary: #0d0915;
+  --rc-surface: #14101f;
+  --rc-surface-elevated: #1b1529;
+  --rc-violet-deep: #7650c9;
+  --rc-violet: #8956e8;
+  --rc-purple: #a970ff;
+  --rc-lavender: #c9b7f2;
+  --rc-ink: #f4effb;
+  --rc-ink-muted: #a69bb8;
+  --rc-ink-soft: #7d7294;
+  --rc-border: rgba(201, 183, 242, 0.14);
+  --rc-border-strong: rgba(169, 112, 255, 0.42);
+  --rc-danger: #f87171;
+  color: var(--rc-ink);
+  font-family: 'Manrope', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+}
+
+.rules-page-root {
+  position: relative;
+  min-height: calc(100dvh - 5rem);
+  padding: 1.25rem 0.875rem 3.5rem;
+  border-radius: 10px;
+  background-color: var(--rc-bg);
+  background-image:
+    radial-gradient(58% 42% at 50% 24%, rgba(118, 80, 201, 0.16), transparent 70%),
+    radial-gradient(46% 36% at 10% 0%, rgba(137, 86, 232, 0.12), transparent 68%),
+    radial-gradient(42% 36% at 92% 88%, rgba(118, 80, 201, 0.08), transparent 72%),
+    linear-gradient(180deg, #0d0915 0%, #07060b 52%, #07060b 100%);
+  border: 1px solid rgba(201, 183, 242, 0.12);
+  overflow-x: hidden;
+  animation: rulesCodexEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 640px) {
+  .rules-page-root {
+    padding: 1.75rem 1.75rem 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rules-page-root {
+    padding: 2.25rem 2.5rem 4.5rem;
+  }
+}
+
+.rules-page-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(rgba(201, 183, 242, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 183, 242, 0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.2) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.2) 55%, transparent 100%);
+}
+
+.rules-page-root > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Section 1 — Command Header */
+.rules-page-root .rules-command-header {
+  position: relative;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rc-border);
+}
+
+.rules-page-root .rules-command-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: min(260px, 55%);
+  height: 1px;
+  background: linear-gradient(90deg, var(--rc-purple), var(--rc-violet), transparent);
+}
+
+/* Section 2 — 4-metric Overview Strip */
+.rules-page-root .rules-overview-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--rc-border);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(20, 16, 31, 0.92), rgba(13, 9, 21, 0.96));
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .rules-page-root .rules-overview-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.rules-page-root .rules-overview-cell {
+  padding: 0.95rem 1.1rem;
+  border-right: 1px solid rgba(201, 183, 242, 0.09);
+  border-bottom: 1px solid rgba(201, 183, 242, 0.09);
+}
+
+@media (min-width: 768px) {
+  .rules-page-root .rules-overview-cell {
+    padding: 1.05rem 1.35rem;
+    border-bottom: 0;
+  }
+  .rules-page-root .rules-overview-cell:last-child {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .rules-page-root .rules-overview-cell:nth-child(2n) {
+    border-right: 0;
+  }
+  .rules-page-root .rules-overview-cell:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+}
+
+/* Section 3 — Seven-Element Radial Wheel Chamber */
+.rules-page-root .rules-wheel-chamber {
+  position: relative;
+  padding: 1.75rem 0.5rem 1.25rem;
+  border: 1px solid rgba(201, 183, 242, 0.1);
+  border-radius: 8px;
+  background:
+    radial-gradient(60% 60% at 50% 48%, rgba(27, 21, 41, 0.65) 0%, rgba(13, 9, 21, 0.86) 58%, rgba(7, 6, 11, 0.96) 100%);
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .rules-page-root .rules-wheel-chamber {
+    padding: 2.25rem 1.5rem 1.75rem;
+  }
+}
+
+.rules-page-root .rules-wheel-stage {
+  position: relative;
+  width: 100%;
+}
+
+.rules-page-root .rules-wheel-ambient {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(520px, 85%);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rc-wheel-active, #8956e8) 18%, transparent) 0%, transparent 68%);
+  transition: background 320ms ease;
+}
+
+.rules-page-root .rules-wheel-core {
+  width: 34.5%;
+  height: 34.5%;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(27, 21, 41, 0.96) 0%, #0d0915 72%, #07060b 100%);
+  border: 1px solid rgba(201, 183, 242, 0.24);
+  box-shadow:
+    inset 0 0 28px color-mix(in srgb, var(--rc-wheel-active, #8956e8) 18%, transparent),
+    0 0 42px -12px color-mix(in srgb, var(--rc-wheel-active, #8956e8) 42%, transparent);
+  transition: box-shadow 260ms ease, border-color 260ms ease;
+}
+
+.rules-page-root .rules-wheel-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  background: radial-gradient(circle at 50% 32%, #1b1529 0%, #0d0915 80%);
+  border: 1.5px solid color-mix(in srgb, var(--rc-node-accent, #8956e8) 46%, rgba(201, 183, 242, 0.14));
+  color: var(--rc-ink);
+  cursor: pointer;
+  z-index: 4;
+  transition:
+    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 190ms ease,
+    box-shadow 190ms ease,
+    background-color 190ms ease;
+}
+
+@media (min-width: 640px) {
+  .rules-page-root .rules-wheel-node {
+    width: 72px;
+    height: 72px;
+    gap: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rules-page-root .rules-wheel-node {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+.rules-page-root .rules-wheel-node:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: var(--rc-node-accent, #a970ff);
+  box-shadow: 0 0 22px -6px color-mix(in srgb, var(--rc-node-accent, #8956e8) 65%, transparent);
+}
+
+.rules-page-root .rules-wheel-node.is-selected {
+  transform: translate(-50%, -50%) scale(1.09);
+  border-width: 2px;
+  border-color: var(--rc-node-accent, #a970ff);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc-node-accent, #8956e8) 26%, #1b1529) 0%, #0d0915 82%);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--rc-node-accent, #8956e8) 20%, transparent),
+    0 0 32px -6px color-mix(in srgb, var(--rc-node-accent, #8956e8) 78%, transparent);
+  z-index: 6;
+}
+
+.rules-page-root .rules-wheel-node:focus-visible {
+  outline: 2px solid var(--rc-lavender);
+  outline-offset: 4px;
+}
+
+/* Conduit connector visually tethering the radial wheel to Selected Element Details */
+.rules-page-root .rules-conduit-stem {
+  position: relative;
+  margin: 0 auto;
+  width: 2px;
+  height: 28px;
+  background: linear-gradient(180deg, rgba(201, 183, 242, 0.22), var(--rc-conduit-accent, var(--rc-purple)));
+  transition: background 240ms ease;
+}
+
+.rules-page-root .rules-conduit-stem::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--rc-conduit-accent, var(--rc-purple));
+  box-shadow: 0 0 12px var(--rc-conduit-accent, var(--rc-purple));
+}
+
+/* Section 4 — Selected Element Details Panel */
+.rules-page-root .rules-selected-panel {
+  position: relative;
+  background: linear-gradient(160deg, rgba(27, 21, 41, 0.94) 0%, rgba(20, 16, 31, 0.96) 55%, rgba(13, 9, 21, 0.98) 100%);
+  border: 1px solid color-mix(in srgb, var(--rc-panel-accent, #8956e8) 38%, rgba(201, 183, 242, 0.14));
+  border-radius: 6px;
+  box-shadow: 0 20px 50px -30px rgba(0, 0, 0, 0.85);
+}
+
+.rules-page-root .rules-selected-panel::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(90deg, transparent 0%, var(--rc-panel-accent, var(--rc-purple)) 50%, transparent 100%);
+}
+
+/* Generic Chamber Surfaces & Rows */
+.rules-page-root .rules-surface {
+  background: linear-gradient(160deg, rgba(20, 16, 31, 0.94), rgba(13, 9, 21, 0.96));
+  border: 1px solid var(--rc-border);
+  border-radius: 6px;
+}
+
+.rules-page-root .rules-rule-row {
+  position: relative;
+  background: linear-gradient(160deg, rgba(20, 16, 31, 0.9), rgba(13, 9, 21, 0.94));
+  border: 1px solid var(--rc-border);
+  border-radius: 6px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.rules-page-root .rules-rule-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--rc-rule-accent, var(--rc-violet));
+  opacity: 0.72;
+}
+
+.rules-page-root .rules-rule-row:hover {
+  border-color: rgba(201, 183, 242, 0.28);
+}
+
+/* Ornamental Dividers */
+.rules-page-root .rules-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  color: var(--rc-ink-muted);
+}
+
+.rules-page-root .rules-divider::before,
+.rules-page-root .rules-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, rgba(201, 183, 242, 0.26), transparent);
+}
+
+.rules-page-root .rules-diamond {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--rc-lavender);
+  box-shadow: 0 0 10px rgba(169, 112, 255, 0.65);
+  flex-shrink: 0;
+}
+
+/* Buttons */
+.rules-page-root .rules-btn-primary,
+.rules-dialog-scope .rules-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 4px;
+  border: 1px solid rgba(201, 183, 242, 0.36);
+  background: linear-gradient(135deg, #7650c9 0%, #8956e8 54%, #a970ff 100%);
+  color: #f4effb;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease, border-color 150ms ease;
+}
+
+.rules-page-root .rules-btn-primary:hover:not(:disabled),
+.rules-dialog-scope .rules-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.09);
+  border-color: rgba(244, 239, 251, 0.55);
+}
+
+.rules-page-root .rules-btn-primary:active:not(:disabled),
+.rules-dialog-scope .rules-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.rules-page-root .rules-btn-primary:disabled,
+.rules-dialog-scope .rules-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rules-page-root .rules-btn-secondary,
+.rules-dialog-scope .rules-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid var(--rc-border);
+  background: rgba(27, 21, 41, 0.72);
+  color: var(--rc-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.rules-page-root .rules-btn-secondary:hover:not(:disabled),
+.rules-dialog-scope .rules-btn-secondary:hover:not(:disabled) {
+  border-color: rgba(201, 183, 242, 0.38);
+  background: rgba(27, 21, 41, 0.98);
+}
+
+.rules-page-root .rules-btn-follow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1.125rem;
+  border-radius: 4px;
+  border: 1px solid rgba(169, 112, 255, 0.5);
+  background: linear-gradient(135deg, rgba(118, 80, 201, 0.34), rgba(169, 112, 255, 0.24));
+  color: #f4effb;
+  font-family: 'Chakra Petch', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, background 160ms ease;
+}
+
+.rules-page-root .rules-btn-follow:hover:not(:disabled) {
+  border-color: var(--rc-lavender);
+  background: linear-gradient(135deg, rgba(137, 86, 232, 0.56), rgba(169, 112, 255, 0.38));
+}
+
+.rules-page-root .rules-btn-follow:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rules-dialog-scope .rules-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.48);
+  background: rgba(127, 29, 29, 0.55);
+  color: #fee2e2;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.rules-dialog-scope .rules-btn-danger:hover:not(:disabled) {
+  background: rgba(153, 27, 27, 0.78);
+  border-color: rgba(248, 113, 113, 0.75);
+}
+
+/* Inputs */
+.rules-page-root .rules-input,
+.rules-dialog-scope .rules-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 4px;
+  border: 1px solid var(--rc-border);
+  background: rgba(7, 6, 11, 0.85);
+  color: var(--rc-ink);
+  font-size: 0.875rem;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.rules-page-root .rules-input.rules-input-with-icon,
+.rules-dialog-scope .rules-input.rules-input-with-icon {
+  padding-inline-start: 2.5rem;
+}
+
+.rules-page-root .rules-input.rules-input-auto,
+.rules-dialog-scope .rules-input.rules-input-auto {
+  width: auto;
+  min-height: 38px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.rules-page-root .rules-input::placeholder,
+.rules-dialog-scope .rules-input::placeholder {
+  color: var(--rc-ink-soft);
+}
+
+.rules-page-root .rules-input:focus,
+.rules-dialog-scope .rules-input:focus {
+  outline: none;
+  border-color: var(--rc-lavender);
+  background: rgba(13, 9, 21, 0.96);
+}
+
+/* Navigation Tabs */
+.rules-page-root .rules-tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--rc-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rules-page-root .rules-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.rules-page-root .rules-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  font-family: 'Chakra Petch', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--rc-ink-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.rules-page-root .rules-tab:hover {
+  color: var(--rc-ink);
+}
+
+.rules-page-root .rules-tab.is-active {
+  color: var(--rc-ink);
+  border-bottom-color: var(--rc-purple);
+}
+
+/* Scoped Modals */
+.rules-dialog-scope .rules-modal-panel {
+  background: linear-gradient(155deg, #1b1529 0%, #0d0915 62%, #07060b 100%);
+  border: 1px solid rgba(201, 183, 242, 0.22);
+  box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(137, 86, 232, 0.14);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  animation: rulesCodexModalIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Floating +1 POINT feedback */
+.rules-page-root .rules-point-pop {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--rc-lavender);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: rulesCodexPointPop 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rules-page-root .rules-font-display,
+.rules-dialog-scope .rules-font-display {
+  font-family: 'Chakra Petch', 'IBM Plex Sans Arabic', sans-serif;
+}
+
+.rules-page-root .rules-font-mono,
+.rules-dialog-scope .rules-font-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.rules-page-root :focus-visible,
+.rules-dialog-scope :focus-visible {
+  outline: 2px solid var(--rc-lavender);
+  outline-offset: 2px;
+}
+
+@keyframes rulesCodexEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rulesCodexModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes rulesCodexPointPop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.88); }
+  18% { opacity: 1; transform: translate(-50%, -6px) scale(1.04); }
+  75% { opacity: 1; transform: translate(-50%, -20px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rules-page-root,
+  .rules-page-root .rules-point-pop,
+  .rules-dialog-scope .rules-modal-panel {
+    animation: none !important;
+  }
+  .rules-page-root .rules-wheel-node,
+  .rules-page-root .rules-wheel-ambient,
+  .rules-page-root .rules-wheel-core {
+    transition: none !important;
+  }
+}
+
+[data-reduced-motion='true'] .rules-page-root,
+[data-reduced-motion='true'] .rules-page-root .rules-point-pop,
+[data-reduced-motion='true'] .rules-dialog-scope .rules-modal-panel {
+  animation: none !important;
+}
+
+[data-reduced-motion='true'] .rules-page-root .rules-wheel-node,
+[data-reduced-motion='true'] .rules-page-root .rules-wheel-ambient,
+[data-reduced-motion='true'] .rules-page-root .rules-wheel-core {
+  transition: none !important;
+}
+
+

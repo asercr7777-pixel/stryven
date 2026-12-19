@@ -49,7 +49,7 @@ describe('Route SEO and private-route indexability rules', () => {
   });
 
   it('marks all authenticated private application views as noindex, nofollow', () => {
-    const views = ['dashboard', 'quests', 'workout', 'study', 'leaderboard', 'profile', 'settings'] as const;
+    const views = ['dashboard', 'quests', 'rules', 'workout', 'study', 'leaderboard', 'profile', 'settings'] as const;
     for (const view of views) {
       const meta = getRouteSeoMeta({
         isAuthenticated: true,

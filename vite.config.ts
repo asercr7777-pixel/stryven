@@ -9,6 +9,24 @@ function parseUrlSafe(raw: string): URL | null {
   }
 }
 
+function stryvenPrecacheManifest() {
+  return {
+    name: 'stryven-precache-manifest',
+    apply: 'build' as const,
+    generateBundle(_options: unknown, bundle: Record<string, { fileName: string }>) {
+      const urls = Object.values(bundle)
+        .map((item) => `/${item.fileName}`)
+        .filter((file) => /\.(js|css|webp|png|jpg|jpeg|svg|woff2?)$/i.test(file))
+        .sort();
+      this.emitFile({
+        type: 'asset',
+        fileName: 'precache-manifest.json',
+        source: JSON.stringify({ generatedAt: new Date().toISOString(), urls }, null, 2),
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const rawSupabaseUrl = process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || '';
@@ -32,7 +50,7 @@ export default defineConfig(({ mode }) => {
   );
 
   return {
-    plugins: [react()],
+    plugins: [react(), stryvenPrecacheManifest()],
     server: {
       port: 3000,
       host: '0.0.0.0',

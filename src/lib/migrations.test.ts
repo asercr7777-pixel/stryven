@@ -62,3 +62,40 @@ test('landing copy stays aligned with MAX_CUSTOM_TASK_XP = 100 and dead legacy i
   assert.equal(files.includes('aegis_hero_chamber_1796765925805.jpg'), false);
   assert.equal(files.includes('stryven_hero_hunter.webp'), true);
 });
+
+test('20261218 personal code migration enforces 7 slots, +1 ledger integrity, RLS, and least-privilege RPCs', () => {
+  const sql = readMigration('20261218000000_create_personal_code_rules.sql');
+
+  // Three additive tables with strict domain constraints
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.personal_elements/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.personal_rules/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.personal_rule_completions/);
+  assert.match(sql, /CHECK \(slot BETWEEN 1 AND 7\)/);
+  assert.match(sql, /CHECK \(points = 1\)/);
+  assert.match(sql, /UNIQUE \(user_id, idempotency_key\)/);
+  assert.match(sql, /FOREIGN KEY \(element_id, user_id\)[\s\S]*?REFERENCES public\.personal_elements\s*\(id, user_id\)/);
+
+  // RLS enabled on all three tables with initplan-optimized auth.uid()
+  assert.match(sql, /ALTER TABLE public\.personal_elements ENABLE ROW LEVEL SECURITY;/);
+  assert.match(sql, /ALTER TABLE public\.personal_rules ENABLE ROW LEVEL SECURITY;/);
+  assert.match(sql, /ALTER TABLE public\.personal_rule_completions ENABLE ROW LEVEL SECURITY;/);
+  assert.match(sql, /\(SELECT auth\.uid\(\)\) = user_id/);
+
+  // Atomic SECURITY DEFINER RPCs with empty search_path and authenticated-only execute
+  for (const fnSig of [
+    'public.ensure_personal_elements()',
+    'public.record_personal_rule_completion(uuid, text, timestamptz)',
+    'public.reverse_personal_rule_completion(uuid, text, text)',
+  ]) {
+    assert.ok(sql.includes(`REVOKE ALL ON FUNCTION ${fnSig} FROM PUBLIC, anon;`), `Missing REVOKE for ${fnSig}`);
+    assert.ok(sql.includes(`GRANT EXECUTE ON FUNCTION ${fnSig} TO authenticated;`), `Missing GRANT for ${fnSig}`);
+  }
+  assert.match(sql, /SET search_path TO ''/);
+  assert.match(sql, /SECURITY DEFINER/);
+
+  // Zero destructive SQL or direct deletion grants on completion history
+  assert.equal(/\bDROP\s+TABLE\b/i.test(sql), false);
+  assert.equal(/\bDISABLE\s+ROW\s+LEVEL\s+SECURITY\b/i.test(sql), false);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.personal_rule_completions FROM PUBLIC, anon;/);
+});
+

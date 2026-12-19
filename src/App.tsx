@@ -21,6 +21,7 @@ import { lazyWithRetry } from './lib/lazyWithRetry';
 
 const Dashboard = lazyWithRetry('Dashboard', () => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Missions = lazyWithRetry('Missions', () => import('./views/Missions').then((m) => ({ default: m.Missions })));
+const Rules = lazyWithRetry('Rules', () => import('./views/Rules').then((m) => ({ default: m.Rules })));
 const Training = lazyWithRetry('Training', () => import('./views/Training').then((m) => ({ default: m.Training })));
 const Study = lazyWithRetry('Study', () => import('./views/Study').then((m) => ({ default: m.Study })));
 const Leaderboard = lazyWithRetry('Leaderboard', () => import('./views/Leaderboard').then((m) => ({ default: m.Leaderboard })));
@@ -33,6 +34,7 @@ const ResetPassword = lazyWithRetry('ResetPassword', () => import('./views/Reset
 const VALID_VIEWS = new Set<ViewId>([
   'dashboard',
   'quests',
+  'rules',
   'workout',
   'study',
   'leaderboard',
@@ -42,6 +44,9 @@ const VALID_VIEWS = new Set<ViewId>([
 
 const VIEW_ALIASES: Record<string, ViewId> = {
   missions: 'quests',
+  codex: 'rules',
+  'the-rules': 'rules',
+  'personal-code': 'rules',
   training: 'workout',
   focus: 'study',
   ranks: 'leaderboard',
@@ -364,10 +369,11 @@ function AppContent() {
                 </section>
               )}
               {view === 'quests' && <Missions />}
+              {view === 'rules' && <Rules />}
               {view === 'workout' && <Training />}
               {view === 'study' && <Study />}
               {view === 'leaderboard' && <Leaderboard onNavigate={handleNavigate} />}
-              {view === 'profile' && <Profile />}
+              {view === 'profile' && <Profile onOpenRules={() => handleNavigate('rules')} />}
               {view === 'settings' && <Settings />}
             </div>
           </Suspense>

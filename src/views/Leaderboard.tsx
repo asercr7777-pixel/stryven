@@ -21,6 +21,7 @@ import { useAuth } from '../lib/auth';
 import { getRankByXp } from '../data/ranks';
 import { getRankTheme } from '../data/rankThemes';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../lib/offlineDb';
 import {
   buildLocalPreviewEntry,
   findCurrentUserEntry,
@@ -57,6 +58,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
   const [privacyUpdating, setPrivacyUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [schemaNotice, setSchemaNotice] = useState<string | null>(null);
+  const [offlineSnapshotAt, setOfflineSnapshotAt] = useState<number | null>(null);
 
   const cloudConfigured = isSupabaseConfigured();
   const todayKey = getLocalDateKey();
@@ -83,7 +85,10 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         .limit(200);
 
       if (!extendedQuery.error) {
-        setRows((extendedQuery.data as RawLeaderboardRow[] | null) ?? []);
+        const fetched = (extendedQuery.data as RawLeaderboardRow[] | null) ?? [];
+        setRows(fetched);
+        setOfflineSnapshotAt(null);
+        void saveOfflineSnapshot(user?.id ?? 'public', 'leaderboard', fetched, Date.now());
         return;
       }
 
@@ -118,11 +123,18 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
 
       throw extendedQuery.error;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load global rankings.');
+      const cached = await loadOfflineSnapshot<RawLeaderboardRow[]>(user?.id ?? 'public', 'leaderboard');
+      if (cached && Array.isArray(cached.data) && cached.data.length > 0) {
+        setRows(cached.data);
+        setOfflineSnapshotAt(cached.syncedAt ?? cached.updatedAt);
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not load global rankings.');
+      }
     } finally {
       setLoading(false);
     }
-  }, [cloudConfigured]);
+  }, [cloudConfigured, user?.id]);
 
   useEffect(() => {
     void fetchLeaderboard();
@@ -281,6 +293,22 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
           { id: 'streak', label: 'Streak Leaders', icon: <Flame size={15} /> },
         ]}
       />
+
+      {offlineSnapshotAt !== null && (
+        <div
+          role="status"
+          className="border border-accent-400/35 rounded-[4px] bg-accent-500/[0.06] p-4 flex items-start gap-3"
+        >
+          <WifiOff size={18} className="text-accent-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink-100">Offline Snapshot — Not Live</p>
+            <p className="text-xs text-ink-300 mt-0.5">
+              Showing rankings last synchronized on{' '}
+              {new Date(offlineSnapshotAt).toLocaleString()}. Reconnect to refresh live standings.
+            </p>
+          </div>
+        </div>
+      )}
 
       {!cloudConfigured && (
         <div className="border border-accent-400/35 rounded-[4px] bg-accent-500/[0.06] p-4 flex items-start gap-3">

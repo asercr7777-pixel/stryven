@@ -49,6 +49,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/ui/Toast';
+import { PersonalCodeProfileSection } from '../components/rules/PersonalCodeProfileSection';
 
 const EMBLEMS = ['🐺', '😈', '👑', '🔥', '⚡', '🌑', '🗡️', '🛡️', '⚔️', '🐉', '👻', '🦅', '🦁', '🐍', '🦊', '🐲'];
 const NAME_COLORS = ['#E5E7F2', '#8C5CFF', '#7545D9', '#3975E8', '#5E7CE8', '#A78BFA', '#6F66CC', '#A3A9BD'];
@@ -56,7 +57,11 @@ const BANNER_PRESETS = ['#0D1222', '#11182B', '#151D35', '#192341', '#1A2340', '
 
 type RoadmapFilter = 'all' | 'claimable' | 'claimed';
 
-export function Profile() {
+interface ProfileProps {
+  onOpenRules?: () => void;
+}
+
+export function Profile({ onOpenRules }: ProfileProps) {
   const { state, updateProfile, equipItem, unequipItem, claimRankReward, claimAllRankRewards } = useStore();
   const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -647,6 +652,9 @@ export function Profile() {
           </div>
         </div>
       </section>
+
+      {/* 3b. Personal Code Progression (THE RULES — independent from XP & Rank) */}
+      <PersonalCodeProfileSection onOpenRules={onOpenRules} />
 
       {/* 4. Unified Equipment Locker */}
       <section className="sv-panel overflow-hidden">

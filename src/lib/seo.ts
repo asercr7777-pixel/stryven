@@ -10,6 +10,7 @@ export const PUBLIC_LANDING_TITLE = 'STRYVEN — Your Personal Hunter Productivi
 const VIEW_TITLES: Record<ViewId, string> = {
   dashboard: 'Dashboard — STRYVEN',
   quests: 'Quests — STRYVEN',
+  rules: 'THE RULES — STRYVEN',
   workout: 'Training — STRYVEN',
   study: 'Study Command — STRYVEN',
   leaderboard: 'Leaderboard — STRYVEN',

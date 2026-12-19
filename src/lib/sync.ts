@@ -1,6 +1,14 @@
+import {
+  mergeOfflineQueueRecords,
+  readUserQueueFromIndexedDb,
+  replaceUserQueueInIndexedDb,
+  requestBackgroundSync,
+  saveOfflineMeta,
+} from './offlineDb';
+
 export type SyncStateStatus = 'saved' | 'syncing' | 'offline' | 'pending' | 'error';
 
-export type SyncDomain = 'store' | 'workout' | 'study';
+export type SyncDomain = 'store' | 'workout' | 'study' | 'rules';
 
 export type QueuedSyncOpKind =
   | 'prefs'
@@ -9,7 +17,11 @@ export type QueuedSyncOpKind =
   | 'study_subject'
   | 'study_task'
   | 'study_revision'
-  | 'study_goals';
+  | 'study_goals'
+  | 'personal_element'
+  | 'personal_rule'
+  | 'personal_rule_completion'
+  | 'personal_rule_reversal';
 
 export interface QueuedSyncOp {
   id: string;
@@ -60,6 +72,7 @@ const domainStates: Record<SyncDomain, DomainSyncState> = {
   store: { ...DEFAULT_DOMAIN_STATE },
   workout: { ...DEFAULT_DOMAIN_STATE },
   study: { ...DEFAULT_DOMAIN_STATE },
+  rules: { ...DEFAULT_DOMAIN_STATE },
 };
 
 let activeSyncUserId: string | null = null;
@@ -75,8 +88,28 @@ export function setActiveSyncUser(userId: string | null): void {
     domainStates.store = { ...DEFAULT_DOMAIN_STATE };
     domainStates.workout = { ...DEFAULT_DOMAIN_STATE };
     domainStates.study = { ...DEFAULT_DOMAIN_STATE };
+    domainStates.rules = { ...DEFAULT_DOMAIN_STATE };
+  } else {
+    void hydrateSyncQueueFromIndexedDb(userId);
   }
   notifySyncListeners();
+}
+
+export async function hydrateSyncQueueFromIndexedDb(userId: string | null): Promise<QueuedSyncOp[]> {
+  if (!userId || typeof window === 'undefined') return [];
+  const local = readSyncQueue(userId);
+  const idbRows = (await readUserQueueFromIndexedDb(userId)) as QueuedSyncOp[];
+  if (idbRows.length === 0) return local;
+  const merged = mergeOfflineQueueRecords(userId, local, idbRows);
+  if (merged.length !== local.length) {
+    try {
+      window.localStorage.setItem(syncQueueStorageKey(userId), JSON.stringify(merged));
+      notifySyncListeners();
+    } catch {
+      /* keep IndexedDB copy intact even if localStorage is full */
+    }
+  }
+  return merged;
 }
 
 export function reportDomainSync(domain: SyncDomain, patch: Partial<DomainSyncState>): void {
@@ -98,6 +131,20 @@ export function requestGlobalSyncRetry(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SYNC_RETRY_REQUEST_EVENT));
   }
+}
+
+// Keep UI connectivity indicator accurate immediately on online/offline transitions
+if (typeof window !== 'undefined') {
+  window.addEventListener('offline', () => {
+    notifySyncListeners();
+  });
+  window.addEventListener('online', () => {
+    if (activeSyncUserId) {
+      void saveOfflineMeta(activeSyncUserId, { lastOnlineAt: Date.now() });
+    }
+    notifySyncListeners();
+    requestGlobalSyncRetry();
+  });
 }
 
 export function syncQueueStorageKey(userId: string): string {
@@ -124,6 +171,14 @@ function getQueueDomain(op: QueuedSyncOp): SyncDomain {
   if (op.kind === 'study_subject' || op.kind === 'study_task' || op.kind === 'study_revision' || op.kind === 'study_goals') {
     return 'study';
   }
+  if (
+    op.kind === 'personal_element' ||
+    op.kind === 'personal_rule' ||
+    op.kind === 'personal_rule_completion' ||
+    op.kind === 'personal_rule_reversal'
+  ) {
+    return 'rules';
+  }
   if (op.kind === 'workout_plan') return 'workout';
   if (op.kind === 'rpc' && op.action === 'complete_study_session') return 'study';
   if (op.kind === 'rpc' && op.action === 'save_workout_session') return 'workout';
@@ -132,9 +187,15 @@ function getQueueDomain(op: QueuedSyncOp): SyncDomain {
 
 export function writeSyncQueue(userId: string | null, ops: QueuedSyncOp[]): boolean {
   if (!userId || typeof window === 'undefined') return false;
+  // Always mirror asynchronously to IndexedDB for durable crash/reload persistence
+  void replaceUserQueueInIndexedDb(userId, ops);
+  if (ops.length > 0 && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    void requestBackgroundSync('stryven-sync');
+  }
   try {
     if (ops.length === 0) {
       window.localStorage.removeItem(syncQueueStorageKey(userId));
+      void saveOfflineMeta(userId, { lastSyncedAt: Date.now() });
     } else {
       window.localStorage.setItem(syncQueueStorageKey(userId), JSON.stringify(ops));
     }
@@ -277,6 +338,44 @@ export function coalesceSyncQueueOp(
         updatedAt: Math.max(existing.updatedAt, incoming.updatedAt),
         lastError: incoming.lastError,
       };
+      return next;
+    }
+  }
+
+  // Personal Code elements & rules coalesce by entityId (latest metadata wins)
+  if ((incoming.kind === 'personal_element' || incoming.kind === 'personal_rule') && incoming.entityId) {
+    const existingIdx = next.findIndex(
+      (item) => item.kind === incoming.kind && item.entityId === incoming.entityId,
+    );
+    if (existingIdx >= 0) {
+      const existing = next[existingIdx];
+      next[existingIdx] = {
+        ...existing,
+        op: existing.op === 'create' ? 'create' : incoming.op ?? existing.op,
+        payload: { ...existing.payload, ...incoming.payload },
+        updatedAt: Math.max(existing.updatedAt, incoming.updatedAt),
+        lastError: incoming.lastError,
+      };
+      return next;
+    }
+  }
+
+  // Personal Code completions deduplicate STRICTLY by idempotencyKey (entityId) — never by ruleId or date!
+  if (incoming.kind === 'personal_rule_completion' && incoming.entityId) {
+    const existingIdx = next.findIndex(
+      (item) => item.kind === 'personal_rule_completion' && item.entityId === incoming.entityId,
+    );
+    if (existingIdx >= 0) {
+      return next;
+    }
+  }
+
+  // Personal Code reversals deduplicate by completionId (entityId)
+  if (incoming.kind === 'personal_rule_reversal' && incoming.entityId) {
+    const existingIdx = next.findIndex(
+      (item) => item.kind === 'personal_rule_reversal' && item.entityId === incoming.entityId,
+    );
+    if (existingIdx >= 0) {
       return next;
     }
   }
@@ -537,6 +636,7 @@ export function getCombinedSyncSnapshot(userId: string | null = activeSyncUserId
       store: { ...domainStates.store },
       workout: { ...domainStates.workout },
       study: { ...domainStates.study },
+      rules: { ...domainStates.rules },
     },
   };
 }

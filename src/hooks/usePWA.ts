@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { requestGlobalSyncRetry } from '../lib/sync';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -67,10 +68,18 @@ export function usePWA() {
     let visibilityListener: (() => void) | null = null;
     let refreshing = false;
     const onControllerChange = () => {
-      if (refreshing) return;
+      if (refreshing || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
       refreshing = true;
       window.location.reload();
     };
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'STRYVEN_BACKGROUND_SYNC') {
+        requestGlobalSyncRetry();
+      }
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+    }
     const register = () => {
       if (cancelled || !('serviceWorker' in navigator)) return;
       const hadController = Boolean(navigator.serviceWorker.controller);
@@ -119,6 +128,9 @@ export function usePWA() {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
       if (visibilityListener) document.removeEventListener('visibilitychange', visibilityListener);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      }
       if (idleId !== undefined && (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback) {
         (window as Window & { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
       }
