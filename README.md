@@ -1,6 +1,6 @@
 # STRYVEN
 
-**STRYVEN 2.4.1** is a dark, RPG-inspired personal operating system PWA for building consistent routines through daily quests, six-day training, focused Study sessions, measurable progression, and Hunter identity.
+**STRYVEN 2.9.3** is a dark, RPG-inspired personal operating system PWA for building consistent routines through quests, training, focused Study sessions, personal rules, measurable progression, and Hunter identity.
 
 ## Active product surfaces
 
@@ -11,12 +11,13 @@
 
 ### Signed-in workspace
 1. **Dashboard** — progression overview, daily quests, activity, training, and Study summaries.
-2. **Quests** — core daily quests and user-created quests, with completion and XP limits.
-3. **Training** — six-day workout split, exercise/set logging, session timers, and workout history.
-4. **Study** — focus timer, subjects, daily/weekly goals, analytics, and session history.
-5. **Leaderboard** — all-time, weekly, and streak standings with visibility controls.
-6. **Hunter Profile** — 20-rank progression, rank rewards, equipment, identity, and Study metrics.
-7. **Settings** — Appearance, Personalization, Preferences, Notifications, Privacy, Accessibility, and Data & Account.
+2. **Quests** — Main Quests and completion history.
+3. **THE RULES** — seven personal elements and user-defined rules, with an independent completion history.
+4. **Training** — six-day workout split, exercise/set logging, session timers, and workout history.
+5. **Study** — focus timer, subjects, daily/weekly goals, analytics, and session history.
+6. **Leaderboard** — all-time, weekly, and streak standings with visibility controls.
+7. **Hunter Profile** — 20-rank progression, rank rewards, identity, and Study metrics.
+8. **Settings** — Appearance, Personalization, Preferences, Notifications, Privacy, Accessibility, and Data & Account.
 
 Evolution, Challenges, Extra Quests, Google sign-in, and the old Story Mode experience are not active product modules. Historical database structures and compatibility code may remain until separately audited; their presence does not mean those features are available in the UI.
 
@@ -45,7 +46,7 @@ npm run lint
 npm run build
 ```
 
-The test suite includes progression, anti-cheat, streak, leaderboard, Study, training navigation, and release-entitlement checks.
+The test suite covers progression, security boundaries, streaks, leaderboard behavior, Study, training navigation, and release integrity.
 
 ## Environment
 
@@ -63,7 +64,7 @@ Never expose a Supabase service-role key or other server secret in a `VITE_*` va
 - Apply and verify migrations deliberately against the intended Supabase project.
 - Preserve existing user data, Auth flows, RLS policies, and server-authoritative progression RPC contracts.
 - Do not run a blanket database reset or blindly replay historical migrations against production.
-- Enable Supabase leaked-password protection in the Auth dashboard.
+- Enable leaked-password protection when supported by the active Supabase plan; document plan limitations rather than assuming the setting is available.
 - Review current security and performance advisors before changing function grants, extensions, or indexes.
 
 ## Deployment
