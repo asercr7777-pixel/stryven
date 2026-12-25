@@ -49,7 +49,7 @@ const PAGE_SIZE = 10;
 
 export function Leaderboard({ onNavigate }: LeaderboardProps) {
   const { state, syncLeaderboard, updatePrivacy } = useStore();
-  const { user } = useAuth();
+  const { user, authMode } = useAuth();
   const [mode, setMode] = useState<LeaderboardMode>('global');
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<RawLeaderboardRow[]>([]);
@@ -61,6 +61,9 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
   const [offlineSnapshotAt, setOfflineSnapshotAt] = useState<number | null>(null);
 
   const cloudConfigured = isSupabaseConfigured();
+  const isOffline =
+    authMode === 'offline-cached' || (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const snapshotOwnerKey = user?.id ?? null;
   const todayKey = getLocalDateKey();
   const weekKey = getWeekKey(todayKey);
   const showOnLeaderboard = state.privacy?.showOnLeaderboard !== false;
@@ -70,6 +73,22 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
       setRows([]);
       setError(null);
       setSchemaNotice(null);
+      setOfflineSnapshotAt(null);
+      return;
+    }
+
+    if (isOffline) {
+      setLoading(false);
+      const cached = await loadOfflineSnapshot<RawLeaderboardRow[]>(snapshotOwnerKey, 'leaderboard');
+      if (cached && Array.isArray(cached.data)) {
+        setRows(cached.data);
+        setOfflineSnapshotAt(cached.syncedAt ?? cached.updatedAt);
+        setError(null);
+      } else {
+        setRows([]);
+        setOfflineSnapshotAt(null);
+        setError('You are offline and no cached leaderboard snapshot is stored on this device yet.');
+      }
       return;
     }
 
@@ -88,7 +107,9 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         const fetched = (extendedQuery.data as RawLeaderboardRow[] | null) ?? [];
         setRows(fetched);
         setOfflineSnapshotAt(null);
-        void saveOfflineSnapshot(user?.id ?? 'public', 'leaderboard', fetched, Date.now());
+        if (snapshotOwnerKey) {
+          void saveOfflineSnapshot(snapshotOwnerKey, 'leaderboard', fetched, Date.now());
+        }
         return;
       }
 
@@ -102,7 +123,11 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
           .limit(200);
 
         if (!baseQuery.error) {
-          setRows((baseQuery.data as RawLeaderboardRow[] | null) ?? []);
+          const fetched = (baseQuery.data as RawLeaderboardRow[] | null) ?? [];
+          setRows(fetched);
+          if (snapshotOwnerKey) {
+            void saveOfflineSnapshot(snapshotOwnerKey, 'leaderboard', fetched, Date.now());
+          }
           setSchemaNotice(
             'Weekly and best-streak fields are temporarily unavailable from the API; showing core standings. Refresh to retry.',
           );
@@ -113,7 +138,11 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
         if (baseMsg.includes('PGRST204') || baseMsg.includes('42703')) {
           const minimalQuery = await supabase.from('leaderboard').select('*').limit(200);
           if (minimalQuery.error) throw minimalQuery.error;
-          setRows((minimalQuery.data as RawLeaderboardRow[] | null) ?? []);
+          const fetched = (minimalQuery.data as RawLeaderboardRow[] | null) ?? [];
+          setRows(fetched);
+          if (snapshotOwnerKey) {
+            void saveOfflineSnapshot(snapshotOwnerKey, 'leaderboard', fetched, Date.now());
+          }
           setSchemaNotice('Extended leaderboard fields are temporarily unavailable from the API; showing core standings. Refresh to retry.');
           return;
         }
@@ -123,7 +152,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
 
       throw extendedQuery.error;
     } catch (err) {
-      const cached = await loadOfflineSnapshot<RawLeaderboardRow[]>(user?.id ?? 'public', 'leaderboard');
+      const cached = await loadOfflineSnapshot<RawLeaderboardRow[]>(snapshotOwnerKey, 'leaderboard');
       if (cached && Array.isArray(cached.data) && cached.data.length > 0) {
         setRows(cached.data);
         setOfflineSnapshotAt(cached.syncedAt ?? cached.updatedAt);
@@ -134,7 +163,7 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
     } finally {
       setLoading(false);
     }
-  }, [cloudConfigured, user?.id]);
+  }, [cloudConfigured, isOffline, snapshotOwnerKey]);
 
   useEffect(() => {
     void fetchLeaderboard();
@@ -270,11 +299,11 @@ export function Leaderboard({ onNavigate }: LeaderboardProps) {
                 <button
                   type="button"
                   onClick={() => void handleSyncRank()}
-                  disabled={syncing || !showOnLeaderboard}
+                  disabled={syncing || !showOnLeaderboard || isOffline}
                   className="btn-primary px-3.5 text-xs"
                 >
                   {syncing ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
-                  <span>Sync My Rank</span>
+                  <span>{isOffline ? 'Offline' : 'Sync My Rank'}</span>
                 </button>
               </>
             )}

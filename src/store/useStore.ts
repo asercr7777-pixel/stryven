@@ -85,6 +85,7 @@ import {
   isTransientProgressionError,
   type ProgressionDispatchResult,
 } from '../lib/progressionDispatch';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../lib/offlineDb';
 import { toast } from '../components/ui/Toast';
 import { triggerConfetti } from '../components/ui/Confetti';
 
@@ -150,6 +151,15 @@ function updateStoreSyncStatus(override?: Partial<DomainSyncState>) {
       status: 'pending',
       missingMigration: false,
       detail: 'Pending account sync…',
+    });
+    return;
+  }
+  if (!isSupabaseConfigured()) {
+    reportDomainSync('store', {
+      status: 'local',
+      missingMigration: false,
+      lastError: null,
+      detail: 'Local workspace · not cloud-synced',
     });
     return;
   }
@@ -469,12 +479,13 @@ function readScopedFallbackState(userId: string): AppState | null {
   }
 }
 
-function writeScopedFallbackState(userId: string, state: AppState) {
+function writeScopedFallbackState(userId: string, state: AppState, syncedAt: number | null = null) {
   try {
     localStorage.setItem(`${STORAGE_KEY}:${userId}`, JSON.stringify(state));
   } catch {
     /* Ignore storage quota errors in private mode */
   }
+  void saveOfflineSnapshot(userId, 'store', state, syncedAt);
 }
 
 function applyServerStateSlice(serverRaw: AppState) {
@@ -490,9 +501,13 @@ function applyServerStateSlice(serverRaw: AppState) {
 function setState(updater: (s: AppState) => AppState) {
   globalState = updater(globalState);
   if (!isSupabaseConfigured()) {
-    writeOfflineState(globalState);
+    if (globalUserId) {
+      writeScopedFallbackState(globalUserId, globalState, null);
+    } else {
+      writeOfflineState(globalState);
+    }
   } else if (globalUserId && (missingDispatchRpc || missingPreferencesRpc)) {
-    writeScopedFallbackState(globalUserId, globalState);
+    writeScopedFallbackState(globalUserId, globalState, null);
   }
   notify();
 }
@@ -2516,16 +2531,75 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
   missingStudyCloudSchema = false;
 
   if (!isSupabaseConfigured()) {
-    const offline = readOfflineState();
+    let offline = readScopedFallbackState(userId);
+    if (!offline) {
+      const idbSnap = await loadOfflineSnapshot<AppState>(userId, 'store');
+      if (idbSnap?.data) {
+        offline = normalizeLoadedState(idbSnap.data, createDefaultState());
+      }
+    }
+    if (!offline) {
+      offline = readOfflineState();
+    }
     if (offline) {
       globalState = offline;
+      writeScopedFallbackState(userId, offline, null);
     } else if (preferredUsername && preferredUsername.trim()) {
       globalState = { ...createDefaultState(), username: preferredUsername.trim().slice(0, 20) };
+      writeScopedFallbackState(userId, globalState, null);
+    } else {
+      globalState = createDefaultState();
     }
     if (generation === cloudLoadGeneration) {
       globalCloudLoaded = true;
       globalCloudError = null;
-      reportDomainSync('store', { status: 'saved', detail: 'Local offline mode', missingMigration: false });
+      reportDomainSync('store', {
+        status: 'local',
+        detail: 'Local workspace · not cloud-synced',
+        missingMigration: false,
+        lastError: null,
+      });
+      notify();
+    }
+    return;
+  }
+
+  const hydrateFromLocalCache = async (): Promise<boolean> => {
+    let cached = readScopedFallbackState(userId);
+    if (!cached) {
+      const idbSnap = await loadOfflineSnapshot<AppState>(userId, 'store');
+      if (idbSnap?.data) {
+        cached = normalizeLoadedState(idbSnap.data, createDefaultState());
+      }
+    }
+    if (generation !== cloudLoadGeneration || globalUserId !== userId) return false;
+    if (cached) {
+      globalState = cached;
+      notify();
+      return true;
+    }
+    if (preferredUsername && preferredUsername.trim()) {
+      globalState = { ...createDefaultState(), username: preferredUsername.trim().slice(0, 20) };
+      notify();
+      return true;
+    }
+    return false;
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    await hydrateFromLocalCache();
+    if (generation === cloudLoadGeneration && globalUserId === userId) {
+      globalCloudLoaded = true;
+      globalCloudError = null;
+      const queue = readSyncQueue(userId);
+      const hasPending =
+        Object.keys(pendingPrefPatch).length > 0 || queue.some((op) => op.kind === 'prefs' || op.kind === 'rpc');
+      reportDomainSync('store', {
+        status: 'offline',
+        missingMigration: false,
+        lastError: null,
+        detail: hasPending ? 'Offline · showing cached state with queued changes' : 'Offline · showing cached state',
+      });
       notify();
     }
     return;
@@ -2699,17 +2773,33 @@ async function loadFromCloud(userId: string, preferredUsername?: string) {
       };
       notify();
     }
-    writeScopedFallbackState(userId, globalState);
+    writeScopedFallbackState(userId, globalState, Date.now());
     loadedOk = true;
     globalCloudError = null;
   } catch (err) {
     if (generation === cloudLoadGeneration && globalUserId === userId) {
       console.error('[loadFromCloud] error:', err);
+      const isNetworkErr = isNetworkSyncError(err) || (typeof navigator !== 'undefined' && navigator.onLine === false);
+      if (isNetworkErr) {
+        const hydrated = await hydrateFromLocalCache();
+        if (generation !== cloudLoadGeneration || globalUserId !== userId) return;
+        if (hydrated) {
+          loadedOk = true;
+          globalCloudError = null;
+          reportDomainSync('store', {
+            status: 'offline',
+            missingMigration: false,
+            lastError: null,
+            detail: 'Offline · showing cached state',
+          });
+          return;
+        }
+      }
       globalCloudError =
         err instanceof Error && err.message ? err.message : 'Unable to load your saved progress from STRYVEN Cloud.';
       loadedOk = false;
       updateStoreSyncStatus({
-        status: isNetworkSyncError(err) ? 'offline' : 'error',
+        status: isNetworkErr ? 'offline' : 'error',
         lastError: globalCloudError,
       });
     }

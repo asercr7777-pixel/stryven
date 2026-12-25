@@ -56,13 +56,26 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSending, setForgotSending] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine !== false : true));
 
   useEffect(() => {
     setMode(initialMode);
     setFormError(null);
   }, [initialMode]);
 
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
   const cloudReady = isSupabaseConfigured();
+  const offlineBlocked = cloudReady && !isOnline;
   const strength = passwordStrength(password);
   const minPasswordLength = mode === 'signup' ? 8 : 6;
   const emailValid = email === '' || isValidEmail(email);
@@ -70,6 +83,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
   const passwordsMatch = mode === 'login' || password === confirmPassword;
   const usernameValid = mode === 'login' || username.trim().length >= 3;
   const canSubmit =
+    !offlineBlocked &&
     isValidEmail(email) &&
     password.length >= minPasswordLength &&
     passwordsMatch &&
@@ -236,6 +250,13 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
             <div className="flex items-start gap-2.5 rounded-[6px] border border-accent-400/40 bg-accent-500/10 px-3.5 py-2.5 text-xs text-accent-400">
               <WifiOff size={15} className="mt-0.5 shrink-0" />
               <span>Offline Local Mode active — progress saves locally in this browser.</span>
+            </div>
+          )}
+
+          {offlineBlocked && (
+            <div role="alert" className="flex items-start gap-2.5 rounded-[6px] border border-accent-400/40 bg-accent-500/10 px-3.5 py-2.5 text-xs text-ink-200">
+              <WifiOff size={15} className="mt-0.5 shrink-0 text-accent-400" />
+              <span>You are offline. First-time sign-in, account creation, and password recovery require an internet connection.</span>
             </div>
           )}
 
@@ -476,7 +497,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
               <button
                 type="submit"
                 className="btn-primary"
-                disabled={!isValidEmail(forgotEmail) || forgotSending || !cloudReady}
+                disabled={!isValidEmail(forgotEmail) || forgotSending || !cloudReady || offlineBlocked}
               >
                 {forgotSending ? 'Sending…' : 'Send Link'}
               </button>

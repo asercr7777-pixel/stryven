@@ -6,6 +6,7 @@ import {
   enqueueSyncOp,
   hydrateSyncQueueFromIndexedDb,
   isNetworkSyncError,
+  isOpReadyForRetry,
   markSyncOpFailure,
   readSyncQueue,
   removeSyncOp,
@@ -269,19 +270,21 @@ export function useRules(): UseRulesResult {
     return () => window.removeEventListener(RULES_SYNC_EVENT, onRulesUpdated);
   }, [userId]);
 
-  const flushQueue = useCallback(async (): Promise<boolean> => {
+  const flushQueue = useCallback(async (force = false): Promise<boolean> => {
     if (!userId || !cloudConfigured || flushingRef.current) return false;
     if (missingRulesSchemaUserId === userId) return false;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
 
-    const queue = readSyncQueue(userId).filter(
+    const allRulesOps = readSyncQueue(userId).filter(
       (op) =>
         op.kind === 'personal_element' ||
         op.kind === 'personal_rule' ||
         op.kind === 'personal_rule_completion' ||
         op.kind === 'personal_rule_reversal',
     );
-    if (queue.length === 0) return true;
+    if (allRulesOps.length === 0) return true;
+    const queue = force ? allRulesOps : allRulesOps.filter((op) => isOpReadyForRetry(op));
+    if (queue.length === 0) return false;
 
     flushingRef.current = true;
     setSyncing(true);
@@ -473,6 +476,12 @@ export function useRules(): UseRulesResult {
       setLoading(false);
       setMissingMigration(false);
       setCloudError(null);
+      reportDomainSync('rules', {
+        status: 'local',
+        detail: 'Local workspace · not cloud-synced',
+        missingMigration: false,
+        lastError: null,
+      });
       return;
     }
 
@@ -614,23 +623,30 @@ export function useRules(): UseRulesResult {
     void loadFromCloud();
   }, [loadFromCloud]);
 
-  // Global retry event & online reconnection
+  // Global retry event, online reconnection & tab visibility recovery
   useEffect(() => {
     if (!userId || !cloudConfigured || typeof window === 'undefined') return;
     const onRetry = () => {
       missingRulesSchemaUserId = null;
-      void loadFromCloud();
+      void flushQueue(true).then(() => loadFromCloud());
     };
     const onOnline = () => {
-      void loadFromCloud();
+      void flushQueue(true).then(() => loadFromCloud());
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadFromCloud();
+      }
     };
     window.addEventListener(SYNC_RETRY_REQUEST_EVENT, onRetry);
     window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener(SYNC_RETRY_REQUEST_EVENT, onRetry);
       window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [userId, cloudConfigured, loadFromCloud]);
+  }, [userId, cloudConfigured, flushQueue, loadFromCloud]);
 
   // Supabase Realtime cross-device updates
   useEffect(() => {

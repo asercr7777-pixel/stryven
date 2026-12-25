@@ -6,7 +6,7 @@ import {
   saveOfflineMeta,
 } from './offlineDb';
 
-export type SyncStateStatus = 'saved' | 'syncing' | 'offline' | 'pending' | 'error';
+export type SyncStateStatus = 'saved' | 'local' | 'syncing' | 'offline' | 'pending' | 'error' | 'storage-error';
 
 export type SyncDomain = 'store' | 'workout' | 'study' | 'rules';
 
@@ -36,6 +36,8 @@ export interface QueuedSyncOp {
   updatedAt: number;
   attempts: number;
   lastError?: string;
+  nextRetryAt?: number;
+  permanent?: boolean;
 }
 
 export interface DomainSyncState {
@@ -61,8 +63,8 @@ export const SYNC_PREF_META_PREFIX = 'stryven-sync-pref-meta-v1';
 export const SYNC_RETRY_REQUEST_EVENT = 'stryven-sync-retry-requested';
 
 const DEFAULT_DOMAIN_STATE: DomainSyncState = {
-  status: 'saved',
-  detail: 'All changes synced',
+  status: 'local',
+  detail: 'Saved locally · awaiting cloud sync',
   lastSyncedAt: null,
   lastError: null,
   missingMigration: false,
@@ -134,7 +136,18 @@ export function requestGlobalSyncRetry(): void {
 }
 
 // Keep UI connectivity indicator accurate immediately on online/offline transitions
+// and wake sync queues cleanly when the tab becomes visible or regains focus (throttled).
 if (typeof window !== 'undefined') {
+  let lastAutoWakeAt = 0;
+  const triggerThrottledWake = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (!activeSyncUserId) return;
+    const now = Date.now();
+    if (now - lastAutoWakeAt < 15_000) return;
+    lastAutoWakeAt = now;
+    requestGlobalSyncRetry();
+  };
+
   window.addEventListener('offline', () => {
     notifySyncListeners();
   });
@@ -142,9 +155,18 @@ if (typeof window !== 'undefined') {
     if (activeSyncUserId) {
       void saveOfflineMeta(activeSyncUserId, { lastOnlineAt: Date.now() });
     }
+    lastAutoWakeAt = Date.now();
     notifySyncListeners();
     requestGlobalSyncRetry();
   });
+  window.addEventListener('focus', triggerThrottledWake);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        triggerThrottledWake();
+      }
+    });
+  }
 }
 
 export function syncQueueStorageKey(userId: string): string {
@@ -206,7 +228,7 @@ export function writeSyncQueue(userId: string | null, ops: QueuedSyncOp[]): bool
     const affectedDomains = new Set(ops.map(getQueueDomain));
     for (const domain of affectedDomains) {
       reportDomainSync(domain, {
-        status: 'error',
+        status: 'storage-error',
         detail: 'Local browser storage is full. Pending changes could not be saved to the sync queue.',
         lastError: message,
         missingMigration: false,
@@ -502,18 +524,85 @@ export function consumePrefQueueKeys(
   return next;
 }
 
-export function markSyncOpFailure(userId: string | null, opId: string, errorMessage: string): QueuedSyncOp[] {
+export const MAX_SYNC_RETRY_ATTEMPTS = 6;
+export const BASE_SYNC_BACKOFF_MS = 1_000;
+export const MAX_SYNC_BACKOFF_MS = 30_000;
+
+export type SyncErrorKind = 'network' | 'schema' | 'permanent' | 'transient';
+
+export function computeBackoffDelayMs(attempts: number, randomFactor = Math.random()): number {
+  const safeAttempt = Math.max(0, Math.floor(attempts));
+  const raw = Math.min(MAX_SYNC_BACKOFF_MS, BASE_SYNC_BACKOFF_MS * Math.pow(2, safeAttempt));
+  const clampedRandom = Math.min(1, Math.max(0, Number.isFinite(randomFactor) ? randomFactor : 0.5));
+  // Apply ±20% jitter while honoring MAX_SYNC_BACKOFF_MS ceiling
+  const jittered = raw * (0.8 + clampedRandom * 0.4);
+  return Math.round(Math.min(MAX_SYNC_BACKOFF_MS, Math.max(BASE_SYNC_BACKOFF_MS * 0.8, jittered)));
+}
+
+export function classifySyncError(error: unknown): SyncErrorKind {
+  if (isNetworkSyncError(error)) return 'network';
+  const code = typeof error === 'object' && error !== null ? String((error as { code?: unknown }).code ?? '') : '';
+  const message =
+    typeof error === 'string'
+      ? error.toLowerCase()
+      : `${(error as { message?: string })?.message ?? ''} ${(error as { details?: string })?.details ?? ''}`.toLowerCase();
+
+  if (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    code === 'PGRST202' ||
+    message.includes('schema cache') ||
+    message.includes('does not exist')
+  ) {
+    return 'schema';
+  }
+  if (
+    code === '42501' ||
+    code === '22P02' ||
+    code === '22023' ||
+    code === '23505' ||
+    code === '23503' ||
+    code === '23514' ||
+    code === 'P0002' ||
+    message.includes('row-level security') ||
+    message.includes('permission denied') ||
+    message.includes('access denied') ||
+    message.includes('invalid input syntax')
+  ) {
+    return 'permanent';
+  }
+  return 'transient';
+}
+
+export function isOpReadyForRetry(op: Pick<QueuedSyncOp, 'nextRetryAt' | 'permanent'>, nowMs = Date.now()): boolean {
+  if (op.permanent) return false;
+  if (typeof op.nextRetryAt !== 'number' || !Number.isFinite(op.nextRetryAt)) return true;
+  return nowMs >= op.nextRetryAt;
+}
+
+export function markSyncOpFailure(
+  userId: string | null,
+  opId: string,
+  errorMessage: string,
+  error?: unknown,
+): QueuedSyncOp[] {
   if (!userId) return [];
-  const next = readSyncQueue(userId).map((op) =>
-    op.id === opId
-      ? {
-          ...op,
-          attempts: op.attempts + 1,
-          lastError: errorMessage,
-          updatedAt: Date.now(),
-        }
-      : op,
-  );
+  const kind = classifySyncError(error ?? errorMessage);
+  const now = Date.now();
+  const next = readSyncQueue(userId).map((op) => {
+    if (op.id !== opId) return op;
+    const nextAttempts = op.attempts + 1;
+    const isPermanent = kind === 'permanent' || nextAttempts >= MAX_SYNC_RETRY_ATTEMPTS;
+    const delayMs = computeBackoffDelayMs(nextAttempts - 1);
+    return {
+      ...op,
+      attempts: nextAttempts,
+      lastError: errorMessage,
+      updatedAt: now,
+      permanent: isPermanent ? true : undefined,
+      nextRetryAt: isPermanent ? undefined : now + delayMs,
+    };
+  });
   writeSyncQueue(userId, next);
   return next;
 }
@@ -606,10 +695,13 @@ export function getCombinedSyncSnapshot(userId: string | null = activeSyncUserId
 
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
-  let status: SyncStateStatus = 'saved';
-  let detail = 'Cloud synced';
+  let status: SyncStateStatus = lastSyncedAt !== null ? 'saved' : 'local';
+  let detail = lastSyncedAt !== null ? 'Cloud synced' : 'Saved locally · not yet cloud-synced';
 
-  if (offline) {
+  if (list.some((d) => d.status === 'storage-error')) {
+    status = 'storage-error';
+    detail = lastError || 'Local browser storage error';
+  } else if (offline) {
     status = 'offline';
     detail = pendingCount > 0 ? `Offline · ${pendingCount} queued` : 'Offline · changes will queue';
   } else if (list.some((d) => d.status === 'syncing')) {
@@ -623,6 +715,9 @@ export function getCombinedSyncSnapshot(userId: string | null = activeSyncUserId
   } else if (pendingCount > 0 || list.some((d) => d.status === 'pending')) {
     status = 'pending';
     detail = `${pendingCount || 1} pending change${pendingCount === 1 ? '' : 's'}`;
+  } else if (lastSyncedAt === null || list.some((d) => d.status === 'local')) {
+    status = 'local';
+    detail = 'Local saved · not yet cloud-synced';
   }
 
   return {

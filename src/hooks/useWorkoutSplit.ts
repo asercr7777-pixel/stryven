@@ -29,6 +29,7 @@ import {
   resolveLwwTimestamp,
 } from '../lib/sync';
 import { shouldPreferCloudWorkoutPlan } from '../lib/workoutPlanSync';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../lib/offlineDb';
 import { toast } from '../components/ui/Toast';
 import type { Day, Exercise, ExerciseDraft, Section, WorkoutHistoryEntry } from '../components/training/types';
 
@@ -126,11 +127,27 @@ function saveScopedHistory(scopeKey: string, entries: WorkoutHistoryEntry[]): vo
   }
 }
 
-function loadActiveSession(scopeKey: string): { active: number; elapsed: number; startedAt: number | null } {
+function loadActiveSession(scopeKey: string) {
   try {
     return parseWorkoutSessionState(localStorage.getItem(scopedKey(ACTIVE_SESSION_KEY_PREFIX, scopeKey)), 6);
   } catch {
-    return { active: 0, elapsed: 0, startedAt: null };
+    return { active: 0, elapsed: 0, startedAt: null, running: false, restUntil: null };
+  }
+}
+
+function hasStoredWorkoutDays(scopeKey: string): boolean {
+  try {
+    return Boolean(localStorage.getItem(scopedKey(PLAN_KEY_PREFIX, scopeKey)));
+  } catch {
+    return false;
+  }
+}
+
+function hasStoredWorkoutHistory(scopeKey: string): boolean {
+  try {
+    return Boolean(localStorage.getItem(scopedKey(WORKOUT_HISTORY_KEY, scopeKey)));
+  } catch {
+    return false;
   }
 }
 
@@ -233,13 +250,30 @@ export function useWorkoutSplit() {
   const [history, setHistory] = useState<WorkoutHistoryEntry[]>(() => loadScopedHistory(scopeKey));
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [elapsed, setElapsed] = useState(savedSession.elapsed);
+  const initialTimerRunning = Boolean(savedSession.running && savedSession.startedAt !== null);
+  const initialRestUntil =
+    typeof savedSession.restUntil === 'number' && savedSession.restUntil > Date.now()
+      ? savedSession.restUntil
+      : null;
+  const initialRestRemaining = initialRestUntil
+    ? Math.max(0, Math.ceil((initialRestUntil - Date.now()) / 1000))
+    : 0;
+  const [running, setRunning] = useState(initialTimerRunning);
+  const [elapsed, setElapsed] = useState(() =>
+    initialTimerRunning && savedSession.startedAt !== null
+      ? computeElapsedSeconds(savedSession.startedAt, savedSession.elapsed, true)
+      : savedSession.elapsed,
+  );
   const [startedAt, setStartedAt] = useState<number | null>(savedSession.startedAt);
   const [restDuration, setRestDuration] = useState(60);
-  const [restRemaining, setRestRemaining] = useState(0);
-  const [restRunning, setRestRunning] = useState(false);
-  const [restUntil, setRestUntil] = useState<number | null>(null);
+  const [restRemaining, setRestRemaining] = useState(initialRestRemaining);
+  const [restRunning, setRestRunning] = useState(initialRestRemaining > 0);
+  const [restUntil, setRestUntil] = useState<number | null>(initialRestRemaining > 0 ? initialRestUntil : null);
+  const idbHydratedScopeRef = useRef<string | null>(null);
+  const daysRef = useRef(days);
+  const historyRef = useRef(history);
+  daysRef.current = days;
+  historyRef.current = history;
 
   const pushPlanToCloud = useCallback(
     async (targetDays: Day[], targetUserId: string, updatedIso: string) => {
@@ -470,25 +504,75 @@ export function useWorkoutSplit() {
 
   // Switch scope when userId changes & pull cloud split/history on mount
   useEffect(() => {
+    let cancelled = false;
     cloudSyncReadyRef.current = false;
     dirtyLocalPlanRef.current = false;
+    idbHydratedScopeRef.current = null;
     const localDays = loadScopedDays(scopeKey);
     const localHist = loadScopedHistory(scopeKey);
     const sessionSnap = loadActiveSession(scopeKey);
+    const shouldResume = Boolean(sessionSnap.running && sessionSnap.startedAt !== null);
+    const validRestUntil =
+      typeof sessionSnap.restUntil === 'number' && sessionSnap.restUntil > Date.now()
+        ? sessionSnap.restUntil
+        : null;
+    const nextRestRemaining = validRestUntil
+      ? Math.max(0, Math.ceil((validRestUntil - Date.now()) / 1000))
+      : 0;
+
     setDays(localDays);
     setHistory(localHist);
     setActive(sessionSnap.active);
-    setElapsed(sessionSnap.elapsed);
+    setElapsed(
+      shouldResume && sessionSnap.startedAt !== null
+        ? computeElapsedSeconds(sessionSnap.startedAt, sessionSnap.elapsed, true)
+        : sessionSnap.elapsed,
+    );
     setStartedAt(sessionSnap.startedAt);
-    setRunning(false);
+    setRunning(shouldResume);
+    setRestUntil(nextRestRemaining > 0 ? validRestUntil : null);
+    setRestRemaining(nextRestRemaining);
+    setRestRunning(nextRestRemaining > 0);
 
-    if (!userId || !isSupabaseConfigured()) {
-      cloudSyncReadyRef.current = true;
-      return;
-    }
+    const hydrateFromIdb = async () => {
+      const snap = await loadOfflineSnapshot<{ days?: Day[]; history?: WorkoutHistoryEntry[] }>(scopeKey, 'workout');
+      if (cancelled) return;
+      idbHydratedScopeRef.current = scopeKey;
+      if (snap?.data) {
+        if (!hasStoredWorkoutDays(scopeKey) && Array.isArray(snap.data.days) && snap.data.days.length === 6) {
+          const sanitized = sanitizeDaysList(snap.data.days);
+          setDays(sanitized);
+          saveScopedDays(scopeKey, sanitized, Date.now());
+        }
+        if (!hasStoredWorkoutHistory(scopeKey) && Array.isArray(snap.data.history) && snap.data.history.length > 0) {
+          setHistory(snap.data.history);
+          saveScopedHistory(scopeKey, snap.data.history);
+        }
+      }
+      if (!userId || !isSupabaseConfigured()) {
+        cloudSyncReadyRef.current = true;
+        reportDomainSync('workout', {
+          status: 'local',
+          missingMigration: false,
+          lastError: null,
+          detail: 'Local workout workspace',
+        });
+        return;
+      }
+      void pullPlanAndHistoryFromCloud(userId);
+    };
 
-    void pullPlanAndHistoryFromCloud(userId);
+    void hydrateFromIdb();
+    return () => {
+      cancelled = true;
+    };
   }, [scopeKey, userId, pullPlanAndHistoryFromCloud]);
+
+  // Mirror workout plan & history into IndexedDB for durable offline startup
+  useEffect(() => {
+    if (idbHydratedScopeRef.current !== scopeKey) return;
+    void saveOfflineSnapshot(scopeKey, 'workout', { days, history }, null);
+  }, [days, history, scopeKey]);
 
   // Listen for cross-device Realtime and focus/manual sync ticks
   useEffect(() => {
@@ -786,13 +870,16 @@ export function useWorkoutSplit() {
   useEffect(() => {
     try {
       const key = scopedKey(ACTIVE_SESSION_KEY_PREFIX, scopeKey);
-      const serialized = serializeWorkoutSessionState({ active: safeActive, elapsed, startedAt }, days.length);
+      const serialized = serializeWorkoutSessionState(
+        { active: safeActive, elapsed, startedAt, running, restUntil: restRunning ? restUntil : null },
+        days.length,
+      );
       if (serialized === null) localStorage.removeItem(key);
       else localStorage.setItem(key, serialized);
     } catch {
       /* Storage may be unavailable */
     }
-  }, [safeActive, elapsed, startedAt, days.length, scopeKey]);
+  }, [safeActive, elapsed, startedAt, running, restRunning, restUntil, days.length, scopeKey]);
 
   useEffect(() => {
     if (!running || startedAt === null) return;

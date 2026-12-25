@@ -3,7 +3,7 @@ import { Accessibility, Bell, Database, Eye, Palette, Sliders, User as UserIcon 
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { usePWA } from '../hooks/usePWA';
-import { ConfirmModal } from '../components/ui/Dialog';
+import { ConfirmModal, Dialog } from '../components/ui/Dialog';
 import { PageHeader } from '../components/ui/PageHeader';
 import { RankBadge } from '../components/ui/RankBadge';
 import { AURAS } from '../data/collections';
@@ -12,7 +12,14 @@ import { toast } from '../components/ui/Toast';
 import { playSound } from '../lib/sound';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { buildExportFilename, buildStryvenExportPayload } from '../lib/dataExport';
+import { useRules } from '../hooks/useRules';
+import {
+  buildExportFilename,
+  buildRestorePreview,
+  buildStryvenExportPayload,
+  validateStryvenBackup,
+  type RestorePreviewSummary,
+} from '../lib/dataExport';
 import { loadOfflineSnapshot } from '../lib/offlineDb';
 import {
   RULES_STORAGE_COMPLETIONS_PREFIX,
@@ -79,18 +86,24 @@ export function Settings() {
     saveToCloud,
     syncLeaderboard,
   } = useStore();
-  const { signOut, user } = useAuth();
+  const { signOut, removeLocalAccountData, user } = useAuth();
+  const { elements: ruleElements, rules: personalRules, updateElement, createRule, refresh: refreshRules } = useRules();
   const { isInstalled, isInstallable, promptInstall } = usePWA();
 
   const [section, setSection] = useState<SettingsSection>('appearance');
   const [resetOpen, setResetOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [removeLocalOpen, setRemoveLocalOpen] = useState(false);
+  const [removingLocal, setRemovingLocal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
   const [syncingCloud, setSyncingCloud] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
   const [exportingData, setExportingData] = useState(false);
+  const [importingData, setImportingData] = useState(false);
+  const [restoringBackup, setRestoringBackup] = useState(false);
+  const [restorePreview, setRestorePreview] = useState<RestorePreviewSummary | null>(null);
   const [codenameDraft, setCodenameDraft] = useState(state.username);
   const [codenameError, setCodenameError] = useState<string | null>(null);
   const [savingCodename, setSavingCodename] = useState(false);
@@ -160,13 +173,15 @@ export function Settings() {
 
     setUploading(true);
     try {
-      if (user && cloudConfigured) {
+      const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+      if (user && cloudConfigured && isOnline) {
         const { url, error } = await uploadBackground(user.id, file, kind);
         if (error || !url) throw new Error(error || 'Upload failed');
         if (!mounted.current) return;
         if (kind === 'image') setCustomBackground(url);
         else setBackgroundVideo(url);
         setBackgroundType(kind);
+        toast({ title: `${kind === 'image' ? 'Image' : 'Video'} background applied`, type: 'success' });
       } else {
         const dataUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
@@ -178,8 +193,15 @@ export function Settings() {
         if (kind === 'image') setCustomBackground(dataUrl);
         else setBackgroundVideo(dataUrl);
         setBackgroundType(kind);
+        toast({
+          title: `${kind === 'image' ? 'Image' : 'Video'} background applied`,
+          message:
+            user && cloudConfigured && !isOnline
+              ? 'Saved locally — upload when back online to sync across devices.'
+              : undefined,
+          type: user && cloudConfigured && !isOnline ? 'info' : 'success',
+        });
       }
-      toast({ title: `${kind === 'image' ? 'Image' : 'Video'} background applied`, type: 'success' });
     } catch (error) {
       toast({ title: 'Upload failed', message: error instanceof Error ? error.message : 'Unknown error', type: 'error' });
     } finally {
@@ -268,7 +290,36 @@ export function Settings() {
     });
   };
 
+  const handleRemoveLocalData = async () => {
+    setRemovingLocal(true);
+    try {
+      await removeLocalAccountData(user?.id);
+      setRemoveLocalOpen(false);
+      toast({
+        title: 'Local device data removed',
+        message: 'Cached offline records and pending changes were cleared from this device.',
+        type: 'info',
+      });
+    } catch (error) {
+      toast({
+        title: 'Could not remove local data',
+        message: error instanceof Error ? error.message : 'Please try again.',
+        type: 'error',
+      });
+    } finally {
+      if (mounted.current) setRemovingLocal(false);
+    }
+  };
+
   const handleClearCache = async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      toast({
+        title: 'Cannot clear cache offline',
+        message: 'Reconnect to the internet first so STRYVEN can safely reload the app shell.',
+        type: 'error',
+      });
+      return;
+    }
     setClearingCache(true);
     try {
       if ('serviceWorker' in navigator) {
@@ -305,6 +356,13 @@ export function Settings() {
       let elements = readJsonArray(`${RULES_STORAGE_ELEMENTS_PREFIX}:${uid}`);
       let rules = readJsonArray(`${RULES_STORAGE_LIST_PREFIX}:${uid}`);
       let completions = readJsonArray(`${RULES_STORAGE_COMPLETIONS_PREFIX}:${uid}`);
+      let studySubjects = readJsonArray(`${STUDY_SUBJECTS_STORAGE_KEY}:${uid}`);
+      let studyTasks = readJsonArray(`${STUDY_TASKS_STORAGE_KEY}:${uid}`);
+      let studyRevisions = readJsonArray(`${STUDY_REVISIONS_STORAGE_KEY}:${uid}`);
+      let studySessions: unknown[] = [];
+      let trainingPlan: unknown | null = null;
+      let trainingSessions: unknown[] = [];
+      let source: 'cloud-reconciled' | 'local-offline' = 'local-offline';
 
       if (user?.id) {
         const snapshot = await loadOfflineSnapshot<{
@@ -319,18 +377,50 @@ export function Settings() {
         }
       }
 
-      const studySubjects = readJsonArray(`${STUDY_SUBJECTS_STORAGE_KEY}:${uid}`);
-      const studyTasks = readJsonArray(`${STUDY_TASKS_STORAGE_KEY}:${uid}`);
-      const studyRevisions = readJsonArray(`${STUDY_REVISIONS_STORAGE_KEY}:${uid}`);
+      if (cloudConfigured && user?.id && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        try {
+          const [elRes, ruRes, coRes, subRes, taskRes, revRes, sessRes, planRes, wsRes] = await Promise.all([
+            supabase.from('personal_elements').select('*').eq('user_id', user.id).order('slot', { ascending: true }),
+            supabase.from('personal_rules').select('*').eq('user_id', user.id),
+            supabase.from('personal_rule_completions').select('*').eq('user_id', user.id).order('completed_at', { ascending: false }),
+            supabase.from('study_subjects').select('*').eq('user_id', user.id),
+            supabase.from('study_tasks').select('*').eq('user_id', user.id),
+            supabase.from('study_revisions').select('*').eq('user_id', user.id),
+            supabase.from('study_sessions').select('*').eq('user_id', user.id).order('started_at', { ascending: false }),
+            supabase.from('workout_plans').select('*').eq('user_id', user.id).maybeSingle(),
+            supabase.from('workout_sessions').select('*').eq('user_id', user.id).order('completed_at', { ascending: false }),
+          ]);
+
+          if (!elRes.error && Array.isArray(elRes.data)) elements = elRes.data;
+          if (!ruRes.error && Array.isArray(ruRes.data)) rules = ruRes.data;
+          if (!coRes.error && Array.isArray(coRes.data)) completions = coRes.data;
+          if (!subRes.error && Array.isArray(subRes.data)) studySubjects = subRes.data;
+          if (!taskRes.error && Array.isArray(taskRes.data)) studyTasks = taskRes.data;
+          if (!revRes.error && Array.isArray(revRes.data)) studyRevisions = revRes.data;
+          if (!sessRes.error && Array.isArray(sessRes.data)) studySessions = sessRes.data;
+          if (!planRes.error && planRes.data) trainingPlan = planRes.data;
+          if (!wsRes.error && Array.isArray(wsRes.data)) trainingSessions = wsRes.data;
+          source = 'cloud-reconciled';
+        } catch {
+          /* keep local/IndexedDB snapshots if live fetch fails */
+        }
+      }
 
       const payload = buildStryvenExportPayload({
         email: user?.email ?? null,
         state: state as unknown as Record<string, unknown>,
+        source,
+        pendingQueueCount: syncSnapshot.pendingCount,
+        training: {
+          plan: trainingPlan,
+          sessions: trainingSessions,
+        },
         personalCode: { elements, rules, completions },
         study: {
           subjects: studySubjects.length > 0 ? studySubjects : readJsonArray(STUDY_SUBJECTS_STORAGE_KEY),
           tasks: studyTasks.length > 0 ? studyTasks : readJsonArray(STUDY_TASKS_STORAGE_KEY),
           revisions: studyRevisions.length > 0 ? studyRevisions : readJsonArray(STUDY_REVISIONS_STORAGE_KEY),
+          sessions: studySessions,
         },
       });
 
@@ -344,7 +434,14 @@ export function Settings() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      toast({ title: 'Data export downloaded', message: 'Your JSON backup is saved on this device.', type: 'success' });
+      toast({
+        title: 'Backup downloaded',
+        message:
+          source === 'cloud-reconciled'
+            ? 'Secret-redacted backup synced with your latest cloud records.'
+            : 'Saved local backup from this device.',
+        type: 'success',
+      });
     } catch (error) {
       toast({
         title: 'Export failed',
@@ -353,6 +450,79 @@ export function Settings() {
       });
     } finally {
       if (mounted.current) setExportingData(false);
+    }
+  };
+
+  const handleSelectRestoreFile = async (file: File) => {
+    setImportingData(true);
+    try {
+      const text = await file.text();
+      const validated = validateStryvenBackup(text);
+      if (!validated.ok) {
+        toast({ title: 'Invalid backup file', message: validated.error, type: 'error' });
+        return;
+      }
+      const preview = buildRestorePreview({
+        backup: validated.backup,
+        currentEmail: user?.email ?? null,
+        existingElements: ruleElements,
+        existingRules: personalRules,
+      });
+      setRestorePreview(preview);
+    } catch {
+      toast({ title: 'Could not read backup', message: 'Select a readable STRYVEN JSON file.', type: 'error' });
+    } finally {
+      if (mounted.current) setImportingData(false);
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!restorePreview || restoringBackup) return;
+    setRestoringBackup(true);
+    let updatedEls = 0;
+    let createdRules = 0;
+    let failedCount = 0;
+
+    try {
+      for (const elPatch of restorePreview.elementsToUpdate) {
+        const currentEl = ruleElements.find((e) => e.elementKey === elPatch.elementKey);
+        if (!currentEl) continue;
+        const res = await updateElement(currentEl.id, {
+          name: elPatch.name,
+          icon: elPatch.icon,
+          accentColor: elPatch.accentColor,
+        });
+        if (res.ok) updatedEls += 1;
+        else failedCount += 1;
+      }
+
+      for (const ruleItem of restorePreview.rulesToCreate) {
+        const targetEl =
+          ruleElements.find((e) => e.elementKey === ruleItem.elementKey) ??
+          ruleElements.find((e) => e.id === ruleItem.elementId) ??
+          ruleElements[0];
+        if (!targetEl) {
+          failedCount += 1;
+          continue;
+        }
+        const res = await createRule({
+          title: ruleItem.title,
+          description: ruleItem.description,
+          elementId: targetEl.id,
+        });
+        if (res.ok) createdRules += 1;
+        else failedCount += 1;
+      }
+
+      await refreshRules();
+      setRestorePreview(null);
+      toast({
+        title: failedCount > 0 ? 'Restore completed with notices' : 'Personal Code restored',
+        message: `Updated ${updatedEls} element(s), created ${createdRules} rule(s)${failedCount > 0 ? `, ${failedCount} failed` : ''}.`,
+        type: failedCount > 0 ? 'info' : 'success',
+      });
+    } finally {
+      if (mounted.current) setRestoringBackup(false);
     }
   };
 
@@ -536,14 +706,17 @@ export function Settings() {
               isInstallable={isInstallable}
               clearingCache={clearingCache}
               exportingData={exportingData}
+              importingData={importingData}
               onRetryCloudLoad={() => void retryCloudLoad()}
               onRetrySyncNow={() => void retrySyncNow()}
               onSyncCloudNow={() => void syncCloudNow()}
               onExportData={() => void handleExportData()}
+              onSelectRestoreFile={(file) => void handleSelectRestoreFile(file)}
               onSendPasswordReset={() => void sendPasswordReset()}
               onInstall={promptInstall}
               onClearCache={() => void handleClearCache()}
               onRequestSignOut={() => setLogoutOpen(true)}
+              onRequestRemoveLocalData={() => setRemoveLocalOpen(true)}
               onRequestReset={() => setResetOpen(true)}
             />
           )}
@@ -567,10 +740,103 @@ export function Settings() {
         }}
         onConfirm={() => void signOutNow()}
         title="Sign Out"
-        message="You will be signed out of this device. Your saved progress remains intact."
+        message="You will be signed out of this device. Your saved progress and any pending offline changes remain intact."
         confirmLabel={signingOut ? 'Signing out…' : 'Sign Out'}
         closeOnConfirm={false}
       />
+
+      <ConfirmModal
+        open={removeLocalOpen}
+        onClose={() => {
+          if (!removingLocal) setRemoveLocalOpen(false);
+        }}
+        onConfirm={() => void handleRemoveLocalData()}
+        title="Remove Local Device Data"
+        message="This permanently removes cached offline snapshots, local backups, and any unsynced pending changes for your account on this device. Your cloud data on Supabase is untouched."
+        confirmLabel={removingLocal ? 'Removing…' : 'Remove Local Data'}
+        danger
+        closeOnConfirm={false}
+      />
+
+      <Dialog
+        open={restorePreview !== null}
+        onClose={() => {
+          if (!restoringBackup) setRestorePreview(null);
+        }}
+        title="Restore Preview"
+        description="Inspect what can be safely restored to your account before confirming."
+        size="md"
+      >
+        {restorePreview && (
+          <div className="space-y-4 text-xs sm:text-sm">
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-white/[0.08] bg-ink-950/60 p-3 font-mono text-xs">
+              <div>
+                <span className="text-ink-400 block">Backup Schema</span>
+                <strong className="text-ink-100">v{restorePreview.schemaVersion} (app {restorePreview.appVersion})</strong>
+              </div>
+              <div>
+                <span className="text-ink-400 block">Exported</span>
+                <strong className="text-ink-100">
+                  {restorePreview.exportedAt ? new Date(restorePreview.exportedAt).toLocaleDateString() : 'Unknown'}
+                </strong>
+              </div>
+            </div>
+
+            {restorePreview.accountMismatch && (
+              <div className="rounded-md border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                This backup was exported from <strong>{restorePreview.backupEmail}</strong>, which differs from your signed-in account. Restored rules will belong strictly to your current account.
+              </div>
+            )}
+
+            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08] text-xs">
+              <div className="py-2.5 flex justify-between gap-2">
+                <span className="text-ink-300">THE RULES elements to update</span>
+                <strong className="font-mono text-ink-100">{restorePreview.elementsToUpdate.length}</strong>
+              </div>
+              <div className="py-2.5 flex justify-between gap-2">
+                <span className="text-ink-300">Missing personal rules to create</span>
+                <strong className="font-mono text-accent-sec-400">{restorePreview.rulesToCreate.length}</strong>
+              </div>
+              <div className="py-2.5 flex justify-between gap-2">
+                <span className="text-ink-300">Duplicate rules skipped</span>
+                <strong className="font-mono text-ink-300">{restorePreview.duplicateRuleCount}</strong>
+              </div>
+              <div className="py-2.5 flex justify-between gap-2">
+                <span className="text-ink-300">Historical completion/study/training records (reference only)</span>
+                <strong className="font-mono text-ink-400">
+                  {restorePreview.completionRecordCount + restorePreview.studyRecordCount + restorePreview.trainingSessionCount}
+                </strong>
+              </div>
+            </div>
+
+            <p className="text-xs text-ink-400 leading-relaxed">
+              For security and anti-cheat integrity, server-authoritative values ({restorePreview.skippedAuthoritativeDomains.join(', ')}) are never overwritten from client backup files.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={restoringBackup}
+                onClick={() => setRestorePreview(null)}
+                className="btn-ghost text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  restoringBackup ||
+                  (restorePreview.elementsToUpdate.length === 0 && restorePreview.rulesToCreate.length === 0)
+                }
+                onClick={() => void handleConfirmRestore()}
+                className="btn-primary text-xs"
+              >
+                {restoringBackup ? 'Restoring…' : 'Confirm Safe Restore'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

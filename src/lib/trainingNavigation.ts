@@ -5,6 +5,8 @@ export interface ActiveWorkoutSessionSnapshot {
   active: number;
   elapsed: number;
   startedAt: number | null;
+  running?: boolean;
+  restUntil?: number | null;
 }
 
 export interface WorkoutDayBoundary {
@@ -54,34 +56,45 @@ export function serializeWorkoutSessionState(
     typeof session.startedAt === 'number' && Number.isFinite(session.startedAt)
       ? session.startedAt
       : null;
+  const running = Boolean(session.running && startedAt !== null);
+  const restUntil =
+    typeof session.restUntil === 'number' && Number.isFinite(session.restUntil) && session.restUntil > 0
+      ? session.restUntil
+      : null;
 
-  if (active === 0 && elapsed === 0 && startedAt === null) {
+  if (active === 0 && elapsed === 0 && startedAt === null && !running && restUntil === null) {
     return null;
   }
 
-  return JSON.stringify({ active, elapsed, startedAt });
+  return JSON.stringify({ active, elapsed, startedAt, running, restUntil });
 }
 
 export function parseWorkoutSessionState(
   raw: string | null,
   totalDays = 6,
 ): ActiveWorkoutSessionSnapshot {
-  if (!raw) return { active: 0, elapsed: 0, startedAt: null };
+  if (!raw) return { active: 0, elapsed: 0, startedAt: null, running: false, restUntil: null };
   try {
     const value = JSON.parse(raw) as Record<string, unknown>;
+    const startedAt =
+      typeof value?.startedAt === 'number' && Number.isFinite(value.startedAt)
+        ? value.startedAt
+        : null;
     return {
       active: sanitizeDayIndex(value?.active, totalDays),
       elapsed:
         typeof value?.elapsed === 'number' && Number.isFinite(value.elapsed)
           ? Math.max(0, Math.floor(value.elapsed))
           : 0,
-      startedAt:
-        typeof value?.startedAt === 'number' && Number.isFinite(value.startedAt)
-          ? value.startedAt
+      startedAt,
+      running: Boolean(value?.running && startedAt !== null),
+      restUntil:
+        typeof value?.restUntil === 'number' && Number.isFinite(value.restUntil) && value.restUntil > 0
+          ? value.restUntil
           : null,
     };
   } catch {
-    return { active: 0, elapsed: 0, startedAt: null };
+    return { active: 0, elapsed: 0, startedAt: null, running: false, restUntil: null };
   }
 }
 

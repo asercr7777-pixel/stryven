@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Cloud, Download, KeyRound, LogOut, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cloud, Download, KeyRound, LogOut, RefreshCw, RotateCcw, Upload, WifiOff } from 'lucide-react';
 import { InstallButton } from '../pwa/InstallButton';
 import { APP_VERSION } from '../../lib/version';
 import type { SyncSnapshot } from '../../lib/sync';
@@ -16,14 +16,17 @@ interface DataAccountPanelProps {
   isInstallable: boolean;
   clearingCache: boolean;
   exportingData: boolean;
+  importingData: boolean;
   onRetryCloudLoad: () => void;
   onRetrySyncNow: () => void;
   onSyncCloudNow: () => void;
   onExportData: () => void;
+  onSelectRestoreFile: (file: File) => void;
   onSendPasswordReset: () => void;
   onInstall: () => Promise<boolean>;
   onClearCache: () => void;
   onRequestSignOut: () => void;
+  onRequestRemoveLocalData: () => void;
   onRequestReset: () => void;
 }
 
@@ -38,7 +41,9 @@ function formatSyncTimestamp(ts: number | null): string {
 
 function domainStatusLabel(status: SyncSnapshot['status'], missingMigration: boolean): string {
   if (missingMigration) return 'Migration needed';
+  if (status === 'storage-error') return 'Storage error';
   if (status === 'saved') return 'Synced';
+  if (status === 'local') return 'Local saved';
   if (status === 'syncing') return 'Syncing…';
   if (status === 'offline') return 'Offline';
   if (status === 'pending') return 'Pending';
@@ -58,14 +63,17 @@ export function DataAccountPanel({
   isInstallable,
   clearingCache,
   exportingData,
+  importingData,
   onRetryCloudLoad,
   onRetrySyncNow,
   onSyncCloudNow,
   onExportData,
+  onSelectRestoreFile,
   onSendPasswordReset,
   onInstall,
   onClearCache,
   onRequestSignOut,
+  onRequestRemoveLocalData,
   onRequestReset,
 }: DataAccountPanelProps) {
   const domainRows = [
@@ -137,9 +145,9 @@ export function DataAccountPanel({
                   className={`mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-bold ${
                     syncSnapshot.status === 'saved'
                       ? 'text-accent-sec-400'
-                      : syncSnapshot.status === 'error'
+                      : syncSnapshot.status === 'error' || syncSnapshot.status === 'storage-error'
                         ? 'text-danger-400'
-                        : syncSnapshot.status === 'offline'
+                        : syncSnapshot.status === 'offline' || syncSnapshot.status === 'local'
                           ? 'text-ink-300'
                           : 'text-accent-400'
                   }`}
@@ -174,9 +182,11 @@ export function DataAccountPanel({
                     className={`font-mono font-semibold ${
                       row.state.status === 'saved'
                         ? 'text-accent-sec-400'
-                        : row.state.status === 'error' || row.state.missingMigration
+                        : row.state.status === 'error' || row.state.status === 'storage-error' || row.state.missingMigration
                           ? 'text-danger-400'
-                          : 'text-accent-400'
+                          : row.state.status === 'local' || row.state.status === 'offline'
+                            ? 'text-ink-300'
+                            : 'text-accent-400'
                     }`}
                   >
                     {domainStatusLabel(row.state.status, row.state.missingMigration)}
@@ -277,7 +287,7 @@ export function DataAccountPanel({
           <div className="min-w-0">
             <strong className="block text-sm font-semibold text-ink-100">Export Personal Data (JSON)</strong>
             <span className="mt-0.5 block text-xs text-ink-400">
-              Download a local backup containing your quests, training, study workspace, and THE RULES records.
+              Download a versioned backup (secret-redacted) containing quests, training, study workspace, and THE RULES.
             </span>
           </div>
           <button type="button" disabled={exportingData} onClick={onExportData} className="btn-ghost text-xs shrink-0 w-full sm:w-auto">
@@ -286,16 +296,53 @@ export function DataAccountPanel({
           </button>
         </div>
 
-        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <strong className="block text-sm font-semibold text-ink-100">Restore from Backup (Preview)</strong>
+            <span className="mt-0.5 block text-xs text-ink-400">
+              Validate a STRYVEN JSON backup and preview safe restoration of THE RULES elements and missing rules. Server-authoritative XP, Rank, Streak, and Leaderboard values are never overwritten.
+            </span>
+          </div>
+          <label className="btn-ghost text-xs shrink-0 w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-2">
+            <Upload size={14} />
+            <span>{importingData ? 'Checking…' : 'Select Backup File'}</span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={importingData}
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) onSelectRestoreFile(file);
+              }}
+            />
+          </label>
+        </div>
+
+        <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
             <strong className="block text-sm font-semibold text-ink-100">Offline Service Worker Cache</strong>
             <span className="mt-0.5 block text-xs text-ink-400">
-              Clears cached shell files and reloads fresh assets without modifying your progression data.
+              Clears cached shell files and reloads fresh assets while online without modifying your progression data.
             </span>
           </div>
           <button type="button" disabled={clearingCache} onClick={onClearCache} className="btn-ghost text-xs shrink-0 w-full sm:w-auto">
             <RefreshCw size={14} className={clearingCache ? 'animate-spin' : ''} />
             <span>{clearingCache ? 'Clearing…' : 'Clear Cache & Reload'}</span>
+          </button>
+        </div>
+
+        <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <strong className="block text-sm font-semibold text-ink-100">Remove Local Device Data</strong>
+            <span className="mt-0.5 block text-xs text-ink-400">
+              Permanently deletes this account&apos;s cached snapshots and pending offline queue from this browser only. Your cloud account stays untouched.
+            </span>
+          </div>
+          <button type="button" onClick={onRequestRemoveLocalData} className="btn-ghost text-xs shrink-0 w-full sm:w-auto hover:!border-danger-500/40 hover:!text-danger-400">
+            <RotateCcw size={14} />
+            <span>Remove Local Data</span>
           </button>
         </div>
       </section>

@@ -82,18 +82,27 @@ describe('trainingNavigation session state persistence across refresh', () => {
       active: 3,
       elapsed: 0,
       startedAt: null,
+      running: false,
+      restUntil: null,
     });
   });
 
-  it('preserves selected day alongside running or paused timer values', () => {
+  it('preserves selected day alongside running or paused timer and restUntil values', () => {
     const startedAt = 1_700_000_000_000;
-    const raw = serializeWorkoutSessionState({ active: 4, elapsed: 125, startedAt }, 6);
+    const restUntil = 1_700_000_060_000;
+    const raw = serializeWorkoutSessionState({ active: 4, elapsed: 125, startedAt, running: true, restUntil }, 6);
     assert.ok(raw !== null);
     assert.deepEqual(parseWorkoutSessionState(raw, 6), {
       active: 4,
       elapsed: 125,
       startedAt,
+      running: true,
+      restUntil,
     });
+
+    const pausedRaw = serializeWorkoutSessionState({ active: 2, elapsed: 90, startedAt: null, running: true }, 6);
+    assert.ok(pausedRaw !== null);
+    assert.equal(parseWorkoutSessionState(pausedRaw, 6).running, false);
   });
 
   it('returns null only when resting cleanly at Day 1 with zero elapsed time and handles corrupt storage safely', () => {
@@ -102,11 +111,15 @@ describe('trainingNavigation session state persistence across refresh', () => {
       active: 0,
       elapsed: 0,
       startedAt: null,
+      running: false,
+      restUntil: null,
     });
     assert.deepEqual(parseWorkoutSessionState('{"active":99,"elapsed":-5}', 6), {
       active: 0,
       elapsed: 0,
       startedAt: null,
+      running: false,
+      restUntil: null,
     });
   });
 });

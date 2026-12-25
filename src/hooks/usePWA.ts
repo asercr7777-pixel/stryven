@@ -91,6 +91,7 @@ export function usePWA() {
         .then((reg) => {
           void reg.update().catch(() => undefined);
           const activateWaiting = () => {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
             if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
           };
           activateWaiting();

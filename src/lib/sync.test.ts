@@ -16,6 +16,13 @@ import {
   setActiveSyncUser,
   shouldPreserveLocalProgressionSnapshot,
   stripSentPrefKeys,
+  BASE_SYNC_BACKOFF_MS,
+  MAX_SYNC_BACKOFF_MS,
+  MAX_SYNC_RETRY_ATTEMPTS,
+  classifySyncError,
+  computeBackoffDelayMs,
+  isOpReadyForRetry,
+  markSyncOpFailure,
   type QueuedSyncOp,
 } from './sync';
 
@@ -330,8 +337,8 @@ test('writeSyncQueue reports a domain error instead of silently losing changes w
 
     assert.equal(writeSyncQueue('user-quota-test', [operation]), false);
     const snapshot = getCombinedSyncSnapshot('user-quota-test');
-    assert.equal(snapshot.status, 'error');
-    assert.equal(snapshot.domains.study.status, 'error');
+    assert.equal(snapshot.status, 'storage-error');
+    assert.equal(snapshot.domains.study.status, 'storage-error');
     assert.match(snapshot.domains.study.detail, /storage is full/i);
   } finally {
     setActiveSyncUser(null);
@@ -406,4 +413,107 @@ test('enqueueSyncOpRecord keeps two distinct same-day quests separate and remove
       Reflect.deleteProperty(globalThis, 'window');
     }
   }
+});
+
+test('computeBackoffDelayMs applies bounded exponential backoff with jitter', () => {
+  const low0 = computeBackoffDelayMs(0, 0);
+  const high0 = computeBackoffDelayMs(0, 1);
+  assert.equal(low0, Math.round(BASE_SYNC_BACKOFF_MS * 0.8));
+  assert.equal(high0, Math.round(BASE_SYNC_BACKOFF_MS * 1.2));
+
+  const mid2 = computeBackoffDelayMs(2, 0.5); // 1000 * 4 = 4000
+  assert.equal(mid2, 4000);
+
+  const capped = computeBackoffDelayMs(20, 1);
+  assert.equal(capped, MAX_SYNC_BACKOFF_MS);
+});
+
+test('classifySyncError separates network, schema, permanent, and transient errors accurately', () => {
+  assert.equal(classifySyncError({ message: 'Failed to fetch' }), 'network');
+  assert.equal(classifySyncError({ code: 'PGRST205', message: 'table not in schema cache' }), 'schema');
+  assert.equal(classifySyncError({ code: '42501', message: 'permission denied' }), 'permanent');
+  assert.equal(classifySyncError({ code: '22023', message: 'invalid parameter' }), 'permanent');
+  assert.equal(classifySyncError({ code: '503', message: 'Service Unavailable' }), 'transient');
+});
+
+test('isOpReadyForRetry and markSyncOpFailure schedule backoff and halt permanent failures without deleting ops', () => {
+  const originalWindow = globalThis.window;
+  const storage = new Map<string, string>();
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    writable: true,
+    value: {
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => { storage.set(key, value); },
+        removeItem: (key: string) => { storage.delete(key); },
+      },
+    } as unknown as Window,
+  });
+
+  try {
+    const baseOp: QueuedSyncOp = {
+      id: 'op-backoff-1',
+      userId: 'user-backoff',
+      kind: 'personal_rule',
+      entityId: 'r1',
+      op: 'create',
+      payload: { title: 'Test rule' },
+      createdAt: 1000,
+      updatedAt: 1000,
+      attempts: 0,
+    };
+    assert.equal(isOpReadyForRetry(baseOp, 2000), true);
+    writeSyncQueue('user-backoff', [baseOp]);
+
+    const afterTransient = markSyncOpFailure('user-backoff', 'op-backoff-1', '503 Service Unavailable', { code: '503' });
+    assert.equal(afterTransient.length, 1);
+    assert.equal(afterTransient[0].attempts, 1);
+    assert.equal(afterTransient[0].permanent, undefined);
+    assert.ok(typeof afterTransient[0].nextRetryAt === 'number');
+    assert.equal(isOpReadyForRetry(afterTransient[0], Date.now() - 10), false);
+    assert.equal(isOpReadyForRetry(afterTransient[0], (afterTransient[0].nextRetryAt ?? 0) + 1), true);
+
+    const afterPermanent = markSyncOpFailure('user-backoff', 'op-backoff-1', 'Access denied', { code: '42501' });
+    assert.equal(afterPermanent.length, 1);
+    assert.equal(afterPermanent[0].permanent, true);
+    assert.equal(isOpReadyForRetry(afterPermanent[0], Date.now() + 9999999), false);
+
+    // Exhausted retry ceiling also marks permanent instead of infinite rapid retries
+    writeSyncQueue('user-backoff', [{ ...baseOp, attempts: MAX_SYNC_RETRY_ATTEMPTS - 1 }]);
+    const afterCap = markSyncOpFailure('user-backoff', 'op-backoff-1', 'Timeout', { code: '504' });
+    assert.equal(afterCap[0].permanent, true);
+  } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      Reflect.deleteProperty(globalThis, 'window');
+    }
+  }
+});
+
+test('getCombinedSyncSnapshot reports local when unconfirmed or local-only and never falsely shows saved', () => {
+  setActiveSyncUser('user-local-honesty');
+  reportDomainSync('store', { status: 'local', lastError: null, missingMigration: false, lastSyncedAt: null });
+  reportDomainSync('workout', { status: 'local', lastError: null, missingMigration: false, lastSyncedAt: null });
+  reportDomainSync('study', { status: 'local', lastError: null, missingMigration: false, lastSyncedAt: null });
+  reportDomainSync('rules', { status: 'local', lastError: null, missingMigration: false, lastSyncedAt: null });
+
+  const localSnap = getCombinedSyncSnapshot('user-local-honesty');
+  assert.equal(localSnap.status, 'local');
+  assert.equal(localSnap.lastSyncedAt, null);
+
+  reportDomainSync('store', { status: 'saved', lastError: null, missingMigration: false, lastSyncedAt: 1000 });
+  reportDomainSync('workout', { status: 'saved', lastError: null, missingMigration: false, lastSyncedAt: 1000 });
+  reportDomainSync('study', { status: 'saved', lastError: null, missingMigration: false, lastSyncedAt: 1000 });
+  reportDomainSync('rules', { status: 'local', lastError: null, missingMigration: false, lastSyncedAt: null });
+
+  const mixedSnap = getCombinedSyncSnapshot('user-local-honesty');
+  assert.equal(mixedSnap.status, 'local');
+
+  setActiveSyncUser(null);
 });

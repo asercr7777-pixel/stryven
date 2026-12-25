@@ -9,6 +9,7 @@ import {
   type OfflineQueueRecord,
 } from './offlineDb';
 import { getElementAngleDegrees, polarPoint } from './rulesWheel';
+import { buildOfflineAccessRecord, parseOfflineAccessRecord } from './localIdentity';
 
 const ROOT = process.cwd();
 
@@ -83,11 +84,14 @@ test('PersonalCodeWheel places 7 elements symmetrically in a true circle startin
   assert.ok(Math.abs(points[0].y - (cy - r)) < 1e-6);
 });
 
-test('Service worker precaches build manifest, caches fonts, supports background sync, and never caches Supabase/API', () => {
+test('Service worker precaches build manifest atomically, caches fonts, supports background sync, and never caches Supabase/API', () => {
   const swPath = path.join(ROOT, 'public', 'sw.js');
   const sw = fs.readFileSync(swPath, 'utf8');
 
   assert.ok(sw.includes('/precache-manifest.json'), 'SW must load build-time precache-manifest.json');
+  assert.ok(sw.includes('/__stryven_cache_verified__'), 'SW must record verified precache completion marker');
+  assert.ok(sw.includes('isCacheVersionVerified'), 'SW activate must verify complete cache before pruning old versions');
+  assert.ok(sw.includes('/icon.svg'), 'SW must precache icon.svg');
   assert.ok(sw.includes("event.tag === 'stryven-sync'"), 'SW must handle Background Sync tag stryven-sync');
   assert.ok(sw.includes('fonts.googleapis.com') && sw.includes('fonts.gstatic.com'), 'SW must cache Google Fonts');
   assert.ok(sw.includes("url.pathname.startsWith('/api')"), 'SW must bypass /api endpoints');
@@ -95,14 +99,55 @@ test('Service worker precaches build manifest, caches fonts, supports background
   assert.ok(sw.includes('ignoreSearch: true'), 'SW navigation fallback must match SPA shell ignoring query params');
 });
 
-test('auth signOut clears cached snapshots while preserving unsynced offline queues', () => {
+test('auth uses non-token offline access records, preserves pending queues on signOut, and provides explicit local removal', () => {
   const authPath = path.join(ROOT, 'src', 'lib', 'auth.tsx');
   const auth = fs.readFileSync(authPath, 'utf8');
 
-  assert.ok(
-    auth.includes('clearUserOfflineData(previousUserId, { includePendingQueue: false })'),
-    'signOut must clear user snapshots without discarding unsynced offline mutations',
+  assert.equal(auth.includes("'offline-token'"), false, 'auth must never fabricate fake offline-token');
+  assert.equal(auth.includes("'offline-refresh'"), false, 'auth must never fabricate fake offline-refresh');
+  assert.equal(/id:\s*'offline-hunter'/.test(auth), false, 'local-only accounts must not share hardcoded offline-hunter ID');
+  assert.ok(auth.includes('clearOfflineAccessRecord()'), 'signOut must invalidate non-token offline access record');
+  assert.ok(auth.includes('removeLocalAccountData'), 'auth must expose explicit local device data removal');
+  assert.ok(auth.includes('deriveOfflineUserId'), 'local-only signIn/signUp must derive email-scoped IDs');
+
+  const signOutIdx = auth.indexOf('const signOut = async');
+  const signOutEndIdx = auth.indexOf('const removeLocalAccountData', signOutIdx);
+  assert.ok(signOutIdx > 0 && signOutEndIdx > signOutIdx, 'Expected signOut before removeLocalAccountData');
+  const signOutBody = auth.slice(signOutIdx, signOutEndIdx);
+  assert.equal(
+    signOutBody.includes('clearUserOfflineData'),
+    false,
+    'signOut must not silently delete cached offline snapshots or pending queues',
   );
+});
+
+test('OfflineAccessRecord rejects injected tokens and secrets while preserving non-token identity', () => {
+  const rec = buildOfflineAccessRecord({
+    userId: 'user-123',
+    email: 'hunter@example.com',
+    username: 'SungJinWoo',
+  });
+  const parsedValid = parseOfflineAccessRecord(JSON.stringify(rec));
+  assert.ok(parsedValid);
+  assert.equal(parsedValid?.userId, 'user-123');
+  assert.equal(parsedValid?.email, 'hunter@example.com');
+
+  const injected = {
+    ...rec,
+    access_token: 'secret-jwt',
+    refresh_token: 'secret-refresh',
+    password: 'plaintext-password',
+  };
+  assert.equal(parseOfflineAccessRecord(JSON.stringify(injected)), null);
+});
+
+test('README version matches package.json 2.9.3 and lists all 8 active modules including THE RULES', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert.ok(readme.includes(`STRYVEN ${pkg.version}`), `README must match package version ${pkg.version}`);
+  for (const mod of ['Dashboard', 'Quests', 'THE RULES', 'Training', 'Study', 'Leaderboard', 'Hunter Profile', 'Settings']) {
+    assert.ok(readme.includes(mod), `README must list module: ${mod}`);
+  }
 });
 
 test('THE RULES CSS remains strictly isolated under .rules-page-root / .rules-dialog-scope', () => {

@@ -99,3 +99,20 @@ test('20261218 personal code migration enforces 7 slots, +1 ledger integrity, RL
   assert.match(sql, /REVOKE ALL ON TABLE public\.personal_rule_completions FROM PUBLIC, anon;/);
 });
 
+test('20261220 personal code FK index migration covers all three composite ownership foreign keys safely', () => {
+  const sql = readMigration('20261220000000_index_personal_code_foreign_keys.sql');
+
+  assert.match(sql, /CREATE INDEX IF NOT EXISTS personal_rules_element_owner_fk_idx\s+ON public\.personal_rules \(element_id, user_id\);/);
+  assert.match(sql, /CREATE INDEX IF NOT EXISTS personal_rule_completions_rule_owner_fk_idx\s+ON public\.personal_rule_completions \(rule_id, user_id\);/);
+  assert.match(sql, /CREATE INDEX IF NOT EXISTS personal_rule_completions_element_owner_fk_idx\s+ON public\.personal_rule_completions \(element_id, user_id\);/);
+
+  // Ensure comments-only rollback doesn't mask executable destructive statements
+  const executableSql = sql
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join('\n');
+  assert.equal(/\bDROP\s+/i.test(executableSql), false);
+  assert.equal(/\bDELETE\s+FROM\b/i.test(executableSql), false);
+  assert.equal(/\bUPDATE\s+/i.test(executableSql), false);
+  assert.equal(/\bALTER\s+TABLE\b/i.test(executableSql), false);
+});

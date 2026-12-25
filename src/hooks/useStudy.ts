@@ -61,6 +61,7 @@ import {
   reportDomainSync,
   SYNC_RETRY_REQUEST_EVENT,
 } from '../lib/sync';
+import { loadOfflineSnapshot, saveOfflineSnapshot } from '../lib/offlineDb';
 import { toast } from '../components/ui/Toast';
 
 export interface StudySubjectDraft {
@@ -247,10 +248,12 @@ export function useStudy() {
   const missingSchemaRef = useRef(Boolean(userId && missingStudySchemaUserId === userId));
   const pomodoroHandledKeyRef = useRef('');
 
+  const idbHydratedScopeRef = useRef<string | null>(null);
+
   const updateStudySyncDomain = useCallback(
-    (override?: { status?: 'saved' | 'syncing' | 'offline' | 'pending' | 'error'; lastError?: string | null; detail?: string }) => {
+    (override?: { status?: 'saved' | 'local' | 'syncing' | 'offline' | 'pending' | 'error'; lastError?: string | null; detail?: string }) => {
       if (!isSupabaseConfigured() || !userId) {
-        reportDomainSync('study', { status: 'saved', detail: 'Local workspace active', missingMigration: false });
+        reportDomainSync('study', { status: 'local', detail: 'Local workspace · not cloud-synced', missingMigration: false, lastError: null });
         return;
       }
       if (missingSchemaRef.current) {
@@ -458,6 +461,8 @@ export function useStudy() {
   }, [flushStudyQueue, scopeKey, updateStudySyncDomain, userId]);
 
   useEffect(() => {
+    let cancelled = false;
+    idbHydratedScopeRef.current = null;
     missingSchemaRef.current = Boolean(userId && missingStudySchemaUserId === userId);
     const localSubjects = readLocalStudySubjects(scopeKey);
     const localTasks = readLocalStudyTasks(scopeKey);
@@ -472,12 +477,46 @@ export function useStudy() {
       localTimer.subjectId ?? localSubjects.find((s) => !s.archived)?.id ?? '',
     );
 
-    if (!isSupabaseConfigured() || !userId) {
-      updateStudySyncDomain();
-      return;
-    }
-    void pullStudyWorkspaceFromCloud();
+    const hydrateStudyIdb = async () => {
+      const snap = await loadOfflineSnapshot<{
+        subjects?: StudySubject[];
+        tasks?: StudyTask[];
+        revisions?: StudyRevision[];
+      }>(scopeKey, 'study');
+      if (cancelled) return;
+      idbHydratedScopeRef.current = scopeKey;
+      if (snap?.data) {
+        if (localSubjects.length === 0 && Array.isArray(snap.data.subjects) && snap.data.subjects.length > 0) {
+          setSubjects(snap.data.subjects);
+          writeLocalStudySubjects(scopeKey, snap.data.subjects);
+          setSelectedSubjectId((prev) => prev || snap.data.subjects?.find((s) => !s.archived)?.id || '');
+        }
+        if (localTasks.length === 0 && Array.isArray(snap.data.tasks) && snap.data.tasks.length > 0) {
+          setTasks(snap.data.tasks);
+          writeLocalStudyTasks(scopeKey, snap.data.tasks);
+        }
+        if (localRevs.length === 0 && Array.isArray(snap.data.revisions) && snap.data.revisions.length > 0) {
+          setRevisions(snap.data.revisions);
+          writeLocalStudyRevisions(scopeKey, snap.data.revisions);
+        }
+      }
+      if (!isSupabaseConfigured() || !userId) {
+        updateStudySyncDomain();
+        return;
+      }
+      void pullStudyWorkspaceFromCloud();
+    };
+
+    void hydrateStudyIdb();
+    return () => {
+      cancelled = true;
+    };
   }, [pullStudyWorkspaceFromCloud, scopeKey, updateStudySyncDomain, userId]);
+
+  useEffect(() => {
+    if (idbHydratedScopeRef.current !== scopeKey) return;
+    void saveOfflineSnapshot(scopeKey, 'study', { subjects, tasks, revisions }, null);
+  }, [subjects, tasks, revisions, scopeKey]);
 
   useEffect(() => {
     if (!userId || !isSupabaseConfigured()) return;
