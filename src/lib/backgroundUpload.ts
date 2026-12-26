@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 
 const BUCKET = 'backgrounds';
+const SIGNED_URL_TTL_SECONDS = 24 * 60 * 60;
 
 export const MAX_UPLOAD_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -49,21 +50,52 @@ function sanitizeError(message: string): string {
   return 'Upload failed. Please try again.';
 }
 
+/** Extract a stable object key from a stored path or a legacy Supabase object URL. */
+export function getBackgroundObjectPath(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return null;
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const candidate = new URL(trimmed);
+      const configuredHost = new URL(import.meta.env.VITE_SUPABASE_URL as string).hostname;
+      if (candidate.hostname !== configuredHost) return null;
+      const match = candidate.pathname.match(/\/storage\/v1\/object\/(?:sign|public|authenticated)\/backgrounds\/(.+)$/i);
+      if (!match?.[1]) return null;
+      const decoded = match[1].split('/').map((part) => decodeURIComponent(part)).join('/');
+      return isSafeObjectPath(decoded) ? decoded : null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('/') || trimmed.includes('\\')) return null;
+  return isSafeObjectPath(trimmed) ? trimmed : null;
+}
+
+function isSafeObjectPath(path: string): boolean {
+  const parts = path.split('/');
+  return parts.length >= 2 && parts.every((part) =>
+    part.length > 0 && part !== '.' && part !== '..' && !/[\u0000-\u001f]/.test(part)
+  );
+}
+
 export async function uploadBackground(
   userId: string,
   file: File,
   kind: 'image' | 'video',
-): Promise<{ url: string; path: string; error: string | null }> {
+): Promise<{ path: string; error: string | null }> {
   if (!isSupabaseConfigured()) {
-    return { url: '', path: '', error: 'Cloud storage is not configured.' };
+    return { path: '', error: 'Cloud storage is not configured.' };
   }
   if (!userId.trim()) {
-    return { url: '', path: '', error: 'Sign in required to upload backgrounds.' };
+    return { path: '', error: 'Sign in required to upload backgrounds.' };
   }
 
   const check = validateMediaUpload(file, kind);
   if (!check.ok) {
-    return { url: '', path: '', error: check.error };
+    return { path: '', error: check.error };
   }
 
   const path = `${userId}/${kind}-${Date.now()}.${check.extension}`;
@@ -78,25 +110,20 @@ export async function uploadBackground(
 
   if (upErr) {
     console.error('[backgroundUpload] upload error:', upErr.message);
-    return { url: '', path: '', error: sanitizeError(upErr.message) };
+    return { path: '', error: sanitizeError(upErr.message) };
   }
 
-  const { data: signedData, error: signedErr } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, 31536000);
-
-  if (signedErr || !signedData?.signedUrl) {
-    return { url: '', path: '', error: 'File uploaded but could not generate URL.' };
-  }
-
-  return { url: signedData.signedUrl, path, error: null };
+  return { path, error: null };
 }
 
-export async function getBackgroundUrl(path: string): Promise<string | null> {
-  if (!isSupabaseConfigured() || !path) return null;
+/** Issue a fresh one-day signed URL for a private background object. */
+export async function getBackgroundUrl(value: string): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  const path = getBackgroundObjectPath(value);
+  if (!path) return null;
   const { data, error } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(path, 31536000);
+    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }

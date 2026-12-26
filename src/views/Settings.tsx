@@ -185,11 +185,11 @@ export function Settings() {
     try {
       const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
       if (user && cloudConfigured && isOnline) {
-        const { url, error } = await uploadBackground(user.id, file, kind);
-        if (error || !url) throw new Error(error || 'Upload failed');
+        const { path, error } = await uploadBackground(user.id, file, kind);
+        if (error || !path) throw new Error(error || 'Upload failed');
         if (!mounted.current) return;
-        if (kind === 'image') setCustomBackground(url);
-        else setBackgroundVideo(url);
+        if (kind === 'image') setCustomBackground(path);
+        else setBackgroundVideo(path);
         setBackgroundType(kind);
         toast({ title: `${kind === 'image' ? 'Image' : 'Video'} background applied`, type: 'success' });
       } else {

@@ -2,21 +2,54 @@ import { useState, useCallback, useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { BACKGROUNDS } from '../data/collections';
 import { sanitizeMediaUrl } from '../lib/progression';
+import { getBackgroundObjectPath, getBackgroundUrl } from '../lib/backgroundUpload';
 
 export function Background() {
   const { state } = useStore();
   const [imgError, setImgError] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [safeImageUrl, setSafeImageUrl] = useState<string | null>(null);
+  const [safeVideoUrl, setSafeVideoUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     setImgError(false);
+    const resolve = async () => {
+      const value = state.customBackground;
+      const path = getBackgroundObjectPath(value);
+      const signedUrl = path ? await getBackgroundUrl(path) : null;
+      if (!cancelled) setSafeImageUrl(signedUrl ?? sanitizeMediaUrl(value, 'image'));
+    };
+    void resolve();
+    const refreshTimer = window.setInterval(() => void resolve(), 12 * 60 * 60 * 1000);
+    const onFocus = () => void resolve();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [state.customBackground]);
-  useEffect(() => {
-    setVideoError(false);
-  }, [state.backgroundVideo]);
 
-  const safeImageUrl = sanitizeMediaUrl(state.customBackground, 'image');
-  const safeVideoUrl = sanitizeMediaUrl(state.backgroundVideo, 'video');
+  useEffect(() => {
+    let cancelled = false;
+    setVideoError(false);
+    const resolve = async () => {
+      const value = state.backgroundVideo;
+      const path = getBackgroundObjectPath(value);
+      const signedUrl = path ? await getBackgroundUrl(path) : null;
+      if (!cancelled) setSafeVideoUrl(signedUrl ?? sanitizeMediaUrl(value, 'video'));
+    };
+    void resolve();
+    const refreshTimer = window.setInterval(() => void resolve(), 12 * 60 * 60 * 1000);
+    const onFocus = () => void resolve();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [state.backgroundVideo]);
 
   const brightness = Math.max(0.35, Math.min(1.6, state.backgroundBrightness / 100));
   const blur = Math.min(Math.max(state.backgroundBlur, 0), 4);

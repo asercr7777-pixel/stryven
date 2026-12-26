@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Lock, Loader2, Shield, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { isValidSignupPassword, SIGNUP_PASSWORD_MIN_LENGTH } from '../lib/passwordPolicy';
 import { toast } from '../components/ui/Toast';
 import heroHunterImg from '../assets/images/stryven_hero_hunter.webp';
 
@@ -11,7 +12,7 @@ export function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const valid = password.length >= 8 && password === confirm;
+  const valid = isValidSignupPassword(password) && password === confirm;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -77,7 +78,7 @@ export function ResetPassword() {
           </p>
         </div>
         <div className="relative z-10 pt-4 border-t border-white/[0.1] text-xs font-mono text-ink-400">
-          Minimum 8 characters required
+          Minimum 12 characters · uppercase · lowercase · number · symbol
         </div>
       </aside>
 
@@ -94,7 +95,7 @@ export function ResetPassword() {
               </div>
             </div>
             <p className="text-xs sm:text-sm text-ink-300 leading-relaxed">
-              Choose a new password (minimum 8 characters) for your STRYVEN account.
+              Choose a password with at least 12 characters, including uppercase, lowercase, a number, and a symbol.
             </p>
           </div>
 
@@ -128,9 +129,10 @@ export function ResetPassword() {
                     type={show ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    minLength={8}
+                    minLength={SIGNUP_PASSWORD_MIN_LENGTH}
+                    required
                     autoComplete="new-password"
-                    placeholder="At least 8 characters"
+                    placeholder="12+ characters with mixed character types"
                   />
                   <button
                     type="button"
@@ -153,6 +155,7 @@ export function ResetPassword() {
                   type={show ? 'text' : 'password'}
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
+                  required
                   autoComplete="new-password"
                   placeholder="Repeat your password"
                 />
