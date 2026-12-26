@@ -76,6 +76,9 @@ export function usePWA() {
       if (event.data?.type === 'STRYVEN_BACKGROUND_SYNC') {
         requestGlobalSyncRetry();
       }
+      if (event.data?.type === 'STRYVEN_SW_UPDATE_FAILED') {
+        console.warn('[PWA] Offline update skipped; keeping previous verified cache:', event.data.reason ?? 'unknown');
+      }
     };
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', onSwMessage);

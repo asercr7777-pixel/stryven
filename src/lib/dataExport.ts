@@ -52,6 +52,36 @@ export interface NormalizedBackup {
   hasProgressionSnapshot: boolean;
 }
 
+export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+
+export interface RestoreStudySubjectItem {
+  legacyId: string | null;
+  title: string;
+  description: string;
+  priority: 'low' | 'medium' | 'high';
+  color: string;
+  weeklyTargetMinutes: number;
+  targetDate: string | null;
+}
+
+export interface RestoreStudyTaskItem {
+  legacyId: string | null;
+  subjectLegacyId: string | null;
+  title: string;
+  description: string;
+  priority: 'low' | 'medium' | 'high';
+  dueDate: string | null;
+  estimatedMinutes: number;
+}
+
+export interface RestoreStudyRevisionItem {
+  legacyId: string | null;
+  subjectLegacyId: string | null;
+  topic: string;
+  notes: string;
+  nextReviewDate: string | null;
+}
+
 export interface RestorePreviewSummary {
   schemaVersion: 1 | 2;
   appVersion: string;
@@ -72,9 +102,14 @@ export interface RestorePreviewSummary {
     description: string;
     status: 'active' | 'archived';
   }>;
+  studySubjectsToCreate: RestoreStudySubjectItem[];
+  studyTasksToCreate: RestoreStudyTaskItem[];
+  studyRevisionsToCreate: RestoreStudyRevisionItem[];
   duplicateRuleCount: number;
+  duplicateStudyCount: number;
   completionRecordCount: number;
   studyRecordCount: number;
+  studySessionCount: number;
   trainingSessionCount: number;
   hasProgressionSnapshot: boolean;
   skippedAuthoritativeDomains: string[];
@@ -209,6 +244,9 @@ export function validateStryvenBackup(
   if (!rawText || typeof rawText !== 'string') {
     return { ok: false, error: 'Selected file is empty.' };
   }
+  if (rawText.length > MAX_BACKUP_BYTES) {
+    return { ok: false, error: 'Backup file exceeds the 10MB safety limit.' };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -260,13 +298,38 @@ export function validateStryvenBackup(
 const VALID_HEX = /^#[0-9A-Fa-f]{6}$/;
 const VALID_ELEMENT_KEY = /^element_0[1-7]$/;
 
+const VALID_PRIORITY = new Set(['low', 'medium', 'high']);
+const VALID_DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function normalizePriority(raw: unknown): 'low' | 'medium' | 'high' {
+  const val = String(raw ?? 'medium').trim().toLowerCase();
+  return VALID_PRIORITY.has(val) ? (val as 'low' | 'medium' | 'high') : 'medium';
+}
+
+function normalizeOptionalDate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return VALID_DATE_KEY.test(trimmed) ? trimmed : null;
+}
+
 export function buildRestorePreview(params: {
   backup: NormalizedBackup;
   currentEmail: string | null;
   existingElements: Array<{ id: string; elementKey: string; name: string; icon: string; accentColor: string }>;
   existingRules: Array<{ id: string; title: string }>;
+  existingStudySubjects?: Array<{ id: string; title: string }>;
+  existingStudyTasks?: Array<{ id: string; title: string }>;
+  existingStudyRevisions?: Array<{ id: string; topic: string }>;
 }): RestorePreviewSummary {
-  const { backup, currentEmail, existingElements, existingRules } = params;
+  const {
+    backup,
+    currentEmail,
+    existingElements,
+    existingRules,
+    existingStudySubjects = [],
+    existingStudyTasks = [],
+    existingStudyRevisions = [],
+  } = params;
   const accountMismatch = Boolean(
     backup.email && currentEmail && backup.email.trim().toLowerCase() !== currentEmail.trim().toLowerCase(),
   );
@@ -329,6 +392,91 @@ export function buildRestorePreview(params: {
     });
   }
 
+  // Study subjects restore planning (deduplicated by id or case-insensitive title)
+  const existingSubjIds = new Set(existingStudySubjects.map((s) => s.id));
+  const existingSubjTitles = new Set(existingStudySubjects.map((s) => s.title.trim().toLowerCase()));
+  const seenSubjTitles = new Set<string>();
+  const studySubjectsToCreate: RestoreStudySubjectItem[] = [];
+  let duplicateStudyCount = 0;
+
+  for (const rawSubj of backup.study.subjects) {
+    const title = String(rawSubj.title ?? rawSubj.name ?? '').trim().slice(0, 80);
+    if (!title) continue;
+    const titleKey = title.toLowerCase();
+    const legacyId = typeof rawSubj.id === 'string' && rawSubj.id.trim() ? rawSubj.id.trim() : null;
+    if ((legacyId && existingSubjIds.has(legacyId)) || existingSubjTitles.has(titleKey) || seenSubjTitles.has(titleKey)) {
+      duplicateStudyCount += 1;
+      continue;
+    }
+    seenSubjTitles.add(titleKey);
+    const rawColor = String(rawSubj.color ?? '#8C5CFF').trim();
+    const weeklyRaw = Number(rawSubj.weeklyTargetMinutes ?? rawSubj.weekly_target_minutes ?? 180);
+    studySubjectsToCreate.push({
+      legacyId,
+      title,
+      description: String(rawSubj.description ?? '').trim().slice(0, 300),
+      priority: normalizePriority(rawSubj.priority),
+      color: VALID_HEX.test(rawColor) ? rawColor : '#8C5CFF',
+      weeklyTargetMinutes: Number.isFinite(weeklyRaw) ? Math.max(15, Math.min(2400, Math.round(weeklyRaw))) : 180,
+      targetDate: normalizeOptionalDate(rawSubj.targetDate ?? rawSubj.target_date),
+    });
+  }
+
+  // Study tasks restore planning
+  const existingTaskIds = new Set(existingStudyTasks.map((t) => t.id));
+  const existingTaskTitles = new Set(existingStudyTasks.map((t) => t.title.trim().toLowerCase()));
+  const seenTaskTitles = new Set<string>();
+  const studyTasksToCreate: RestoreStudyTaskItem[] = [];
+
+  for (const rawTask of backup.study.tasks) {
+    const title = String(rawTask.title ?? '').trim().slice(0, 120);
+    if (!title) continue;
+    const titleKey = title.toLowerCase();
+    const legacyId = typeof rawTask.id === 'string' && rawTask.id.trim() ? rawTask.id.trim() : null;
+    if ((legacyId && existingTaskIds.has(legacyId)) || existingTaskTitles.has(titleKey) || seenTaskTitles.has(titleKey)) {
+      duplicateStudyCount += 1;
+      continue;
+    }
+    seenTaskTitles.add(titleKey);
+    const estRaw = Number(rawTask.estimatedMinutes ?? rawTask.estimated_minutes ?? 30);
+    const subjRaw = rawTask.subjectId ?? rawTask.subject_id;
+    studyTasksToCreate.push({
+      legacyId,
+      subjectLegacyId: typeof subjRaw === 'string' && subjRaw.trim() ? subjRaw.trim() : null,
+      title,
+      description: String(rawTask.description ?? '').trim().slice(0, 500),
+      priority: normalizePriority(rawTask.priority),
+      dueDate: normalizeOptionalDate(rawTask.dueDate ?? rawTask.due_date),
+      estimatedMinutes: Number.isFinite(estRaw) ? Math.max(5, Math.min(600, Math.round(estRaw))) : 30,
+    });
+  }
+
+  // Study revisions restore planning
+  const existingRevIds = new Set(existingStudyRevisions.map((r) => r.id));
+  const existingRevTopics = new Set(existingStudyRevisions.map((r) => r.topic.trim().toLowerCase()));
+  const seenRevTopics = new Set<string>();
+  const studyRevisionsToCreate: RestoreStudyRevisionItem[] = [];
+
+  for (const rawRev of backup.study.revisions) {
+    const topic = String(rawRev.topic ?? '').trim().slice(0, 140);
+    if (!topic) continue;
+    const topicKey = topic.toLowerCase();
+    const legacyId = typeof rawRev.id === 'string' && rawRev.id.trim() ? rawRev.id.trim() : null;
+    if ((legacyId && existingRevIds.has(legacyId)) || existingRevTopics.has(topicKey) || seenRevTopics.has(topicKey)) {
+      duplicateStudyCount += 1;
+      continue;
+    }
+    seenRevTopics.add(topicKey);
+    const subjRaw = rawRev.subjectId ?? rawRev.subject_id;
+    studyRevisionsToCreate.push({
+      legacyId,
+      subjectLegacyId: typeof subjRaw === 'string' && subjRaw.trim() ? subjRaw.trim() : null,
+      topic,
+      notes: String(rawRev.notes ?? '').trim().slice(0, 600),
+      nextReviewDate: normalizeOptionalDate(rawRev.nextReviewDate ?? rawRev.next_review_date),
+    });
+  }
+
   return {
     schemaVersion: backup.schemaVersion,
     appVersion: backup.appVersion,
@@ -337,12 +485,17 @@ export function buildRestorePreview(params: {
     accountMismatch,
     elementsToUpdate,
     rulesToCreate,
+    studySubjectsToCreate,
+    studyTasksToCreate,
+    studyRevisionsToCreate,
     duplicateRuleCount,
+    duplicateStudyCount,
     completionRecordCount: backup.personalCode.completions.length,
     studyRecordCount:
       backup.study.subjects.length + backup.study.tasks.length + backup.study.revisions.length + backup.study.sessions.length,
+    studySessionCount: backup.study.sessions.length,
     trainingSessionCount: backup.training.sessions.length,
     hasProgressionSnapshot: backup.hasProgressionSnapshot,
-    skippedAuthoritativeDomains: ['XP & Level', 'Hunter Rank', 'Streaks & Shields', 'Leaderboard Standings'],
+    skippedAuthoritativeDomains: ['XP & Level', 'Hunter Rank', 'Streaks & Shields', 'Daily XP Caps', 'Leaderboard Standings'],
   };
 }

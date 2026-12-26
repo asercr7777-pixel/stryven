@@ -5,7 +5,7 @@ export interface RouteSeoMeta {
   robots: 'index, follow' | 'noindex, nofollow';
 }
 
-export const PUBLIC_LANDING_TITLE = 'STRYVEN — Your Personal Hunter Productivity System';
+export const PUBLIC_LANDING_TITLE = 'STRYVEN — Your Personal Hunter Operating System';
 
 const VIEW_TITLES: Record<ViewId, string> = {
   dashboard: 'Dashboard — STRYVEN',

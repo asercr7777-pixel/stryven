@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_BACKUP_BYTES,
   buildExportFilename,
   buildRestorePreview,
   buildStryvenExportPayload,
@@ -103,7 +104,7 @@ test('validateStryvenBackup accepts v1 and v2 backups and rejects invalid inputs
   const v1 = validateStryvenBackup(
     JSON.stringify({
       schemaVersion: 1,
-      appVersion: '2.9.3',
+      appVersion: '2.9.4',
       account: { email: 'a@b.com' },
       personalCode: { elements: [], rules: [{ id: 'r1', title: 'Stay calm' }], completions: [] },
     }),
@@ -119,7 +120,7 @@ test('buildRestorePreview detects duplicates, account mismatches, and skips auth
   const validated = validateStryvenBackup(
     JSON.stringify({
       schemaVersion: 2,
-      appVersion: '2.9.3',
+      appVersion: '2.9.4',
       exportedAt: '2026-12-20T10:00:00.000Z',
       account: { email: 'other@example.com' },
       progression: { xp: 999999 },
@@ -163,7 +164,75 @@ test('buildRestorePreview detects duplicates, account mismatches, and skips auth
   assert.equal(preview.studyRecordCount, 2);
   assert.equal(preview.trainingSessionCount, 1);
   assert.ok(preview.skippedAuthoritativeDomains.includes('XP & Level'));
+  assert.ok(preview.skippedAuthoritativeDomains.includes('Daily XP Caps'));
   assert.ok(preview.skippedAuthoritativeDomains.includes('Leaderboard Standings'));
+});
+
+test('validateStryvenBackup rejects payloads exceeding MAX_BACKUP_BYTES', () => {
+  const oversized = '{"schemaVersion":2,"pad":"' + 'a'.repeat(MAX_BACKUP_BYTES) + '"}';
+  const result = validateStryvenBackup(oversized);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.match(result.error, /10MB/i);
+  }
+});
+
+test('buildRestorePreview plans missing Study subjects, tasks, and revisions with deduplication and sanitization', () => {
+  const validated = validateStryvenBackup(
+    JSON.stringify({
+      schemaVersion: 2,
+      appVersion: '2.9.4',
+      account: { email: 'hunter@example.com' },
+      study: {
+        subjects: [
+          { id: 'old-s1', title: 'Algorithms', priority: 'high', color: '#8C5CFF', weeklyTargetMinutes: 9999, targetDate: '2027-01-15' },
+          { id: 'old-s2', title: 'Databases', priority: 'invalid', color: 'not-hex', weeklyTargetMinutes: 5, targetDate: 'bad-date' },
+          { id: 'dup-s', title: 'algorithms', priority: 'low' },
+        ],
+        tasks: [
+          { id: 'old-t1', subjectId: 'old-s1', title: 'Implement Dijkstra', priority: 'high', estimatedMinutes: 45, dueDate: '2026-12-30' },
+          { id: 'existing-t', title: 'Read chapter 4' },
+        ],
+        revisions: [
+          { id: 'old-r1', subject_id: 'old-s1', topic: 'Graph Traversals', notes: 'BFS vs DFS', next_review_date: '2027-01-02' },
+          { id: 'dup-r', topic: 'graph traversals' },
+        ],
+        sessions: [{ id: 'ss1', minutes: 50 }, { id: 'ss2', minutes: 25 }],
+      },
+    }),
+  );
+  assert.equal(validated.ok, true);
+  if (!validated.ok) return;
+
+  const preview = buildRestorePreview({
+    backup: validated.backup,
+    currentEmail: 'hunter@example.com',
+    existingElements: [],
+    existingRules: [],
+    existingStudySubjects: [{ id: 'cur-s-other', title: 'Linear Algebra' }],
+    existingStudyTasks: [{ id: 'cur-t1', title: 'read chapter 4' }],
+    existingStudyRevisions: [],
+  });
+
+  assert.equal(preview.studySubjectsToCreate.length, 2);
+  assert.equal(preview.studySubjectsToCreate[0].legacyId, 'old-s1');
+  assert.equal(preview.studySubjectsToCreate[0].weeklyTargetMinutes, 2400);
+  assert.equal(preview.studySubjectsToCreate[0].targetDate, '2027-01-15');
+  assert.equal(preview.studySubjectsToCreate[1].priority, 'medium');
+  assert.equal(preview.studySubjectsToCreate[1].color, '#8C5CFF');
+  assert.equal(preview.studySubjectsToCreate[1].weeklyTargetMinutes, 15);
+  assert.equal(preview.studySubjectsToCreate[1].targetDate, null);
+
+  assert.equal(preview.studyTasksToCreate.length, 1);
+  assert.equal(preview.studyTasksToCreate[0].subjectLegacyId, 'old-s1');
+  assert.equal(preview.studyTasksToCreate[0].estimatedMinutes, 45);
+
+  assert.equal(preview.studyRevisionsToCreate.length, 1);
+  assert.equal(preview.studyRevisionsToCreate[0].subjectLegacyId, 'old-s1');
+  assert.equal(preview.studyRevisionsToCreate[0].nextReviewDate, '2027-01-02');
+
+  assert.equal(preview.duplicateStudyCount, 3);
+  assert.equal(preview.studySessionCount, 2);
 });
 
 test('buildExportFilename formats UTC date deterministically', () => {

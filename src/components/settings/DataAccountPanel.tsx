@@ -300,7 +300,7 @@ export function DataAccountPanel({
           <div className="min-w-0">
             <strong className="block text-sm font-semibold text-ink-100">Restore from Backup (Preview)</strong>
             <span className="mt-0.5 block text-xs text-ink-400">
-              Validate a STRYVEN JSON backup and preview safe restoration of THE RULES elements and missing rules. Server-authoritative XP, Rank, Streak, and Leaderboard values are never overwritten.
+              Validate a STRYVEN JSON backup and preview safe restoration of THE RULES elements, personal rules, and missing Study subjects, tasks, and revisions. Historical logs are reference-only and server-authoritative XP, Rank, Streak, and Leaderboard values are never overwritten.
             </span>
           </div>
           <label className="btn-ghost text-xs shrink-0 w-full sm:w-auto cursor-pointer inline-flex items-center justify-center gap-2">

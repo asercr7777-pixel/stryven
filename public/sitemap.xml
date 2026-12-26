@@ -3,12 +3,12 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://stryven.vercel.app/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://stryven.vercel.app/icons/icon-512x512.png</image:loc>
-      <image:title>STRYVEN — Personal Operating System</image:title>
+      <image:title>STRYVEN — Your Personal Hunter Operating System</image:title>
     </image:image>
   </url>
 </urlset>

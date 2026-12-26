@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v4.4.0-offline-first';
+const CACHE_VERSION = 'v4.5.0-offline-first';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const ASSETS_CACHE = `stryven-assets-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
@@ -27,17 +27,58 @@ const CORE_PRECACHE_URLS = [
   '/icons/apple-touch-icon.png?v=2',
 ];
 
+function isSafePrecachePath(url) {
+  if (typeof url !== 'string') return false;
+  if (!url.startsWith('/') || url.startsWith('//')) return false;
+  if (url.includes('..') || url.includes('\\')) return false;
+  if (url.startsWith('/api/') || url === '/api') return false;
+  return true;
+}
+
 async function loadBuildPrecacheList() {
   try {
     const res = await fetch('/precache-manifest.json', { cache: 'no-store' });
-    if (!res.ok) return { ok: false, urls: [] };
+    if (!res.ok) return { ok: false, urls: [], reason: `manifest-http-${res.status}` };
     const data = await res.json();
-    const urls = Array.isArray(data?.urls)
-      ? data.urls.filter((u) => typeof u === 'string' && u.startsWith('/'))
-      : [];
-    return { ok: urls.length > 0, urls };
+    if (!data || !Array.isArray(data.urls) || data.urls.length === 0) {
+      return { ok: false, urls: [], reason: 'manifest-empty-or-invalid' };
+    }
+    const rawUrls = data.urls;
+    const urls = Array.from(new Set(rawUrls.filter(isSafePrecachePath)));
+    if (urls.length === 0) {
+      return { ok: false, urls: [], reason: 'manifest-no-valid-urls' };
+    }
+    const hasJs = urls.some((u) => /\.js$/i.test(u));
+    const hasCss = urls.some((u) => /\.css$/i.test(u));
+    if (!hasJs || !hasCss) {
+      return { ok: false, urls, reason: 'manifest-missing-critical-js-or-css' };
+    }
+    return { ok: true, urls, reason: null };
   } catch {
-    return { ok: false, urls: [] };
+    return { ok: false, urls: [], reason: 'manifest-fetch-or-parse-error' };
+  }
+}
+
+async function notifyUpdateFailure(reason) {
+  try {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      client.postMessage({ type: 'STRYVEN_SW_UPDATE_FAILED', version: CACHE_VERSION, reason });
+    }
+  } catch {
+    /* ignore client notification failures */
+  }
+}
+
+async function cleanupUnverifiedVersionCaches() {
+  try {
+    await Promise.all([
+      caches.delete(STATIC_CACHE),
+      caches.delete(ASSETS_CACHE),
+      caches.delete(IMAGE_CACHE),
+    ]);
+  } catch {
+    /* never throw while preserving previous working caches */
   }
 }
 
@@ -75,9 +116,17 @@ self.addEventListener('install', (event) => {
       }
       const shellVerified = CRITICAL_SHELL_URLS.every((url) => coreOkMap.get(url) === true);
 
+      // Fail-closed: a missing, invalid, or empty build precache manifest MUST NOT verify a release
+      const manifest = await loadBuildPrecacheList();
+      if (!shellVerified || !manifest.ok) {
+        const reason = !shellVerified ? 'critical-shell-incomplete' : manifest.reason || 'manifest-invalid';
+        await cleanupUnverifiedVersionCaches();
+        await notifyUpdateFailure(reason);
+        throw new Error(`STRYVEN SW precache verification failed (${reason}) for ${CACHE_VERSION}`);
+      }
+
       // Precache every built JS chunk, CSS bundle, and bundled media asset so
       // every route (Dashboard, Quests, THE RULES, Training, Study, Leaderboard, Profile, Settings) opens offline.
-      const manifest = await loadBuildPrecacheList();
       const buildResults = await Promise.allSettled(
         manifest.urls.map(async (url) => {
           const res = await fetch(url);
@@ -95,20 +144,30 @@ self.addEventListener('install', (event) => {
         return item.status !== 'fulfilled' || !item.value.ok;
       });
 
-      const verified = shellVerified && (!manifest.ok || (criticalBuildUrls.length > 0 && !failedCriticalBuild));
-      if (verified) {
-        await staticCache.put(
-          VERIFIED_MARKER_URL,
-          new Response(JSON.stringify({ version: CACHE_VERSION, verifiedAt: Date.now(), assetCount: manifest.urls.length }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        );
-        // Only promote immediately once this version's critical assets are verified complete
-        await self.skipWaiting();
-      } else {
-        // Keep previous working offline version intact if download was incomplete
+      const verified = shellVerified && manifest.ok && criticalBuildUrls.length > 0 && !failedCriticalBuild;
+      if (!verified) {
+        await cleanupUnverifiedVersionCaches();
+        await notifyUpdateFailure('critical-build-assets-incomplete');
         throw new Error(`STRYVEN SW precache verification incomplete for ${CACHE_VERSION}`);
       }
+
+      // Write verification marker ONLY after every critical verification step succeeds
+      await staticCache.put(
+        VERIFIED_MARKER_URL,
+        new Response(
+          JSON.stringify({
+            version: CACHE_VERSION,
+            verifiedAt: Date.now(),
+            assetCount: manifest.urls.length,
+            criticalAssetCount: criticalBuildUrls.length,
+          }),
+          {
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+      );
+
+      await self.skipWaiting();
     })(),
   );
 });

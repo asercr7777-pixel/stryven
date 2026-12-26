@@ -1,6 +1,6 @@
 # STRYVEN
 
-**STRYVEN 2.9.3** is a dark, RPG-inspired personal operating system PWA for building consistent routines through quests, training, focused Study sessions, personal rules, measurable progression, and Hunter identity.
+**STRYVEN 2.9.4** is a dark, RPG-inspired personal operating system PWA for building consistent routines through quests, training, focused Study sessions, personal rules, measurable progression, and Hunter identity.
 
 ## Active product surfaces
 

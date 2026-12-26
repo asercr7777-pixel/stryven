@@ -84,12 +84,18 @@ test('PersonalCodeWheel places 7 elements symmetrically in a true circle startin
   assert.ok(Math.abs(points[0].y - (cy - r)) < 1e-6);
 });
 
-test('Service worker precaches build manifest atomically, caches fonts, supports background sync, and never caches Supabase/API', () => {
+test('Service worker precaches build manifest fail-closed, validates paths, caches fonts, supports background sync, and never caches Supabase/API', () => {
   const swPath = path.join(ROOT, 'public', 'sw.js');
   const sw = fs.readFileSync(swPath, 'utf8');
 
+  assert.ok(sw.includes("const CACHE_VERSION = 'v4.5.0-offline-first'"), 'SW must use v4.5.0-offline-first cache version');
   assert.ok(sw.includes('/precache-manifest.json'), 'SW must load build-time precache-manifest.json');
   assert.ok(sw.includes('/__stryven_cache_verified__'), 'SW must record verified precache completion marker');
+  assert.ok(sw.includes('isSafePrecachePath'), 'SW must validate precache manifest URL paths');
+  assert.ok(sw.includes('cleanupUnverifiedVersionCaches'), 'SW must clean up only failed new version caches');
+  assert.ok(sw.includes('STRYVEN_SW_UPDATE_FAILED'), 'SW must notify clients when update verification fails');
+  assert.ok(sw.includes('!shellVerified || !manifest.ok'), 'SW must fail closed when shell or manifest is invalid/missing');
+  assert.ok(sw.includes('criticalBuildUrls.length > 0 && !failedCriticalBuild'), 'SW must require non-empty critical JS/CSS precache');
   assert.ok(sw.includes('isCacheVersionVerified'), 'SW activate must verify complete cache before pruning old versions');
   assert.ok(sw.includes('/icon.svg'), 'SW must precache icon.svg');
   assert.ok(sw.includes("event.tag === 'stryven-sync'"), 'SW must handle Background Sync tag stryven-sync');
@@ -139,9 +145,23 @@ test('OfflineAccessRecord rejects injected tokens and secrets while preserving n
     password: 'plaintext-password',
   };
   assert.equal(parseOfflineAccessRecord(JSON.stringify(injected)), null);
+
+  for (const key of ['id_token', 'jwt', 'service_role_key', 'custom_token', 'api_secret']) {
+    assert.equal(parseOfflineAccessRecord(JSON.stringify({ ...rec, [key]: 'bad' })), null, `Should reject ${key}`);
+  }
+
+  // Invalid email and oversized payload must be rejected
+  assert.equal(parseOfflineAccessRecord(JSON.stringify({ ...rec, email: 'not-an-email' })), null);
+  assert.equal(parseOfflineAccessRecord(JSON.stringify({ ...rec, username: 'x'.repeat(9000) })), null);
+
+  // Far-future timestamps are clamped to prevent stale skew abuse
+  const farFuture = Date.now() + 365 * 24 * 60 * 60 * 1000;
+  const clamped = parseOfflineAccessRecord(JSON.stringify({ ...rec, lastOnlineAuthAt: farFuture }));
+  assert.ok(clamped);
+  assert.ok(clamped!.lastOnlineAuthAt <= Date.now() + 61_000);
 });
 
-test('README version matches package.json 2.9.3 and lists all 8 active modules including THE RULES', () => {
+test('README version matches package.json 2.9.4 and lists all 8 active modules including THE RULES', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string };
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   assert.ok(readme.includes(`STRYVEN ${pkg.version}`), `README must match package version ${pkg.version}`);

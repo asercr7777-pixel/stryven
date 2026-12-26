@@ -13,10 +13,12 @@ import { playSound } from '../lib/sound';
 import { uploadBackground } from '../lib/backgroundUpload';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { useRules } from '../hooks/useRules';
+import { useStudy } from '../hooks/useStudy';
 import {
   buildExportFilename,
   buildRestorePreview,
   buildStryvenExportPayload,
+  MAX_BACKUP_BYTES,
   validateStryvenBackup,
   type RestorePreviewSummary,
 } from '../lib/dataExport';
@@ -88,6 +90,14 @@ export function Settings() {
   } = useStore();
   const { signOut, removeLocalAccountData, user } = useAuth();
   const { elements: ruleElements, rules: personalRules, updateElement, createRule, refresh: refreshRules } = useRules();
+  const {
+    subjects: studySubjectsList,
+    tasks: studyTasksList,
+    revisions: studyRevisionsList,
+    addSubject,
+    addTask,
+    addRevision,
+  } = useStudy();
   const { isInstalled, isInstallable, promptInstall } = usePWA();
 
   const [section, setSection] = useState<SettingsSection>('appearance');
@@ -365,15 +375,24 @@ export function Settings() {
       let source: 'cloud-reconciled' | 'local-offline' = 'local-offline';
 
       if (user?.id) {
-        const snapshot = await loadOfflineSnapshot<{
-          elements?: unknown[];
-          rules?: unknown[];
-          completions?: unknown[];
-        }>(user.id, 'rules');
-        if (snapshot?.data) {
-          if (elements.length === 0 && Array.isArray(snapshot.data.elements)) elements = snapshot.data.elements;
-          if (rules.length === 0 && Array.isArray(snapshot.data.rules)) rules = snapshot.data.rules;
-          if (completions.length === 0 && Array.isArray(snapshot.data.completions)) completions = snapshot.data.completions;
+        const [rulesSnap, studySnap, workoutSnap] = await Promise.all([
+          loadOfflineSnapshot<{ elements?: unknown[]; rules?: unknown[]; completions?: unknown[] }>(user.id, 'rules'),
+          loadOfflineSnapshot<{ subjects?: unknown[]; tasks?: unknown[]; revisions?: unknown[] }>(user.id, 'study'),
+          loadOfflineSnapshot<{ days?: unknown; history?: unknown[] }>(user.id, 'workout'),
+        ]);
+        if (rulesSnap?.data) {
+          if (elements.length === 0 && Array.isArray(rulesSnap.data.elements)) elements = rulesSnap.data.elements;
+          if (rules.length === 0 && Array.isArray(rulesSnap.data.rules)) rules = rulesSnap.data.rules;
+          if (completions.length === 0 && Array.isArray(rulesSnap.data.completions)) completions = rulesSnap.data.completions;
+        }
+        if (studySnap?.data) {
+          if (studySubjects.length === 0 && Array.isArray(studySnap.data.subjects)) studySubjects = studySnap.data.subjects;
+          if (studyTasks.length === 0 && Array.isArray(studySnap.data.tasks)) studyTasks = studySnap.data.tasks;
+          if (studyRevisions.length === 0 && Array.isArray(studySnap.data.revisions)) studyRevisions = studySnap.data.revisions;
+        }
+        if (workoutSnap?.data) {
+          if (!trainingPlan && workoutSnap.data.days) trainingPlan = workoutSnap.data.days;
+          if (trainingSessions.length === 0 && Array.isArray(workoutSnap.data.history)) trainingSessions = workoutSnap.data.history;
         }
       }
 
@@ -454,6 +473,10 @@ export function Settings() {
   };
 
   const handleSelectRestoreFile = async (file: File) => {
+    if (file.size > MAX_BACKUP_BYTES) {
+      toast({ title: 'Backup file too large', message: 'Maximum backup file size is 10MB.', type: 'error' });
+      return;
+    }
     setImportingData(true);
     try {
       const text = await file.text();
@@ -467,6 +490,9 @@ export function Settings() {
         currentEmail: user?.email ?? null,
         existingElements: ruleElements,
         existingRules: personalRules,
+        existingStudySubjects: studySubjectsList,
+        existingStudyTasks: studyTasksList,
+        existingStudyRevisions: studyRevisionsList,
       });
       setRestorePreview(preview);
     } catch {
@@ -481,6 +507,9 @@ export function Settings() {
     setRestoringBackup(true);
     let updatedEls = 0;
     let createdRules = 0;
+    let createdSubjects = 0;
+    let createdTasks = 0;
+    let createdRevisions = 0;
     let failedCount = 0;
 
     try {
@@ -514,11 +543,69 @@ export function Settings() {
         else failedCount += 1;
       }
 
+      // Restore Study subjects first and map legacy backup IDs -> new IDs
+      const legacySubjectMap = new Map<string, string>();
+      for (const subj of restorePreview.studySubjectsToCreate) {
+        const res = await addSubject({
+          title: subj.title,
+          description: subj.description,
+          priority: subj.priority,
+          color: subj.color,
+          weeklyTargetMinutes: subj.weeklyTargetMinutes,
+          targetDate: subj.targetDate,
+        });
+        if (res.ok && res.subject) {
+          createdSubjects += 1;
+          if (subj.legacyId) legacySubjectMap.set(subj.legacyId, res.subject.id);
+        } else {
+          failedCount += 1;
+        }
+      }
+
+      for (const task of restorePreview.studyTasksToCreate) {
+        const mappedSubjectId = task.subjectLegacyId
+          ? legacySubjectMap.get(task.subjectLegacyId) ??
+            (studySubjectsList.some((s) => s.id === task.subjectLegacyId) ? task.subjectLegacyId : null)
+          : null;
+        const res = await addTask({
+          title: task.title,
+          description: task.description,
+          subjectId: mappedSubjectId,
+          priority: task.priority,
+          dueDate: task.dueDate,
+          estimatedMinutes: task.estimatedMinutes,
+        });
+        if (res.ok) createdTasks += 1;
+        else failedCount += 1;
+      }
+
+      for (const rev of restorePreview.studyRevisionsToCreate) {
+        const mappedSubjectId = rev.subjectLegacyId
+          ? legacySubjectMap.get(rev.subjectLegacyId) ??
+            (studySubjectsList.some((s) => s.id === rev.subjectLegacyId) ? rev.subjectLegacyId : null)
+          : null;
+        const res = await addRevision({
+          topic: rev.topic,
+          notes: rev.notes,
+          subjectId: mappedSubjectId,
+          nextReviewDate: rev.nextReviewDate,
+        });
+        if (res.ok) createdRevisions += 1;
+        else failedCount += 1;
+      }
+
       await refreshRules();
       setRestorePreview(null);
+      const parts = [
+        updatedEls ? `${updatedEls} element(s)` : null,
+        createdRules ? `${createdRules} rule(s)` : null,
+        createdSubjects ? `${createdSubjects} subject(s)` : null,
+        createdTasks ? `${createdTasks} task(s)` : null,
+        createdRevisions ? `${createdRevisions} revision(s)` : null,
+      ].filter(Boolean);
       toast({
-        title: failedCount > 0 ? 'Restore completed with notices' : 'Personal Code restored',
-        message: `Updated ${updatedEls} element(s), created ${createdRules} rule(s)${failedCount > 0 ? `, ${failedCount} failed` : ''}.`,
+        title: failedCount > 0 ? 'Restore completed with notices' : 'Backup restored safely',
+        message: `${parts.length > 0 ? parts.join(', ') : 'No new items required'}${failedCount > 0 ? ` · ${failedCount} failed` : ''}.`,
         type: failedCount > 0 ? 'info' : 'success',
       });
     } finally {
@@ -783,28 +870,42 @@ export function Settings() {
             </div>
 
             {restorePreview.accountMismatch && (
-              <div className="rounded-md border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-200">
-                This backup was exported from <strong>{restorePreview.backupEmail}</strong>, which differs from your signed-in account. Restored rules will belong strictly to your current account.
+              <div className="rounded-md border border-danger-500/40 bg-danger-500/10 p-3 text-xs text-danger-300">
+                This backup was exported from <strong>{restorePreview.backupEmail}</strong>, which differs from your signed-in account. Restored records will belong strictly to your current account.
               </div>
             )}
 
             <div className="divide-y divide-white/[0.08] border-y border-white/[0.08] text-xs">
-              <div className="py-2.5 flex justify-between gap-2">
+              <div className="py-2 flex justify-between gap-2">
                 <span className="text-ink-300">THE RULES elements to update</span>
                 <strong className="font-mono text-ink-100">{restorePreview.elementsToUpdate.length}</strong>
               </div>
-              <div className="py-2.5 flex justify-between gap-2">
-                <span className="text-ink-300">Missing personal rules to create</span>
+              <div className="py-2 flex justify-between gap-2">
+                <span className="text-ink-300">Missing personal rules to restore</span>
                 <strong className="font-mono text-accent-sec-400">{restorePreview.rulesToCreate.length}</strong>
               </div>
-              <div className="py-2.5 flex justify-between gap-2">
-                <span className="text-ink-300">Duplicate rules skipped</span>
-                <strong className="font-mono text-ink-300">{restorePreview.duplicateRuleCount}</strong>
+              <div className="py-2 flex justify-between gap-2">
+                <span className="text-ink-300">Study subjects to restore</span>
+                <strong className="font-mono text-accent-sec-400">{restorePreview.studySubjectsToCreate.length}</strong>
               </div>
-              <div className="py-2.5 flex justify-between gap-2">
-                <span className="text-ink-300">Historical completion/study/training records (reference only)</span>
+              <div className="py-2 flex justify-between gap-2">
+                <span className="text-ink-300">Study tasks to restore</span>
+                <strong className="font-mono text-accent-sec-400">{restorePreview.studyTasksToCreate.length}</strong>
+              </div>
+              <div className="py-2 flex justify-between gap-2">
+                <span className="text-ink-300">Study revisions to restore</span>
+                <strong className="font-mono text-accent-sec-400">{restorePreview.studyRevisionsToCreate.length}</strong>
+              </div>
+              <div className="py-2 flex justify-between gap-2">
+                <span className="text-ink-400">Duplicates skipped (rules / study)</span>
+                <strong className="font-mono text-ink-300">
+                  {restorePreview.duplicateRuleCount} / {restorePreview.duplicateStudyCount}
+                </strong>
+              </div>
+              <div className="py-2 flex justify-between gap-2">
+                <span className="text-ink-400">History logs (reference only — not overwritten)</span>
                 <strong className="font-mono text-ink-400">
-                  {restorePreview.completionRecordCount + restorePreview.studyRecordCount + restorePreview.trainingSessionCount}
+                  {restorePreview.completionRecordCount + restorePreview.studySessionCount + restorePreview.trainingSessionCount}
                 </strong>
               </div>
             </div>
@@ -826,7 +927,11 @@ export function Settings() {
                 type="button"
                 disabled={
                   restoringBackup ||
-                  (restorePreview.elementsToUpdate.length === 0 && restorePreview.rulesToCreate.length === 0)
+                  (restorePreview.elementsToUpdate.length === 0 &&
+                    restorePreview.rulesToCreate.length === 0 &&
+                    restorePreview.studySubjectsToCreate.length === 0 &&
+                    restorePreview.studyTasksToCreate.length === 0 &&
+                    restorePreview.studyRevisionsToCreate.length === 0)
                 }
                 onClick={() => void handleConfirmRestore()}
                 className="btn-primary text-xs"

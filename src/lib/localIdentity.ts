@@ -59,28 +59,54 @@ export function buildOfflineAccessRecord(params: {
   };
 }
 
+const FORBIDDEN_OFFLINE_RECORD_KEYS = [
+  'access_token',
+  'refresh_token',
+  'id_token',
+  'password',
+  'passwd',
+  'secret',
+  'api_key',
+  'apikey',
+  'service_role_key',
+  'authorization',
+  'jwt',
+  'session',
+  'token',
+];
+
 export function parseOfflineAccessRecord(raw: string | null): OfflineAccessRecord | null {
-  if (!raw) return null;
+  if (!raw || raw.length > 8192) return null;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (
       !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
       typeof parsed.userId !== 'string' ||
       !parsed.userId.trim() ||
+      parsed.userId.trim().length > 128 ||
       parsed.mode !== 'cached-offline-access' ||
-      typeof parsed.email !== 'string'
+      typeof parsed.email !== 'string' ||
+      !parsed.email.includes('@') ||
+      parsed.email.trim().length > 254
     ) {
       return null;
     }
-    // Reject records if anything secret-like ever got injected manually
-    if ('access_token' in parsed || 'refresh_token' in parsed || 'password' in parsed) {
+    // Reject records if any credential/token-like field was injected
+    const lowerKeys = Object.keys(parsed).map((k) => k.toLowerCase());
+    if (lowerKeys.some((k) => FORBIDDEN_OFFLINE_RECORD_KEYS.includes(k) || k.endsWith('_token') || k.endsWith('_secret') || k.includes('service_role'))) {
       return null;
     }
+    const maxFutureMs = Date.now() + 60_000;
+    const rawTs = typeof parsed.lastOnlineAuthAt === 'number' && Number.isFinite(parsed.lastOnlineAuthAt)
+      ? Math.min(parsed.lastOnlineAuthAt, maxFutureMs)
+      : Date.now();
     return buildOfflineAccessRecord({
       userId: parsed.userId,
       email: parsed.email,
       username: typeof parsed.username === 'string' ? parsed.username : undefined,
-      lastOnlineAuthAt: typeof parsed.lastOnlineAuthAt === 'number' ? parsed.lastOnlineAuthAt : Date.now(),
+      lastOnlineAuthAt: rawTs > 0 ? rawTs : Date.now(),
     });
   } catch {
     return null;
