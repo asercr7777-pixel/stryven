@@ -164,12 +164,52 @@ jobs:
                 throw new Error('Service worker cache verification marker missing');
               }
 
-              const localOnlyAvailable = await page.evaluate(() =>
-                document.body.innerText.toLowerCase().includes('create account') ||
-                document.body.innerText.toLowerCase().includes('sign up'),
+              await page.evaluate(() => {
+                const createAccount = Array.from(document.querySelectorAll('button')).find(
+                  (button) => (button.textContent || '').trim() === 'Create Account',
+                );
+                createAccount?.click();
+              });
+              await page.waitForTimeout(300);
+
+              await page.evaluate(() => {
+                const setValue = (element, value) => {
+                  const setter = Object.getOwnPropertyDescriptor(
+                    HTMLInputElement.prototype,
+                    'value',
+                  ).set;
+                  setter.call(element, value);
+                  element.dispatchEvent(new Event('input', { bubbles: true }));
+                  element.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+
+                const inputs = Array.from(document.querySelectorAll('input'));
+                const username = inputs.find((input) => input.type === 'text');
+                const email = inputs.find((input) => input.type === 'email');
+                const passwords = inputs.filter((input) => input.type === 'password');
+
+                if (username) setValue(username, 'CIHunter');
+                if (email) setValue(email, 'ci.hunter@stryven.test');
+                if (passwords[0]) setValue(passwords[0], 'StryvenCI#2026');
+                if (passwords[1]) setValue(passwords[1], 'StryvenCI#2026');
+
+                document.querySelector('button[type="submit"]')?.click();
+              });
+
+              await page.waitForTimeout(1500);
+              await page.evaluate(() => {
+                const skipSetup = Array.from(document.querySelectorAll('button')).find(
+                  (button) => /skip setup/i.test(button.textContent || ''),
+                );
+                skipSetup?.click();
+              });
+              await page.waitForTimeout(500);
+
+              const accountReady = await page.evaluate(() =>
+                Boolean(localStorage.getItem('stryven-offline-user')),
               );
-              if (!localOnlyAvailable) {
-                throw new Error('Authentication screen did not render expected account-creation controls');
+              if (!accountReady) {
+                throw new Error('Isolated local-only test identity was not created before offline routing');
               }
 
               await context.setOffline(true);
