@@ -2,6 +2,31 @@ export type AuthMode = 'cloud' | 'offline-cached' | 'local-only' | 'none';
 
 export const OFFLINE_ACCESS_STORAGE_KEY = 'stryven-offline-access-v1';
 export const LOCAL_ONLY_USER_STORAGE_KEY = 'stryven-offline-user';
+export const SESSION_ONLY_AUTH_STORAGE_KEY = 'stryven-auth-session-only-v1';
+
+/** True when the active cloud session must be scoped to this browser tab. */
+export function isSessionOnlyAccess(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(SESSION_ONLY_AUTH_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Select the browser storage lifetime for the next Supabase sign-in. */
+export function setOfflineAccessPersistence(remember: boolean): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (remember) window.sessionStorage.removeItem(SESSION_ONLY_AUTH_STORAGE_KEY);
+    else window.sessionStorage.setItem(SESSION_ONLY_AUTH_STORAGE_KEY, '1');
+    window.localStorage.removeItem(OFFLINE_ACCESS_STORAGE_KEY);
+    window.sessionStorage.removeItem(OFFLINE_ACCESS_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Non-token offline workspace access record.
@@ -116,7 +141,8 @@ export function parseOfflineAccessRecord(raw: string | null): OfflineAccessRecor
 export function readOfflineAccessRecord(): OfflineAccessRecord | null {
   if (typeof window === 'undefined') return null;
   try {
-    return parseOfflineAccessRecord(window.localStorage.getItem(OFFLINE_ACCESS_STORAGE_KEY));
+    const storage = isSessionOnlyAccess() ? window.sessionStorage : window.localStorage;
+    return parseOfflineAccessRecord(storage.getItem(OFFLINE_ACCESS_STORAGE_KEY));
   } catch {
     return null;
   }
@@ -125,7 +151,11 @@ export function readOfflineAccessRecord(): OfflineAccessRecord | null {
 export function writeOfflineAccessRecord(record: OfflineAccessRecord): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(OFFLINE_ACCESS_STORAGE_KEY, JSON.stringify(record));
+    const sessionOnly = isSessionOnlyAccess();
+    const target = sessionOnly ? window.sessionStorage : window.localStorage;
+    const other = sessionOnly ? window.localStorage : window.sessionStorage;
+    target.setItem(OFFLINE_ACCESS_STORAGE_KEY, JSON.stringify(record));
+    other.removeItem(OFFLINE_ACCESS_STORAGE_KEY);
   } catch {
     /* ignore quota errors */
   }
@@ -135,6 +165,7 @@ export function clearOfflineAccessRecord(): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(OFFLINE_ACCESS_STORAGE_KEY);
+    window.sessionStorage.removeItem(OFFLINE_ACCESS_STORAGE_KEY);
   } catch {
     /* ignore storage errors */
   }

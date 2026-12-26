@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, setAuthPersistence } from './supabase';
 import { clearUserOfflineData } from './offlineDb';
 import { isNetworkSyncError } from './sync';
 import {
@@ -255,8 +255,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return { error: 'Internet connection is required to sign in for the first time on this device.' };
     }
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: authErrorMessage(error.message, 'login') };
+    if (!setAuthPersistence(remember)) {
+      return { error: 'Your browser could not enable the selected session storage mode. Check site storage permissions and try again.' };
+    }
+    let signInResult;
+    try {
+      signInResult = await supabase.auth.signInWithPassword({ email, password });
+    } catch (error) {
+      setAuthPersistence(true);
+      throw error;
+    }
+    const { data, error } = signInResult;
+    if (error) {
+      setAuthPersistence(true);
+      return { error: authErrorMessage(error.message, 'login') };
+    }
     if (data.session?.user) {
       const metaName =
         typeof data.session.user.user_metadata?.username === 'string'
@@ -288,6 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return { error: 'Internet connection is required to create a new STRYVEN account.' };
     }
+    // New registrations use the normal remembered-session default.
+    setAuthPersistence(true);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -335,9 +350,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signOut();
         if (error && !isNetworkSyncError(error)) throw error;
       } catch (err) {
+        setAuthPersistence(true);
         if (!isNetworkSyncError(err)) throw err;
       }
     }
+    setAuthPersistence(true);
     setSession(null);
   };
 
