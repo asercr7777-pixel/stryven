@@ -18,6 +18,7 @@ test('new account password policy requires lowercase, uppercase, number, and sym
   assert.equal(isValidSignupPassword('abcdefghijk1!'), false);
   assert.equal(isValidSignupPassword('Abcdefghijkl!'), false);
   assert.equal(isValidSignupPassword('Abcdefghijk1'), false);
+  assert.equal(isValidSignupPassword('Abcdefghijk1 '), false);
 });
 
 test('password requirements expose each missing criterion', () => {
