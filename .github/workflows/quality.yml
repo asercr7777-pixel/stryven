@@ -52,8 +52,8 @@ jobs:
             throw new Error('precache-manifest.json is empty');
           }
 
-          const hasJs = manifest.urls.some((url) => /\\.js$/i.test(url));
-          const hasCss = manifest.urls.some((url) => /\\.css$/i.test(url));
+          const hasJs = manifest.urls.some((url) => /\.js$/i.test(url));
+          const hasCss = manifest.urls.some((url) => /\.css$/i.test(url));
           if (!hasJs || !hasCss) {
             throw new Error('precache-manifest.json must include both JS and CSS bundles');
           }
@@ -62,10 +62,10 @@ jobs:
           const jsFiles = fs.readdirSync(assetDir).filter((file) => file.endsWith('.js'));
           const secretPatterns = [
             /BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/,
-            /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\\./,
+            /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\./,
             /sk_live_[0-9a-zA-Z]+/,
             /ghp_[0-9a-zA-Z]{20,}/,
-            /service_role_key['"]?\\s*[:=]\\s*['"][^'"]+['"]/i,
+            /service_role_key['"]?\s*[:=]\s*['"][^'"]+['"]/i,
             /AIza[0-9A-Za-z_-]{35}/,
           ];
 
