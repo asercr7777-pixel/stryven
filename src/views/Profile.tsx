@@ -46,7 +46,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { SegmentedTabs } from '../components/ui/SegmentedTabs';
 import { EmptyState } from '../components/ui/EmptyState';
-import { uploadBackground } from '../lib/backgroundUpload';
+import { uploadProfileAvatar } from '../lib/backgroundUpload';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/ui/Toast';
 import { PersonalCodeProfileSection } from '../components/rules/PersonalCodeProfileSection';
@@ -231,7 +231,7 @@ export function Profile({ onOpenRules }: ProfileProps) {
     setUploading(true);
     try {
       if (user && isSupabaseConfigured()) {
-        const result = await uploadBackground(user.id, file, 'image');
+        const result = await uploadProfileAvatar(user.id, file);
         if (result.error || !result.url) throw new Error(result.error || 'Upload failed');
         updateProfile({ avatar: result.url });
       } else {

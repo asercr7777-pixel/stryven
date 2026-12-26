@@ -81,6 +81,44 @@ function isSafeObjectPath(path: string): boolean {
   );
 }
 
+/** Upload a public profile avatar (intentionally public, unlike personal backgrounds). */
+export async function uploadProfileAvatar(
+  userId: string,
+  file: File,
+): Promise<{ url: string; error: string | null }> {
+  if (!isSupabaseConfigured()) {
+    return { url: '', error: 'Cloud storage is not configured.' };
+  }
+  if (!userId.trim()) {
+    return { url: '', error: 'Sign in required to upload a profile image.' };
+  }
+
+  const extension = IMAGE_MIME_TO_EXT[(file.type || '').toLowerCase().trim()];
+  if (!extension) {
+    return { url: '', error: 'Use JPG, PNG, WebP, or GIF for your profile image.' };
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 2 * 1024 * 1024) {
+    return { url: '', error: 'Profile images must be between 1 byte and 2MB.' };
+  }
+
+  const path = `${userId}/avatar-${Date.now()}.${extension}`;
+  const { error } = await supabase.storage
+    .from('avatars')
+    .upload(path, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type,
+    });
+
+  if (error) {
+    console.error('[profileAvatar] upload error:', error.message);
+    return { url: '', error: sanitizeError(error.message) };
+  }
+
+  const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+  return { url: data.publicUrl, error: null };
+}
+
 export async function uploadBackground(
   userId: string,
   file: File,
