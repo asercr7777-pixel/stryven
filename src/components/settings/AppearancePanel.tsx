@@ -1,7 +1,8 @@
-import { useRef, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Check, Image as ImageIcon, Shield, Sliders, Sparkles, Trash2, Upload, Video } from 'lucide-react';
 import { BACKGROUNDS } from '../../data/collections';
 import { sanitizeMediaUrl } from '../../lib/progression';
+import { getBackgroundObjectPath, getBackgroundUrl } from '../../lib/backgroundUpload';
 import { SliderBox } from './SharedControls';
 
 type BgType = 'default' | 'image' | 'video' | 'animated';
@@ -45,9 +46,31 @@ export function AppearancePanel({
 }: AppearancePanelProps) {
   const imageRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
+  const [safeBgImagePreview, setSafeBgImagePreview] = useState<string | null>(null);
+  const [safeBgVideoPreview, setSafeBgVideoPreview] = useState<string | null>(null);
 
-  const safeBgImagePreview = sanitizeMediaUrl(customBackground, 'image');
-  const safeBgVideoPreview = sanitizeMediaUrl(backgroundVideo, 'video');
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      const path = getBackgroundObjectPath(customBackground);
+      const signedUrl = path ? await getBackgroundUrl(path) : null;
+      if (!cancelled) setSafeBgImagePreview(signedUrl ?? sanitizeMediaUrl(customBackground, 'image'));
+    };
+    void resolve();
+    return () => { cancelled = true; };
+  }, [customBackground]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      const path = getBackgroundObjectPath(backgroundVideo);
+      const signedUrl = path ? await getBackgroundUrl(path) : null;
+      if (!cancelled) setSafeBgVideoPreview(signedUrl ?? sanitizeMediaUrl(backgroundVideo, 'video'));
+    };
+    void resolve();
+    return () => { cancelled = true; };
+  }, [backgroundVideo]);
+
   const clampedBlur = Math.min(Math.max(backgroundBlur, 0), 4);
 
   return (
