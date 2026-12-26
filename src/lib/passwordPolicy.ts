@@ -14,7 +14,7 @@ export function getSignupPasswordRequirements(password: string): SignupPasswordR
     lowercase: /[a-z]/.test(password),
     uppercase: /[A-Z]/.test(password),
     number: /[0-9]/.test(password),
-    symbol: /[^A-Za-z0-9]/.test(password),
+    symbol: [...password].some((character) => '!@#$%^&*()_+-=[]{};\\:\"|<>?,./`~'.includes(character)),
   };
 }
 
