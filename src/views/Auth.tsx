@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import heroHunterImg from '../assets/images/stryven_hero_hunter.webp';
 import { toast } from '../components/ui/Toast';
 import { Dialog } from '../components/ui/Dialog';
+import { getPasswordStrength, getSignupPasswordRequirements, isValidSignupPassword, SIGNUP_PASSWORD_MIN_LENGTH } from '../lib/passwordPolicy';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,18 +24,6 @@ type Mode = 'login' | 'signup';
 interface AuthProps {
   initialMode?: Mode;
   onBackToLanding?: () => void;
-}
-
-function passwordStrength(pw: string): { score: number; label: string; color: string } {
-  let score = 0;
-  if (pw.length >= 8) score++;
-  if (pw.length >= 12) score++;
-  if (/[A-Z]/.test(pw)) score++;
-  if (/[0-9]/.test(pw)) score++;
-  if (/[^A-Za-z0-9]/.test(pw)) score++;
-  const labels = ['Too weak', 'Weak', 'Fair', 'Good', 'Strong', 'Very strong'];
-  const colors = ['#9f1239', '#e11d48', '#433A9E', '#2856B8', '#3975E8', '#8C5CFF'];
-  return { score, label: labels[score], color: colors[score] };
 }
 
 function isValidEmail(email: string): boolean {
@@ -76,16 +65,19 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
 
   const cloudReady = isSupabaseConfigured();
   const offlineBlocked = cloudReady && !isOnline;
-  const strength = passwordStrength(password);
-  const minPasswordLength = mode === 'signup' ? 8 : 6;
+  const strength = getPasswordStrength(password);
+  const passwordRequirements = getSignupPasswordRequirements(password);
+  const minPasswordLength = mode === 'signup' ? SIGNUP_PASSWORD_MIN_LENGTH : 6;
+  const signupPasswordValid = mode === 'login' || isValidSignupPassword(password);
   const emailValid = email === '' || isValidEmail(email);
-  const passwordValid = password === '' || password.length >= minPasswordLength;
+  const passwordValid = password === '' || (mode === 'signup' ? isValidSignupPassword(password) : password.length >= minPasswordLength);
   const passwordsMatch = mode === 'login' || password === confirmPassword;
   const usernameValid = mode === 'login' || username.trim().length >= 3;
   const canSubmit =
     !offlineBlocked &&
     isValidEmail(email) &&
     password.length >= minPasswordLength &&
+    signupPasswordValid &&
     passwordsMatch &&
     usernameValid &&
     !loading;
@@ -358,7 +350,7 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   id="auth-password"
                   type={showPw ? 'text' : 'password'}
                   className={`input ps-10 pe-11 ${!passwordValid ? '!border-danger-500/70' : ''}`}
-                  placeholder={mode === 'signup' ? 'Minimum 8 characters' : '••••••••'}
+                  placeholder={mode === 'signup' ? '12+ characters, mixed character types' : '••••••••'}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -376,13 +368,15 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              {mode === 'signup' && password.length > 0 && password.length < 8 && (
-                <p className="mt-1 text-xs text-danger-400">Password must be at least 8 characters</p>
+              {mode === 'signup' && password.length > 0 && !isValidSignupPassword(password) && (
+                <p className="mt-1 text-xs text-danger-400">
+                  Use at least 12 characters with lowercase, uppercase, a number, and a symbol.
+                </p>
               )}
               {mode === 'signup' && password.length > 0 && (
                 <div className="mt-2">
                   <div className="flex gap-1">
-                    {[0, 1, 2, 3, 4].map((i) => (
+                    {[0, 1, 2, 3, 4, 5].map((i) => (
                       <div
                         key={i}
                         className="h-1 flex-1 rounded-sm transition-all"
@@ -392,6 +386,11 @@ export function Auth({ initialMode = 'login', onBackToLanding }: AuthProps) {
                   </div>
                   <p className="mt-1 text-xs" style={{ color: strength.color }}>
                     {strength.label}
+                  </p>
+                  <p className={`mt-1 text-[11px] ${Object.values(passwordRequirements).every(Boolean) ? 'text-accent-sec-400' : 'text-ink-400'}`} aria-live="polite">
+                    {Object.values(passwordRequirements).every(Boolean)
+                      ? 'All password requirements met.'
+                      : 'Required: 12+ characters · lowercase · uppercase · number · symbol'}
                   </p>
                 </div>
               )}
