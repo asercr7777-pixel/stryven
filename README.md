@@ -30,7 +30,7 @@ Evolution, Challenges, Extra Quests, Google sign-in, and the old Story Mode expe
 
 ## Local development
 
-Requires Node.js 20+ and npm.
+Requires Node.js 24.x and npm.
 
 ```bash
 npm ci
