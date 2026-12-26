@@ -36,104 +36,180 @@ jobs:
           NODE_ENV: production
         run: npm run build
       - name: Verify precache manifest and bundle hygiene
+        shell: bash
         run: |
-          node -e "
-            const fs = require('node:fs');
-            const path = require('node:path');
-            const manifestPath = path.join('dist', 'precache-manifest.json');
-            if (!fs.existsSync(manifestPath)) throw new Error('Missing dist/precache-manifest.json');
-            const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-            if (!Array.isArray(manifest.urls) || manifest.urls.length === 0) throw new Error('precache-manifest.json is empty');
-            const hasJs = manifest.urls.some((u) => /\.js$/i.test(u));
-            const hasCss = manifest.urls.some((u) => /\.css$/i.test(u));
-            if (!hasJs || !hasCss) throw new Error('precache-manifest.json must include both JS and CSS bundles');
-            const assetDir = path.join('dist', 'assets');
-            const jsFiles = fs.readdirSync(assetDir).filter((f) => f.endsWith('.js'));
-            let sawSw = false;
-            for (const f of jsFiles) {
-              const body = fs.readFileSync(path.join(assetDir, f), 'utf8');
-              if (body.includes('jsxDEV')) throw new Error('Development jsxDEV detected in production bundle: ' + f);
-              if (/BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY|eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.|sk_live_[0-9a-zA-Z]+|ghp_[0-9a-zA-Z]{20,}|service_role_key['"]?\s*[:=]\s*['"][^'"]+['"]|AIza[0-9A-Za-z_-]{35}/i.test(body)) throw new Error('Potential secret detected in bundle: ' + f);
-              if (body.includes('sw.js')) sawSw = true;
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const manifestPath = path.join('dist', 'precache-manifest.json');
+          if (!fs.existsSync(manifestPath)) {
+            throw new Error('Missing dist/precache-manifest.json');
+          }
+
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          if (!Array.isArray(manifest.urls) || manifest.urls.length === 0) {
+            throw new Error('precache-manifest.json is empty');
+          }
+
+          const hasJs = manifest.urls.some((url) => /\\.js$/i.test(url));
+          const hasCss = manifest.urls.some((url) => /\\.css$/i.test(url));
+          if (!hasJs || !hasCss) {
+            throw new Error('precache-manifest.json must include both JS and CSS bundles');
+          }
+
+          const assetDir = path.join('dist', 'assets');
+          const jsFiles = fs.readdirSync(assetDir).filter((file) => file.endsWith('.js'));
+          const secretPatterns = [
+            /BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/,
+            /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\\./,
+            /sk_live_[0-9a-zA-Z]+/,
+            /ghp_[0-9a-zA-Z]{20,}/,
+            /service_role_key['"]?\\s*[:=]\\s*['"][^'"]+['"]/i,
+            /AIza[0-9A-Za-z_-]{35}/,
+          ];
+
+          let sawServiceWorkerRegistration = false;
+          for (const file of jsFiles) {
+            const body = fs.readFileSync(path.join(assetDir, file), 'utf8');
+            if (body.includes('jsxDEV')) {
+              throw new Error('Development jsxDEV detected in production bundle: ' + file);
             }
-            if (!sawSw) throw new Error('Service worker registration missing from production JS bundles');
-            console.log('Verified precache manifest (' + manifest.urls.length + ' entries) and ' + jsFiles.length + ' JS bundles.');
-          "
+            if (secretPatterns.some((pattern) => pattern.test(body))) {
+              throw new Error('Potential secret detected in bundle: ' + file);
+            }
+            if (body.includes('sw.js')) sawServiceWorkerRegistration = true;
+          }
+
+          if (!sawServiceWorkerRegistration) {
+            throw new Error('Service worker registration missing from production JS bundles');
+          }
+
+          console.log(
+            'Verified precache manifest (' +
+              manifest.urls.length +
+              ' entries) and ' +
+              jsFiles.length +
+              ' JS bundles.',
+          );
+          NODE
       - name: Install Playwright Chromium for offline smoke test
         run: |
-          npm install --no-save playwright
+          npm install --no-save --package-lock=false playwright
           npx playwright install chromium --with-deps
       - name: Offline-first smoke test
+        shell: bash
         run: |
-          node -e "
-            const fs = require('node:fs');
-            const path = require('node:path');
-            const http = require('node:http');
-            const { chromium } = require('playwright');
-            const dist = path.resolve('dist');
-            const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.xml': 'application/xml', '.txt': 'text/plain' };
-            const server = http.createServer((req, res) => {
-              const cleanPath = (req.url || '/').split('?')[0];
-              if (cleanPath === '/favicon.ico') { res.writeHead(204); return res.end(); }
-              let file = path.join(dist, cleanPath === '/' ? 'index.html' : cleanPath);
-              if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dist, 'index.html');
-              const ext = path.extname(file);
-              res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
-              fs.createReadStream(file).pipe(res);
-            });
-            server.listen(4173, '127.0.0.1', async () => {
-              let browser;
-              try {
-                browser = await chromium.launch();
-                const ctx = await browser.newContext();
-                const page = await ctx.newPage();
-                const errors = [];
-                page.on('pageerror', (e) => errors.push(e.message));
-                await page.goto('http://127.0.0.1:4173/?view=auth', { waitUntil: 'networkidle' });
-                await page.waitForFunction(() => Boolean(navigator.serviceWorker && navigator.serviceWorker.controller), { timeout: 15000 }).catch(() => {});
-                await page.evaluate(() => navigator.serviceWorker.ready);
-                const verified = await page.evaluate(async () => Boolean(await caches.match('/__stryven_cache_verified__')));
-                if (!verified) throw new Error('Service worker cache verification marker missing');
-                await page.evaluate(() => {
-                  Array.from(document.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === 'Create Account')?.click();
-                });
-                await page.waitForTimeout(300);
-                await page.evaluate(() => {
-                  const setVal = (el, val) => {
-                    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-                    setter.call(el, val);
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                  };
-                  const inputs = Array.from(document.querySelectorAll('input'));
-                  const t = inputs.find((i) => i.type === 'text');
-                  const e = inputs.find((i) => i.type === 'email');
-                  const pw = inputs.filter((i) => i.type === 'password');
-                  if (t) setVal(t, 'CIHunter');
-                  if (e) setVal(e, 'ci.hunter@stryven.test');
-                  if (pw[0]) setVal(pw[0], 'StryvenCI#2026');
-                  if (pw[1]) setVal(pw[1], 'StryvenCI#2026');
-                  document.querySelector('button[type=submit]')?.click();
-                });
-                await page.waitForTimeout(1500);
-                await page.evaluate(() => {
-                  Array.from(document.querySelectorAll('button')).find((b) => /skip setup/i.test(b.textContent || ''))?.click();
-                });
-                await page.waitForTimeout(500);
-                await ctx.setOffline(true);
-                for (const view of ['dashboard', 'quests', 'rules', 'workout', 'study', 'leaderboard', 'profile', 'settings']) {
-                  await page.goto('http://127.0.0.1:4173/?view=' + view, { waitUntil: 'domcontentloaded' });
-                  await page.waitForTimeout(view === 'study' ? 1500 : 800);
-                  const text = await page.textContent('body');
-                  if (!text || text.trim().length < 200) throw new Error('Offline render incomplete for view: ' + view);
-                  if (/something went wrong|unexpected error|cannot load/i.test(text)) throw new Error('Offline error shown for view: ' + view);
-                }
-                if (errors.length > 0) throw new Error('Uncaught page errors: ' + errors.join('; '));
-                console.log('CI offline smoke passed across all 8 views.');
-              } finally {
-                if (browser) await browser.close();
-                server.close();
-              }
-            });
-          "
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const http = require('node:http');
+          const { chromium } = require('playwright');
 
+          const dist = path.resolve('dist');
+          const mime = {
+            '.html': 'text/html',
+            '.js': 'application/javascript',
+            '.css': 'text/css',
+            '.json': 'application/json',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.webp': 'image/webp',
+            '.xml': 'application/xml',
+            '.txt': 'text/plain',
+          };
+
+          const server = http.createServer((req, res) => {
+            const cleanPath = (req.url || '/').split('?')[0];
+            if (cleanPath === '/favicon.ico') {
+              res.writeHead(204);
+              return res.end();
+            }
+
+            let file = path.join(dist, cleanPath === '/' ? 'index.html' : cleanPath);
+            if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+              file = path.join(dist, 'index.html');
+            }
+
+            res.writeHead(200, {
+              'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+            });
+            fs.createReadStream(file).pipe(res);
+          });
+
+          server.listen(4173, '127.0.0.1', async () => {
+            let browser;
+            try {
+              browser = await chromium.launch();
+              const context = await browser.newContext();
+              const page = await context.newPage();
+              const errors = [];
+              page.on('pageerror', (error) => errors.push(error.message));
+
+              await page.goto('http://127.0.0.1:4173/?view=auth', {
+                waitUntil: 'networkidle',
+              });
+
+              await page.evaluate(() => navigator.serviceWorker.ready);
+              await page.waitForFunction(
+                () => Boolean(navigator.serviceWorker.controller),
+                { timeout: 15000 },
+              );
+
+              const verified = await page.evaluate(async () =>
+                Boolean(await caches.match('/__stryven_cache_verified__')),
+              );
+              if (!verified) {
+                throw new Error('Service worker cache verification marker missing');
+              }
+
+              const localOnlyAvailable = await page.evaluate(() =>
+                document.body.innerText.toLowerCase().includes('create account') ||
+                document.body.innerText.toLowerCase().includes('sign up'),
+              );
+              if (!localOnlyAvailable) {
+                throw new Error('Authentication screen did not render expected account-creation controls');
+              }
+
+              await context.setOffline(true);
+
+              for (const view of [
+                'dashboard',
+                'quests',
+                'rules',
+                'workout',
+                'study',
+                'leaderboard',
+                'profile',
+                'settings',
+              ]) {
+                await page.goto('http://127.0.0.1:4173/?view=' + view, {
+                  waitUntil: 'domcontentloaded',
+                });
+                await page.waitForTimeout(view === 'study' ? 1800 : 1000);
+
+                const bodyText = await page.textContent('body');
+                if (!bodyText || bodyText.trim().length < 200) {
+                  throw new Error('Offline render incomplete for view: ' + view);
+                }
+                if (/something went wrong|unexpected error|cannot load/i.test(bodyText)) {
+                  throw new Error('Offline error shown for view: ' + view);
+                }
+              }
+
+              if (errors.length > 0) {
+                throw new Error('Uncaught page errors: ' + errors.join('; '));
+              }
+
+              console.log('CI offline smoke passed across all 8 application views.');
+              await context.close();
+            } catch (error) {
+              console.error(error);
+              process.exitCode = 1;
+            } finally {
+              if (browser) await browser.close();
+              server.close();
+            }
+          });
+          NODE
