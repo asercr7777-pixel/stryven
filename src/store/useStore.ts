@@ -50,6 +50,7 @@ import {
   MAX_WORKOUT_SESSION_SECONDS,
   resolveCanonicalMainTaskPoints,
   sanitizeCssHexColor,
+  sanitizeMediaOrStoragePath,
   sanitizeMediaUrl,
   snapshotFromState,
 } from '../lib/progression';
@@ -385,8 +386,8 @@ function normalizeLoadedState(cloudState: AppState, def: AppState): AppState {
     avatarColor: sanitizeCssHexColor(cloudState.avatarColor, def.avatarColor),
     bannerColor: sanitizeCssHexColor(cloudState.bannerColor, def.bannerColor),
     nameColor: cloudState.nameColor ? sanitizeCssHexColor(cloudState.nameColor, '') : '',
-    customBackground: sanitizeMediaUrl(cloudState.customBackground, 'image'),
-    backgroundVideo: sanitizeMediaUrl(cloudState.backgroundVideo, 'video'),
+    customBackground: sanitizeMediaOrStoragePath(cloudState.customBackground, 'image'),
+    backgroundVideo: sanitizeMediaOrStoragePath(cloudState.backgroundVideo, 'video'),
     coins: Math.max(0, Number.isFinite(cloudState.coins) ? cloudState.coins : def.coins),
     totalPoints: Math.max(0, Number.isFinite(cloudState.totalPoints) ? cloudState.totalPoints : def.totalPoints),
     dailyXp: Math.min(DAILY_XP_CAP, Math.max(0, Number.isFinite(cloudState.dailyXp) ? cloudState.dailyXp : 0)),
@@ -1721,7 +1722,7 @@ function addItem(item: { id: string; type: InventoryItem['type'] }) {
 }
 
 function setCustomBackground(dataUrl: string | null) {
-  const safeUrl = dataUrl ? sanitizeMediaUrl(dataUrl, 'image') : null;
+  const safeUrl = dataUrl ? sanitizeMediaOrStoragePath(dataUrl, 'image') : null;
   setState((s) => ({
     ...s,
     customBackground: safeUrl,
@@ -1731,7 +1732,7 @@ function setCustomBackground(dataUrl: string | null) {
 }
 
 function setBackgroundVideo(dataUrl: string | null) {
-  const safeUrl = dataUrl ? sanitizeMediaUrl(dataUrl, 'video') : null;
+  const safeUrl = dataUrl ? sanitizeMediaOrStoragePath(dataUrl, 'video') : null;
   setState((s) => ({
     ...s,
     backgroundVideo: safeUrl,

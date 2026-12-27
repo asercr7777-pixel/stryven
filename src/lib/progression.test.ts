@@ -15,6 +15,7 @@ import {
   countTotalCompletedQuests,
   sanitizeCssHexColor,
   sanitizeMediaUrl,
+  sanitizeMediaOrStoragePath,
   formatStreakDays,
   clampSetsCount,
   MAX_CUSTOM_TASKS,
@@ -226,6 +227,23 @@ describe('sanitizeCssHexColor, sanitizeMediaUrl, formatStreakDays, clampSetsCoun
     assert.equal(sanitizeMediaUrl('data:image/svg+xml;base64,PHN2Zz4=', 'image'), null);
     assert.equal(sanitizeMediaUrl('https://cdn.example.com/a.jpg") onerror="x', 'image'), null);
     assert.equal(sanitizeMediaUrl('http://insecure.example.com/a.jpg', 'image'), null);
+  });
+
+  it('accepts only STRYVEN-owned private background object paths and matching media types', () => {
+    const userId = '550e8400-e29b-41d4-a716-446655440000';
+    assert.equal(
+      sanitizeMediaOrStoragePath(`${userId}/image-1798329633997.webp`, 'image'),
+      `${userId}/image-1798329633997.webp`,
+    );
+    assert.equal(
+      sanitizeMediaOrStoragePath(`${userId}/video-1798329633997.mp4`, 'video'),
+      `${userId}/video-1798329633997.mp4`,
+    );
+    assert.equal(sanitizeMediaOrStoragePath(`${userId}/video-1798329633997.mp4`, 'image'), null);
+    assert.equal(sanitizeMediaOrStoragePath('../image-1.png', 'image'), null);
+    assert.equal(sanitizeMediaOrStoragePath('/user/image-1.png', 'image'), null);
+    assert.equal(sanitizeMediaOrStoragePath('not-a-uuid/image-1.png', 'image'), null);
+    assert.equal(sanitizeMediaOrStoragePath(`${userId}/image-1.svg`, 'image'), null);
   });
 
   it('formats singular and plural streak days properly', () => {
