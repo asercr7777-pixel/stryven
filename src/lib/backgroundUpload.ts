@@ -74,10 +74,21 @@ export function getBackgroundObjectPath(value: string | null | undefined): strin
   return isSafeObjectPath(trimmed) ? trimmed : null;
 }
 
+function containsControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function isSafeObjectPath(path: string): boolean {
   const parts = path.split('/');
   return parts.length >= 2 && parts.every((part) =>
-    part.length > 0 && part !== '.' && part !== '..' && !/[\u0000-\u001f]/.test(part)
+    part.length > 0 &&
+    part !== '.' &&
+    part !== '..' &&
+    !containsControlCharacters(part)
   );
 }
 
