@@ -27,10 +27,16 @@ const ALLOWED_VIEWS = new Set([
 
 const ALLOWED_ACTION_TYPES = new Set([
   'navigate',
-  'save_memory',
-  'open_briefing',
-  'speak_summary',
+  'save_goal_memory',
+  'review_daily_plan',
 ]);
+
+const ALLOWED_LANGUAGES = new Set(['en', 'ar']);
+const ALLOWED_DIALECTS = new Set(['standard', 'egyptian']);
+const ALLOWED_TONES = new Set(['calm', 'strategic', 'direct', 'encouraging', 'supportive', 'analytical']);
+const ALLOWED_INTENSITIES = new Set(['light', 'balanced', 'focused', 'minimal', 'proactive']);
+
+const UPSTREAM_TIMEOUT_MS = 15_000;
 
 // Lightweight in-memory per-instance rate limiter (20 req / min per user)
 const rateBuckets = new Map<string, number[]>();
@@ -70,23 +76,28 @@ function jsonResponse(body: Record<string, unknown>, status: number, origin: str
   });
 }
 
-function buildSystemInstruction(preferences: {
-  language?: string;
-  arabicDialect?: string;
-  tone?: string;
-  intensity?: string;
+function buildSystemInstruction(rawPrefs: {
+  language?: unknown;
+  arabicDialect?: unknown;
+  tone?: unknown;
+  intensity?: unknown;
 }): string {
-  const isArabic = preferences.language === 'ar';
-  const dialect =
-    preferences.arabicDialect === 'standard'
-      ? 'Respond in crisp Modern Standard Arabic (الفصحى البسيطة).'
-      : 'Respond in natural, respectful Egyptian Arabic (اللهجة المصرية الطبيعية).';
-  const langRule = isArabic ? dialect : 'Respond in crisp, natural English.';
+  const language = ALLOWED_LANGUAGES.has(String(rawPrefs.language)) ? String(rawPrefs.language) : 'en';
+  const dialect = ALLOWED_DIALECTS.has(String(rawPrefs.arabicDialect)) ? String(rawPrefs.arabicDialect) : 'egyptian';
+  const tone = ALLOWED_TONES.has(String(rawPrefs.tone)) ? String(rawPrefs.tone) : 'calm';
+  const intensity = ALLOWED_INTENSITIES.has(String(rawPrefs.intensity)) ? String(rawPrefs.intensity) : 'balanced';
+
+  const langRule =
+    language === 'ar'
+      ? dialect === 'standard'
+        ? 'Respond in crisp Modern Standard Arabic (الفصحى البسيطة).'
+        : 'Respond in natural, respectful Egyptian Arabic (اللهجة المصرية الطبيعية).'
+      : 'Respond in crisp, natural English.';
 
   return [
     'You are SHADOW, the private personal coach, discipline strategist, and accountability companion inside STRYVEN.',
     langRule,
-    `Coaching tone: ${preferences.tone ?? 'supportive'}. Coaching intensity: ${preferences.intensity ?? 'balanced'}.`,
+    `Coaching tone: ${tone}. Coaching intensity: ${intensity}.`,
     'Strict boundaries:',
     '- Never fabricate XP, streaks, workout logs, study hours, rank names, or completed rules.',
     '- Base every quantitative statement strictly on the verified context JSON provided.',
@@ -155,7 +166,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const provider = (Deno.env.get('SHADOW_AI_PROVIDER') ?? 'gemini').toLowerCase();
-  const model = Deno.env.get('SHADOW_AI_MODEL') ?? 'gemini-helium';
+  const model = (Deno.env.get('SHADOW_AI_MODEL') ?? 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
   const apiKey = Deno.env.get('GEMINI_API_KEY')?.trim() ?? '';
 
   const url = new URL(req.url);
@@ -166,7 +177,7 @@ Deno.serve(async (req: Request) => {
         provider,
         model: apiKey ? model : null,
         detail: apiKey
-          ? 'Live AI provider ready.'
+          ? 'Live AI provider configured.'
           : 'GEMINI_API_KEY secret is not configured in Supabase Edge Function environment.',
       },
       200,
@@ -222,10 +233,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const preferences = (body.preferences && typeof body.preferences === 'object' ? body.preferences : {}) as {
-    language?: string;
-    arabicDialect?: string;
-    tone?: string;
-    intensity?: string;
+    language?: unknown;
+    arabicDialect?: unknown;
+    tone?: unknown;
+    intensity?: unknown;
   };
 
   const contextJson = JSON.stringify(body.context ?? {}).slice(0, 4000);
@@ -257,13 +268,15 @@ Deno.serve(async (req: Request) => {
     .filter(Boolean)
     .join('\n');
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+
   try {
     const aiRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
-        'User-Agent': 'aistudio-build',
       },
       body: JSON.stringify({
         model,
@@ -271,15 +284,14 @@ Deno.serve(async (req: Request) => {
         input: composedPrompt,
         store: false,
       }),
+      signal: controller.signal,
     });
 
     if (!aiRes.ok) {
-      const errText = await aiRes.text().catch(() => '');
       return jsonResponse(
         {
           error: `AI provider returned HTTP ${aiRes.status}.`,
           code: 'PROVIDER_ERROR',
-          detail: errText.slice(0, 240),
         },
         502,
         origin,
@@ -302,7 +314,17 @@ Deno.serve(async (req: Request) => {
       200,
       origin,
     );
-  } catch {
-    return jsonResponse({ error: 'Could not reach the configured AI provider.', code: 'NETWORK_ERROR' }, 502, origin);
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    return jsonResponse(
+      {
+        error: isAbort ? 'AI provider request timed out.' : 'Could not reach the configured AI provider.',
+        code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
+      },
+      isAbort ? 504 : 502,
+      origin,
+    );
+  } finally {
+    clearTimeout(timeout);
   }
 });

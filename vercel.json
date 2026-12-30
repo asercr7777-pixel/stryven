@@ -1,7 +1,35 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|icons/|icon\\.svg|robots\\.txt|sitemap\\.xml|manifest\\.json|sw\\.js|precache-manifest\\.json).*)",
+      "source": "/overview",
+      "destination": "/overview/index.html"
+    },
+    {
+      "source": "/quests",
+      "destination": "/quests/index.html"
+    },
+    {
+      "source": "/the-rules",
+      "destination": "/the-rules/index.html"
+    },
+    {
+      "source": "/training",
+      "destination": "/training/index.html"
+    },
+    {
+      "source": "/study",
+      "destination": "/study/index.html"
+    },
+    {
+      "source": "/ranks",
+      "destination": "/ranks/index.html"
+    },
+    {
+      "source": "/shadow",
+      "destination": "/shadow/index.html"
+    },
+    {
+      "source": "/((?!api/|assets/|icons/|icon\\.svg|robots\\.txt|sitemap\\.xml|manifest\\.json|sw\\.js|precache-manifest\\.json|overview|quests|the-rules|training|study|ranks|shadow).*)",
       "destination": "/index.html"
     }
   ],
@@ -23,7 +51,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+          "value": "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
         },
         {
           "key": "X-Frame-Options",
@@ -36,6 +64,47 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/reset-password",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "(auth|login|signup|reset-password|dashboard|quests|rules|workout|study|leaderboard|profile|settings)"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "reset",
+          "value": "1"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     },

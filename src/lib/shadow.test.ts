@@ -14,11 +14,27 @@ import {
   clearUserMemories,
   createMemoryItem,
   deleteMemoryById,
+  editMemoryItemById,
   isSensitiveMemoryContent,
   retrieveRelevantMemories,
   sanitizeMemoryContent,
   upsertMemoryItem,
 } from './shadow/memory.ts';
+import {
+  computeShadowBackoffMs,
+  enqueueShadowSyncOp,
+  isShadowSyncOpReady,
+  isValidUuid,
+  mapPrefsToRow,
+  mapRowToPrefs,
+  markShadowSyncOpFailed,
+  mergeMemoriesByKey,
+  mergeMessagesById,
+  mergePreferencesLww,
+  mergeReactionsByIdempotency,
+  removeShadowSyncOp,
+  sanitizeQuietHoursTimezone,
+} from './shadow/sync.ts';
 import {
   buildAchievementIdempotencyKey,
   buildReactionFromEvent,
@@ -499,4 +515,125 @@ test('VAPID public key validator accepts genuine 65-byte P-256 keys and rejects 
   assert.ok(pushFn.includes('webpush.setVapidDetails'));
   assert.ok(pushFn.includes('statusCode === 404 || statusCode === 410'), 'shadow-push must clean up expired subscriptions');
   assert.ok(pushFn.includes('PUSH_UNCONFIGURED'), 'shadow-push must fail honestly if VAPID secrets are missing');
+});
+
+test('Additive hardening migration aligns CHECK constraints, adds timezone & memory_key, and enforces parent-owner RLS', () => {
+  const migPath = path.join(ROOT, 'supabase', 'migrations', '20261230000000_harden_shadow_timezone_and_rls.sql');
+  assert.ok(fs.existsSync(migPath), 'Hardening migration must exist');
+  const sql = fs.readFileSync(migPath, 'utf8');
+  const uncommented = sql
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join('\n');
+
+  assert.equal(/\bTRUNCATE\b/i.test(uncommented), false);
+  assert.equal(/\bDROP\s+TABLE\b/i.test(uncommented), false);
+  assert.equal(/\bDELETE\s+FROM\b/i.test(uncommented), false);
+  assert.equal(/shadow_army_state/i.test(uncommented), false);
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS timezone'));
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS memory_key'));
+  assert.ok(sql.includes('idx_shadow_messages_conv_owner_fk'));
+  assert.ok(sql.includes('idx_shadow_reactions_event_owner_fk'));
+  assert.ok(sql.includes("'strategic'") && sql.includes("'local_coach'") && sql.includes("'save_goal_memory'"));
+  assert.ok(sql.includes('FROM public.shadow_conversations AS c'));
+  assert.ok(sql.includes('FROM public.shadow_achievement_events AS e'));
+  assert.ok(sql.includes('REVOKE ALL ON'));
+  assert.ok(sql.includes('FROM PUBLIC, anon'));
+});
+
+test('Quiet hours evaluate accurately across timezones, overnight wraps, equal start/end, midnight, and DST', () => {
+  // Equal start/end means empty quiet window
+  assert.equal(isWithinQuietHours({ enabled: true, start: '22:00', end: '22:00', timezone: 'UTC' }, new Date('2026-12-29T22:00:00Z')), false);
+
+  // Midnight boundary
+  assert.equal(isWithinQuietHours({ enabled: true, start: '23:00', end: '06:00', timezone: 'UTC' }, new Date('2026-12-30T00:00:00Z')), true);
+  assert.equal(isWithinQuietHours({ enabled: true, start: '23:00', end: '06:00', timezone: 'UTC' }, new Date('2026-12-30T06:00:00Z')), false);
+
+  // Africa/Cairo (UTC+2 in winter): 21:00 UTC == 23:00 Cairo -> inside 22:30-07:00
+  assert.equal(isWithinQuietHours({ enabled: true, start: '22:30', end: '07:00', timezone: 'Africa/Cairo' }, new Date('2026-12-29T21:00:00Z')), true);
+  assert.equal(isWithinQuietHours({ enabled: true, start: '22:30', end: '07:00', timezone: 'Africa/Cairo' }, new Date('2026-12-29T18:00:00Z')), false);
+
+  // America/New_York DST check: July (EDT, UTC-4): 02:30 UTC == 22:30 EDT -> inside 22:30-07:00
+  assert.equal(isWithinQuietHours({ enabled: true, start: '22:30', end: '07:00', timezone: 'America/New_York' }, new Date('2026-07-15T02:30:00Z')), true);
+  // November after fall-back (EST, UTC-5): 02:30 UTC == 21:30 EST -> outside 22:30-07:00
+  assert.equal(isWithinQuietHours({ enabled: true, start: '22:30', end: '07:00', timezone: 'America/New_York' }, new Date('2026-11-15T02:30:00Z')), false);
+
+  assert.equal(sanitizeQuietHoursTimezone('Africa/Cairo'), 'Africa/Cairo');
+  assert.equal(sanitizeQuietHoursTimezone('Invalid/Not_A_Zone'), 'UTC');
+  assert.equal(sanitizeQuietHoursTimezone(''), 'UTC');
+});
+
+test('Shadow sync helpers handle UUID validation, LWW/dedupe merges, backoff queue, prefs round-trip, and memory edit secret blocking', () => {
+  const m = createMemoryItem({
+    userId: 'u1',
+    layer: 'long_term',
+    category: 'goal',
+    key: 'reading',
+    content: 'Read 20 pages daily',
+    now: 1000,
+  });
+  assert.ok(m);
+  assert.equal(isValidUuid(m!.id), true, 'New memories must use UUID v4 IDs');
+
+  const blocked = editMemoryItemById('u1', [m!], m!.id, 'My password is supersecret', 2000);
+  assert.equal(blocked.updated, null, 'Editing memory must block sensitive content');
+  assert.equal(blocked.next[0].content, 'Read 20 pages daily');
+
+  const edited = editMemoryItemById('u1', [m!], m!.id, 'Read 30 pages before sleep', 2000);
+  assert.ok(edited.updated);
+  assert.equal(edited.next[0].content, 'Read 30 pages before sleep');
+
+  const base = createDefaultShadowPreferences();
+  base.notifications.quietHours.timezone = 'Africa/Cairo';
+  base.tone = 'strategic';
+  base.intensity = 'focused';
+  base.voice.mode = 'text-and-voice';
+  base.updatedAt = 5000;
+  const row = mapPrefsToRow('u1', base);
+  assert.equal(row.timezone, 'Africa/Cairo');
+  const roundTrip = mapRowToPrefs({ ...row, updated_at: new Date(6000).toISOString() }, createDefaultShadowPreferences());
+  assert.equal(roundTrip.notifications.quietHours.timezone, 'Africa/Cairo');
+  assert.equal(roundTrip.tone, 'strategic');
+  assert.equal(roundTrip.intensity, 'focused');
+  assert.equal(roundTrip.voice.mode, 'text-and-voice');
+
+  const older = { ...base, updatedAt: 1000, tone: 'calm' as const };
+  assert.equal(mergePreferencesLww(older, roundTrip).tone, 'strategic');
+  assert.equal(mergePreferencesLww({ ...roundTrip, updatedAt: 9000, tone: 'direct' }, roundTrip).tone, 'direct');
+
+  const mergedMem = mergeMemoriesByKey('u1', [edited.next[0]], [{ ...m!, updatedAt: 500 }]);
+  assert.equal(mergedMem.length, 1);
+  assert.equal(mergedMem[0].content, 'Read 30 pages before sleep');
+
+  const msgA = { id: 'm1', conversationId: 'c1', userId: 'u1', role: 'user' as const, text: 'hi', language: 'en' as const, createdAt: 100, source: 'user' as const };
+  const msgB = { ...msgA, id: 'm2', createdAt: 200, text: 'hello' };
+  const mergedMsg = mergeMessagesById('u1', [msgA], [msgA, msgB]);
+  assert.equal(mergedMsg.length, 2);
+
+  const rxn1 = { id: 'r1', eventId: 'e1', idempotencyKey: 'k1', userId: 'u1', eventType: 'rule_completed' as const, sourceModule: 'rules' as const, importance: 'small' as const, language: 'en' as const, text: 'Done', createdAt: 100, spoken: false, dismissed: false };
+  assert.equal(mergeReactionsByIdempotency('u1', [rxn1], [rxn1]).length, 1);
+
+  let q = enqueueShadowSyncOp([], { userId: 'u1', kind: 'upsert_prefs', dedupeKey: 'prefs', payload: {} }, 1000);
+  q = enqueueShadowSyncOp(q, { userId: 'u1', kind: 'upsert_prefs', dedupeKey: 'prefs', payload: { v: 2 } }, 1100);
+  assert.equal(q.length, 1, 'Same dedupeKey must replace prior queued op');
+  assert.equal(isShadowSyncOpReady(q[0], 1100), true);
+  q = markShadowSyncOpFailed(q, q[0].id, 'network down', 2000);
+  assert.equal(q[0].attempts, 1);
+  assert.equal(isShadowSyncOpReady(q[0], 2100), false);
+  assert.ok(computeShadowBackoffMs(5) >= computeShadowBackoffMs(1));
+  q = removeShadowSyncOp(q, q[0].id);
+  assert.equal(q.length, 0);
+});
+
+test('Edge Functions enforce SSRF/rate limits, timezone quiet hours, enum allowlists, and timeouts', () => {
+  const pushFn = fs.readFileSync(path.join(ROOT, 'supabase', 'functions', 'shadow-push', 'index.ts'), 'utf8');
+  assert.ok(pushFn.includes('isSafePushEndpoint'), 'shadow-push must block SSRF endpoints');
+  assert.ok(pushFn.includes('Intl.DateTimeFormat'), 'shadow-push must evaluate quiet hours using IANA timezone');
+  assert.ok(pushFn.includes('list_devices'), 'shadow-push must expose metadata-only list_devices');
+  assert.ok(pushFn.includes('sanitizeCategories'), 'shadow-push must sanitize categories allowlist');
+
+  const aiFn = fs.readFileSync(path.join(ROOT, 'supabase', 'functions', 'shadow-ai', 'index.ts'), 'utf8');
+  assert.ok(aiFn.includes('AbortController'), 'shadow-ai must enforce upstream timeout');
+  assert.ok(aiFn.includes('gemini-2.5-flash'), 'shadow-ai should default to gemini-2.5-flash');
+  assert.equal(aiFn.includes('aistudio-build'), false, 'shadow-ai must not send aistudio-build User-Agent');
 });

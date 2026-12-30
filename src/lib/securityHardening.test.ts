@@ -14,9 +14,16 @@ test('vercel.json defines SPA rewrites excluding static/SEO files and strict sec
   };
 
   assert.ok(Array.isArray(config.rewrites) && config.rewrites.length > 0, 'vercel.json must define SPA fallback rewrite');
-  const spaRewrite = config.rewrites[0];
-  for (const excluded of ['api/', 'assets/', 'robots\\.txt', 'sitemap\\.xml', 'sw\\.js', 'precache-manifest\\.json']) {
+  const spaRewrite = config.rewrites.find((r) => r.destination === '/index.html');
+  assert.ok(spaRewrite, 'vercel.json must define a fallback rewrite to /index.html');
+  for (const excluded of ['api/', 'assets/', 'robots\\.txt', 'sitemap\\.xml', 'sw\\.js', 'precache-manifest\\.json', 'overview', 'quests', 'the-rules', 'training', 'study', 'ranks', 'shadow']) {
     assert.ok(spaRewrite.source.includes(excluded), `SPA rewrite must exclude ${excluded}`);
+  }
+  for (const slug of ['overview', 'quests', 'the-rules', 'training', 'study', 'ranks', 'shadow']) {
+    assert.ok(
+      config.rewrites.some((r) => r.source === `/${slug}` && r.destination === `/${slug}/index.html`),
+      `vercel.json must rewrite /${slug} to /${slug}/index.html`,
+    );
   }
 
   const allHeaders = new Map<string, string>();
@@ -33,7 +40,15 @@ test('vercel.json defines SPA rewrites excluding static/SEO files and strict sec
   assert.equal(allHeaders.get('x-frame-options'), 'DENY');
   assert.equal(allHeaders.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(allHeaders.get('cross-origin-opener-policy'), 'same-origin');
-  assert.ok(allHeaders.get('permissions-policy')?.includes('camera=()'), 'Permissions-Policy required');
+  assert.ok(allHeaders.get('permissions-policy')?.includes('camera=()'), 'Permissions-Policy must block camera');
+  assert.ok(allHeaders.get('permissions-policy')?.includes('microphone=(self)'), 'Permissions-Policy must restrict microphone to self');
+  assert.equal(allHeaders.get('permissions-policy')?.includes('microphone=*'), false, 'Permissions-Policy must never allow wildcard microphone');
+
+  // Verify X-Robots-Tag noindex headers exist for private/auth routes
+  const noindexBlocks = (config.headers ?? []).filter((block) =>
+    block.headers.some((h) => h.key.toLowerCase() === 'x-robots-tag' && h.value.includes('noindex')),
+  );
+  assert.ok(noindexBlocks.length >= 2, 'vercel.json must configure X-Robots-Tag noindex headers for auth and private views');
 
   const csp = allHeaders.get('content-security-policy') ?? '';
   assert.ok(csp.includes("default-src 'self'"), 'CSP must restrict default-src');
@@ -78,11 +93,34 @@ test('index.html exposes valid JSON-LD, canonical URL, crawlable static landing 
   // robots.txt & sitemap.xml
   const robots = fs.readFileSync(path.join(ROOT, 'public', 'robots.txt'), 'utf8');
   assert.ok(robots.includes('Allow: /'));
+  assert.ok(robots.includes('Disallow: /reset-password'));
+  assert.ok(robots.includes('Disallow: /*?*view=auth'));
   assert.ok(robots.includes('Sitemap: https://stryven.vercel.app/sitemap.xml'));
 
   const sitemap = fs.readFileSync(path.join(ROOT, 'public', 'sitemap.xml'), 'utf8');
   assert.ok(sitemap.includes('<loc>https://stryven.vercel.app/</loc>'));
   assert.ok(sitemap.includes('STRYVEN — Your Personal Hunter Operating System'));
+
+  // All 7 static public product pages must exist, be listed in sitemap, carry unique canonical + valid JSON-LD, and obey Dark Hunter OS palette
+  const slugs = ['overview', 'quests', 'the-rules', 'training', 'study', 'ranks', 'shadow'];
+  for (const slug of slugs) {
+    const expectedUrl = `https://stryven.vercel.app/${slug}`;
+    assert.ok(sitemap.includes(`<loc>${expectedUrl}</loc>`), `sitemap.xml must include ${expectedUrl}`);
+    const pagePath = path.join(ROOT, 'public', slug, 'index.html');
+    assert.ok(fs.existsSync(pagePath), `Static SEO page missing: ${pagePath}`);
+    const pageHtml = fs.readFileSync(pagePath, 'utf8');
+    assert.ok(pageHtml.includes(`rel="canonical" href="${expectedUrl}"`), `${slug} canonical URL mismatch`);
+    assert.ok(/<title>[^<]{25,80}<\/title>/.test(pageHtml), `${slug} must define a descriptive title`);
+    assert.ok(/<meta name="description" content="[^"]{100,170}"/.test(pageHtml), `${slug} must define a complete meta description`);
+    assert.ok(/<main[\s>]/i.test(pageHtml) && /<h1[\s>]/i.test(pageHtml), `${slug} must include <main> and <h1>`);
+    assert.equal(/\b(?:amber|yellow|emerald)-\d{2,3}\b/i.test(pageHtml), false, `${slug} must avoid amber/yellow/emerald accents`);
+    const pageLd = [...pageHtml.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+    assert.ok(pageLd.length >= 1, `${slug} must expose JSON-LD`);
+    for (const block of pageLd) {
+      const parsed = JSON.parse(block[1]) as Record<string, unknown>;
+      assert.equal(parsed['@context'], 'https://schema.org');
+    }
+  }
 });
 
 test('Settings restore UI avoids warm amber/yellow/emerald accents', () => {

@@ -14,6 +14,8 @@ const MEMORIES_KEY_PREFIX = 'stryven-shadow-memories-v1';
 const REACTIONS_KEY_PREFIX = 'stryven-shadow-reactions-v1';
 const PROCESSED_KEY_PREFIX = 'stryven-shadow-processed-events-v1';
 const DEVICES_KEY_PREFIX = 'stryven-shadow-devices-v1';
+const SYNC_QUEUE_KEY_PREFIX = 'stryven-shadow-sync-queue-v1';
+const CONV_ID_KEY_PREFIX = 'stryven-shadow-conv-id-v1';
 
 const MAX_MESSAGES = 120;
 
@@ -137,6 +139,41 @@ export function saveShadowDevices(userId: string | null, devices: ReadonlyArray<
   );
 }
 
+export function loadShadowSyncQueue(userId: string | null): unknown[] {
+  if (!userId) return [];
+  const rows = safeReadJson<unknown[]>(scoped(SYNC_QUEUE_KEY_PREFIX, userId), []);
+  return Array.isArray(rows) ? rows : [];
+}
+
+export function saveShadowSyncQueue(userId: string | null, queue: ReadonlyArray<unknown>): boolean {
+  if (!userId) return false;
+  return safeWriteJson(scoped(SYNC_QUEUE_KEY_PREFIX, userId), queue);
+}
+
+export function loadShadowConversationId(userId: string | null): string | null {
+  if (!userId || typeof window === 'undefined') return null;
+  try {
+    const val = window.localStorage.getItem(scoped(CONV_ID_KEY_PREFIX, userId));
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveShadowConversationId(userId: string | null, conversationId: string | null): boolean {
+  if (!userId || typeof window === 'undefined') return false;
+  try {
+    if (!conversationId) {
+      window.localStorage.removeItem(scoped(CONV_ID_KEY_PREFIX, userId));
+    } else {
+      window.localStorage.setItem(scoped(CONV_ID_KEY_PREFIX, userId), conversationId);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function clearAllShadowLocalData(userId: string | null): void {
   if (!userId || typeof window === 'undefined') return;
   for (const prefix of [
@@ -146,6 +183,8 @@ export function clearAllShadowLocalData(userId: string | null): void {
     REACTIONS_KEY_PREFIX,
     PROCESSED_KEY_PREFIX,
     DEVICES_KEY_PREFIX,
+    SYNC_QUEUE_KEY_PREFIX,
+    CONV_ID_KEY_PREFIX,
   ]) {
     try {
       window.localStorage.removeItem(scoped(prefix, userId));

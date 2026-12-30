@@ -683,44 +683,57 @@ export function LandingPage({ onStartAuth }: LandingPageProps) {
       </main>
 
       <footer className="relative z-10 border-t border-white/[0.09] bg-canvas">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-400">
-          <div className="flex items-center gap-2.5">
-            <Dumbbell size={15} className="text-accent-400 shrink-0" aria-hidden="true" />
-            <span className="font-display font-bold tracking-[0.16em] text-ink-200">STRYVEN</span>
-            <span className="text-ink-600" aria-hidden="true">·</span>
-            <span>Personal Hunter Operating System</span>
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10 py-8 space-y-6 text-xs text-ink-400">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 border-b border-white/[0.07] pb-5">
+            <span className="font-mono uppercase tracking-[0.14em] text-ink-500">Product Pages</span>
+            <a href="/overview" className="hover:text-ink-100 transition-colors whitespace-nowrap">Overview</a>
+            <a href="/quests" className="hover:text-ink-100 transition-colors whitespace-nowrap">Quests</a>
+            <a href="/the-rules" className="hover:text-ink-100 transition-colors whitespace-nowrap">THE RULES</a>
+            <a href="/training" className="hover:text-ink-100 transition-colors whitespace-nowrap">Training</a>
+            <a href="/study" className="hover:text-ink-100 transition-colors whitespace-nowrap">Study</a>
+            <a href="/ranks" className="hover:text-ink-100 transition-colors whitespace-nowrap">Ranks</a>
+            <a href="/shadow" className="hover:text-ink-100 transition-colors whitespace-nowrap">SHADOW</a>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-5">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection(link.href);
-                }}
-                className="hover:text-ink-100 transition-colors whitespace-nowrap"
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <Dumbbell size={15} className="text-accent-400 shrink-0" aria-hidden="true" />
+              <span className="font-display font-bold tracking-[0.16em] text-ink-200">STRYVEN</span>
+              <span className="text-ink-600" aria-hidden="true">·</span>
+              <span>Personal Hunter Operating System</span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-5">
+              {NAV_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(link.href);
+                  }}
+                  className="hover:text-ink-100 transition-colors whitespace-nowrap"
+                >
+                  {link.label}
+                </a>
+              ))}
+              <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-ink-100 transition-colors min-h-[44px]">
+                Privacy
+              </button>
+              <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-ink-100 transition-colors min-h-[44px]">
+                Terms
+              </button>
+              <button type="button" onClick={() => onStartAuth('login')} className="hover:text-ink-100 transition-colors min-h-[44px]">
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => onStartAuth('signup')}
+                className="text-accent-sec-400 hover:underline font-semibold min-h-[44px]"
               >
-                {link.label}
-              </a>
-            ))}
-            <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-ink-100 transition-colors min-h-[44px]">
-              Privacy
-            </button>
-            <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-ink-100 transition-colors min-h-[44px]">
-              Terms
-            </button>
-            <button type="button" onClick={() => onStartAuth('login')} className="hover:text-ink-100 transition-colors min-h-[44px]">
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => onStartAuth('signup')}
-              className="text-accent-sec-400 hover:underline font-semibold min-h-[44px]"
-            >
-              Get Started
-            </button>
+                Get Started
+              </button>
+            </div>
           </div>
         </div>
       </footer>

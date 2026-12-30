@@ -37,8 +37,12 @@ export function createMemoryItem(params: {
   if (!key) return null;
   const now = params.now ?? Date.now();
   const importance = Math.max(1, Math.min(5, Math.round(params.importance ?? 3)));
+  const generatedId =
+    typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID()
+      : `mem-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   return {
-    id: `mem-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    id: generatedId,
     userId: params.userId,
     layer: params.layer,
     category: params.category,
@@ -111,6 +115,26 @@ export function retrieveRelevantMemories(params: {
     .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt)
     .slice(0, limit)
     .map((entry) => entry.item);
+}
+
+export function editMemoryItemById(
+  userId: string,
+  memories: ReadonlyArray<ShadowMemoryItem>,
+  memoryId: string,
+  newContent: string,
+  now = Date.now(),
+): { next: ShadowMemoryItem[]; updated: ShadowMemoryItem | null } {
+  const clean = sanitizeMemoryContent(newContent);
+  if (!clean) return { next: [...memories], updated: null };
+  let updated: ShadowMemoryItem | null = null;
+  const next = memories.map((m) => {
+    if (m.userId === userId && m.id === memoryId) {
+      updated = { ...m, content: clean, updatedAt: now };
+      return updated;
+    }
+    return m;
+  });
+  return { next, updated };
 }
 
 export function deleteMemoryById(

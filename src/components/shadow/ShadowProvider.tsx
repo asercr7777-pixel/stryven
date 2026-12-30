@@ -37,6 +37,7 @@ import {
   clearUserMemories,
   createMemoryItem,
   deleteMemoryById,
+  editMemoryItemById,
   retrieveRelevantMemories,
   upsertMemoryItem,
 } from '../../lib/shadow/memory';
@@ -53,18 +54,40 @@ import {
   requestShadowAiChat,
 } from '../../lib/shadow/aiClient';
 import {
+  executeShadowSyncOp,
+  hydrateShadowFromCloud,
+} from '../../lib/shadow/cloudClient';
+import {
+  enqueueShadowSyncOp,
+  generateShadowUuid,
+  isShadowSyncOpReady,
+  markShadowSyncOpFailed,
+  mergeDevicesByEndpoint,
+  mergeMemoriesByKey,
+  mergeMessagesById,
+  mergePreferencesLww,
+  mergeReactionsByIdempotency,
+  removeShadowSyncOp,
+  type ShadowSyncOp,
+  type ShadowSyncStatus,
+} from '../../lib/shadow/sync';
+import {
   loadProcessedEventKeys,
+  loadShadowConversationId,
   loadShadowDevices,
   loadShadowMemories,
   loadShadowMessages,
   loadShadowPreferences,
   loadShadowReactions,
+  loadShadowSyncQueue,
   saveProcessedEventKeys,
+  saveShadowConversationId,
   saveShadowDevices,
   saveShadowMemories,
   saveShadowMessages,
   saveShadowPreferences,
   saveShadowReactions,
+  saveShadowSyncQueue,
   exportShadowDataPayload,
 } from '../../lib/shadow/storage';
 import {
@@ -89,6 +112,7 @@ interface ShadowContextValue {
   prefs: ShadowPreferences;
   presenceState: ShadowPresenceState;
   health: ShadowProviderHealth;
+  syncStatus: ShadowSyncStatus;
   memories: ShadowMemoryItem[];
   reactions: ShadowReaction[];
   devices: ShadowDeviceSubscription[];
@@ -102,6 +126,7 @@ interface ShadowContextValue {
   exportData: () => void;
   speakSample: () => void;
   refreshHealth: () => void;
+  syncNow: () => void;
 }
 
 const ShadowContext = createContext<ShadowContextValue | null>(null);
@@ -128,6 +153,13 @@ const DEFAULT_HEALTH: ShadowProviderHealth = {
   detail: 'Checking AI provider availability…',
 };
 
+const DEFAULT_SYNC_STATUS: ShadowSyncStatus = {
+  state: 'local_only',
+  pendingCount: 0,
+  lastSyncedAt: null,
+  detail: 'Checking cloud sync status…',
+};
+
 export function ShadowProvider({ currentView, onNavigate, children }: ShadowProviderProps) {
   const { user } = useAuth();
   const { state } = useStore();
@@ -139,7 +171,13 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
   const [memories, setMemories] = useState<ShadowMemoryItem[]>(() => loadShadowMemories(userId));
   const [reactions, setReactions] = useState<ShadowReaction[]>(() => loadShadowReactions(userId));
   const [devices, setDevices] = useState<ShadowDeviceSubscription[]>(() => loadShadowDevices(userId));
+  const [syncStatus, setSyncStatus] = useState<ShadowSyncStatus>(DEFAULT_SYNC_STATUS);
   const processedKeysRef = useRef<Set<string>>(new Set(loadProcessedEventKeys(userId)));
+  const syncQueueRef = useRef<ShadowSyncOp[]>(loadShadowSyncQueue(userId) as ShadowSyncOp[]);
+  const convIdRef = useRef<string | null>(loadShadowConversationId(userId));
+  const flushingRef = useRef(false);
+  const activeUserRef = useRef<string | null>(userId);
+  activeUserRef.current = userId;
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<'chat' | 'briefing' | 'timeline' | 'memory'>('chat');
@@ -159,6 +197,194 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
   const toastTimerRef = useRef<number | null>(null);
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const memoriesRef = useRef(memories);
+  memoriesRef.current = memories;
+  const reactionsRef = useRef(reactions);
+  reactionsRef.current = reactions;
+  const devicesRef = useRef(devices);
+  devicesRef.current = devices;
+
+  const flushSyncQueue = useCallback(async (force = false) => {
+    const uid = activeUserRef.current;
+    if (!uid || flushingRef.current) return;
+    const currentQueue = syncQueueRef.current.filter((item) => item.userId === uid);
+    if (currentQueue.length === 0) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSyncStatus((prev) => ({
+        ...prev,
+        state: 'offline',
+        pendingCount: currentQueue.length,
+        detail: `${currentQueue.length} change(s) queued offline.`,
+      }));
+      return;
+    }
+
+    flushingRef.current = true;
+    setSyncStatus((prev) => ({
+      ...prev,
+      state: 'syncing',
+      pendingCount: currentQueue.length,
+      detail: 'Syncing Shadow records…',
+    }));
+
+    let queue = currentQueue;
+    let schemaMissing = false;
+    let failedCount = 0;
+
+    for (const op of currentQueue) {
+      if (activeUserRef.current !== uid) break;
+      if (!force && !isShadowSyncOpReady(op)) continue;
+      const result = await executeShadowSyncOp(op, convIdRef.current);
+      if (result.ok || result.permanent) {
+        queue = removeShadowSyncOp(queue, op.id);
+      } else if (result.schemaMissing) {
+        schemaMissing = true;
+        break;
+      } else {
+        failedCount += 1;
+        queue = markShadowSyncOpFailed(queue, op.id, result.error ?? 'Retry scheduled');
+      }
+    }
+
+    if (activeUserRef.current === uid) {
+      syncQueueRef.current = queue;
+      saveShadowSyncQueue(uid, queue);
+      if (schemaMissing) {
+        setSyncStatus({
+          state: 'schema_missing',
+          pendingCount: queue.length,
+          lastSyncedAt: null,
+          detail: 'Local-only: Shadow database migration pending on Supabase.',
+        });
+      } else if (failedCount > 0 || queue.length > 0) {
+        setSyncStatus({
+          state: 'queued',
+          pendingCount: queue.length,
+          lastSyncedAt: null,
+          detail: `${queue.length} change(s) queued for cloud retry.`,
+        });
+      } else {
+        setSyncStatus({
+          state: 'synced',
+          pendingCount: 0,
+          lastSyncedAt: Date.now(),
+          detail: 'Shadow preferences, memory, and conversations synced.',
+        });
+      }
+    }
+    flushingRef.current = false;
+  }, []);
+
+  const queueSyncOp = useCallback(
+    (op: Omit<ShadowSyncOp, 'id' | 'createdAt' | 'attempts' | 'nextRetryAt'>) => {
+      if (!op.userId) return;
+      const next = enqueueShadowSyncOp(syncQueueRef.current, op);
+      syncQueueRef.current = next;
+      saveShadowSyncQueue(op.userId, next);
+      setSyncStatus((prev) =>
+        prev.state === 'schema_missing' || prev.state === 'local_only'
+          ? { ...prev, pendingCount: next.length }
+          : {
+              ...prev,
+              state: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'queued',
+              pendingCount: next.length,
+              detail: `${next.length} change(s) pending cloud sync.`,
+            },
+      );
+      void flushSyncQueue(false);
+    },
+    [flushSyncQueue],
+  );
+
+  const hydrateFromCloud = useCallback(async () => {
+    const uid = activeUserRef.current;
+    if (!uid) {
+      setSyncStatus(DEFAULT_SYNC_STATUS);
+      return;
+    }
+    const basePrefs = prefsRef.current;
+    const res = await hydrateShadowFromCloud({
+      userId: uid,
+      basePrefs,
+      cachedConversationId: convIdRef.current,
+    });
+    if (activeUserRef.current !== uid) return;
+
+    if (res.conversationId) {
+      convIdRef.current = res.conversationId;
+      saveShadowConversationId(uid, res.conversationId);
+    }
+
+    if (res.localOnly) {
+      setSyncStatus({
+        state: 'local_only',
+        pendingCount: syncQueueRef.current.length,
+        lastSyncedAt: null,
+        detail: 'Local device storage active. Sign in with Supabase configured for cross-device sync.',
+      });
+      return;
+    }
+    if (res.offline) {
+      setSyncStatus({
+        state: 'offline',
+        pendingCount: syncQueueRef.current.length,
+        lastSyncedAt: null,
+        detail: 'Offline. Changes are cached locally and queued for sync.',
+      });
+      return;
+    }
+    if (res.schemaMissing) {
+      setSyncStatus({
+        state: 'schema_missing',
+        pendingCount: syncQueueRef.current.length,
+        lastSyncedAt: null,
+        detail: res.error ?? 'Shadow database migration is pending on Supabase.',
+      });
+      return;
+    }
+    if (!res.ok) {
+      setSyncStatus({
+        state: 'error',
+        pendingCount: syncQueueRef.current.length,
+        lastSyncedAt: null,
+        detail: res.error ?? 'Could not sync Shadow with cloud.',
+      });
+      return;
+    }
+
+    const mergedPrefs = mergePreferencesLww(prefsRef.current, res.prefs);
+    setPrefs(mergedPrefs);
+    saveShadowPreferences(uid, mergedPrefs);
+
+    const mergedMessages = mergeMessagesById(uid, messagesRef.current, res.messages);
+    setMessages(mergedMessages);
+    saveShadowMessages(uid, mergedMessages);
+
+    const mergedMemories = mergeMemoriesByKey(uid, memoriesRef.current, res.memories);
+    setMemories(mergedMemories);
+    saveShadowMemories(uid, mergedMemories);
+
+    const mergedReactions = mergeReactionsByIdempotency(uid, reactionsRef.current, res.reactions);
+    setReactions(mergedReactions);
+    saveShadowReactions(uid, mergedReactions);
+
+    const mergedDevices = mergeDevicesByEndpoint(uid, devicesRef.current, res.devices);
+    setDevices(mergedDevices);
+    saveShadowDevices(uid, mergedDevices);
+
+    if (syncQueueRef.current.length > 0) {
+      await flushSyncQueue(true);
+    } else {
+      setSyncStatus({
+        state: 'synced',
+        pendingCount: 0,
+        lastSyncedAt: Date.now(),
+        detail: 'Shadow preferences, memory, and conversations synced.',
+      });
+    }
+  }, [flushSyncQueue]);
 
   // Reload strictly scoped Shadow records whenever the authenticated user changes
   useEffect(() => {
@@ -168,12 +394,19 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
     setReactions(loadShadowReactions(userId));
     setDevices(loadShadowDevices(userId));
     processedKeysRef.current = new Set(loadProcessedEventKeys(userId));
+    syncQueueRef.current = loadShadowSyncQueue(userId) as ShadowSyncOp[];
+    convIdRef.current = loadShadowConversationId(userId);
     setActiveToast(null);
     setUnreadCount(0);
     setPanelOpen(false);
     stopShadowSpeech();
     sttRef.current?.abort();
-  }, [userId]);
+    if (userId) {
+      void hydrateFromCloud();
+    } else {
+      setSyncStatus(DEFAULT_SYNC_STATUS);
+    }
+  }, [userId, hydrateFromCloud]);
 
   // Listen for Rules state updates so Shadow's context stays accurate without mounting duplicate hooks
   useEffect(() => {
@@ -182,7 +415,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
     return () => window.removeEventListener('stryven-rules-state-updated', onRulesUpdate);
   }, []);
 
-  // Track online/offline transitions honestly
+  // Track online/offline transitions honestly and replay queued Shadow writes on reconnect
   useEffect(() => {
     const updateNet = () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -192,9 +425,15 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
           status: 'offline',
           detail: 'Device is offline. Local context coaching remains available.',
         }));
+        setSyncStatus((prev) => ({
+          ...prev,
+          state: 'offline',
+          detail: 'Offline. Changes are cached locally and queued for sync.',
+        }));
       } else {
         setPresenceState((prev) => (prev === 'offline' ? 'idle' : prev));
         void checkShadowAiHealth().then(setHealth);
+        void hydrateFromCloud();
       }
     };
     window.addEventListener('online', updateNet);
@@ -203,11 +442,15 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       window.removeEventListener('online', updateNet);
       window.removeEventListener('offline', updateNet);
     };
-  }, []);
+  }, [hydrateFromCloud]);
 
   const refreshHealth = useCallback(() => {
     void checkShadowAiHealth().then(setHealth);
   }, []);
+
+  const syncNow = useCallback(() => {
+    void hydrateFromCloud();
+  }, [hydrateFromCloud]);
 
   // Lazy health check on panel open or initial sign-in
   useEffect(() => {
@@ -354,10 +597,23 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         saveShadowReactions(userId, next);
         return next;
       });
+      queueSyncOp({
+        userId,
+        kind: 'upsert_event',
+        dedupeKey: `event:${detail.idempotencyKey}`,
+        payload: { event: detail },
+      });
+      queueSyncOp({
+        userId,
+        kind: 'upsert_reaction',
+        dedupeKey: `rxn:${reaction.idempotencyKey}`,
+        payload: { reaction },
+      });
 
+      const convId = convIdRef.current ?? 'main';
       const chatMsg: ShadowChatMessage = {
-        id: `msg-${reaction.id}`,
-        conversationId: 'main',
+        id: generateShadowUuid(),
+        conversationId: convId,
         userId,
         role: 'shadow',
         text: reaction.text,
@@ -370,6 +626,12 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         const next = [...prev, chatMsg].slice(-120);
         saveShadowMessages(userId, next);
         return next;
+      });
+      queueSyncOp({
+        userId,
+        kind: 'upsert_message',
+        dedupeKey: `msg:${chatMsg.id}`,
+        payload: { message: chatMsg },
       });
 
       setActiveToast(reaction);
@@ -409,7 +671,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       window.removeEventListener(SHADOW_ACHIEVEMENT_DOM_EVENT, handleEvent);
       window.removeEventListener('stryven:rank-up', handleRankUp);
     };
-  }, [userId, panelOpen, speakTextInternal]);
+  }, [userId, panelOpen, speakTextInternal, queueSyncOp]);
 
   const updatePrefs = useCallback(
     (patch: Partial<ShadowPreferences>) => {
@@ -424,10 +686,18 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
           updatedAt: Date.now(),
         };
         saveShadowPreferences(userId, next);
+        if (userId) {
+          queueSyncOp({
+            userId,
+            kind: 'upsert_prefs',
+            dedupeKey: `prefs:${userId}`,
+            payload: { prefs: next },
+          });
+        }
         return next;
       });
     },
-    [userId],
+    [userId, queueSyncOp],
   );
 
   const openPanel = useCallback(
@@ -437,9 +707,10 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       setUnreadCount(0);
       setActiveToast(null);
       if (messages.length === 0 && userId) {
+        const convId = convIdRef.current ?? 'main';
         const greet: ShadowChatMessage = {
-          id: `msg-greet-${Date.now()}`,
-          conversationId: 'main',
+          id: generateShadowUuid(),
+          conversationId: convId,
           userId,
           role: 'shadow',
           text: getShadowGreeting({
@@ -454,18 +725,25 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         };
         setMessages([greet]);
         saveShadowMessages(userId, [greet]);
+        queueSyncOp({
+          userId,
+          kind: 'upsert_message',
+          dedupeKey: `msg:${greet.id}`,
+          payload: { message: greet },
+        });
       }
     },
-    [messages.length, userId, state.username, currentView],
+    [messages.length, userId, state.username, currentView, queueSyncOp],
   );
 
   const handleSendMessage = useCallback(
     async (text: string) => {
       if (!userId) return;
       const curPrefs = prefsRef.current;
+      const convId = convIdRef.current ?? 'main';
       const userMsg: ShadowChatMessage = {
-        id: `msg-u-${Date.now()}`,
-        conversationId: 'main',
+        id: generateShadowUuid(),
+        conversationId: convId,
         userId,
         role: 'user',
         text,
@@ -477,6 +755,12 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       const nextHistory = [...messages, userMsg].slice(-120);
       setMessages(nextHistory);
       saveShadowMessages(userId, nextHistory);
+      queueSyncOp({
+        userId,
+        kind: 'upsert_message',
+        dedupeKey: `msg:${userMsg.id}`,
+        payload: { message: userMsg },
+      });
       setPresenceState('thinking');
 
       const relevantMemories = curPrefs.memoryEnabled
@@ -502,8 +786,8 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       let shadowReply: ShadowChatMessage;
       if (aiRes.ok && aiRes.text) {
         shadowReply = {
-          id: `msg-s-${Date.now()}`,
-          conversationId: 'main',
+          id: generateShadowUuid(),
+          conversationId: convId,
           userId,
           role: 'shadow',
           text: aiRes.text,
@@ -522,8 +806,8 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
           arabicDialect: curPrefs.arabicDialect,
         });
         shadowReply = {
-          id: `msg-s-${Date.now()}`,
-          conversationId: 'main',
+          id: generateShadowUuid(),
+          conversationId: convId,
           userId,
           role: 'shadow',
           text: local.text,
@@ -541,13 +825,19 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         saveShadowMessages(userId, updated);
         return updated;
       });
+      queueSyncOp({
+        userId,
+        kind: 'upsert_message',
+        dedupeKey: `msg:${shadowReply.id}`,
+        payload: { message: shadowReply },
+      });
       setPresenceState(aiRes.source === 'offline' ? 'offline' : 'idle');
 
       if (curPrefs.voice.mode === 'voice-first' && curPrefs.voice.ttsEnabled) {
         speakTextInternal(shadowReply.text);
       }
     },
-    [userId, messages, memories, contextSnapshot, currentView, speakTextInternal],
+    [userId, messages, memories, contextSnapshot, currentView, speakTextInternal, queueSyncOp],
   );
 
   const handleToggleListen = useCallback(
@@ -603,6 +893,12 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
             saveShadowMemories(userId, next);
             return next;
           });
+          queueSyncOp({
+            userId,
+            kind: 'upsert_memory',
+            dedupeKey: `mem:${item.layer}:${item.key}`,
+            payload: { memory: item },
+          });
         }
         return;
       }
@@ -611,7 +907,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         setPanelOpen(false);
       }
     },
-    [userId, onNavigate],
+    [userId, onNavigate, queueSyncOp],
   );
 
   const addGoalMemory = useCallback(
@@ -631,9 +927,33 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         saveShadowMemories(userId, next);
         return next;
       });
+      queueSyncOp({
+        userId,
+        kind: 'upsert_memory',
+        dedupeKey: `mem:${item.layer}:${item.key}`,
+        payload: { memory: item },
+      });
       return true;
     },
-    [userId],
+    [userId, queueSyncOp],
+  );
+
+  const handleEditMemory = useCallback(
+    (id: string, newContent: string): boolean => {
+      if (!userId) return false;
+      const { next, updated } = editMemoryItemById(userId, memoriesRef.current, id, newContent);
+      if (!updated) return false;
+      setMemories(next);
+      saveShadowMemories(userId, next);
+      queueSyncOp({
+        userId,
+        kind: 'upsert_memory',
+        dedupeKey: `mem:${updated.layer}:${updated.key}`,
+        payload: { memory: updated },
+      });
+      return true;
+    },
+    [userId, queueSyncOp],
   );
 
   const handleDeleteMemory = useCallback(
@@ -644,8 +964,14 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
         saveShadowMemories(userId, next);
         return next;
       });
+      queueSyncOp({
+        userId,
+        kind: 'delete_memory',
+        dedupeKey: `del-mem:${id}`,
+        payload: { memoryId: id },
+      });
     },
-    [userId],
+    [userId, queueSyncOp],
   );
 
   const handleClearMemories = useCallback(() => {
@@ -655,15 +981,27 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       saveShadowMemories(userId, next);
       return next;
     });
+    queueSyncOp({
+      userId,
+      kind: 'clear_memories',
+      dedupeKey: `clear-mem:${userId}`,
+      payload: {},
+    });
     toast({ title: 'Shadow memories cleared', type: 'info' });
-  }, [userId]);
+  }, [userId, queueSyncOp]);
 
   const handleClearMessages = useCallback(() => {
     if (!userId) return;
     setMessages([]);
     saveShadowMessages(userId, []);
+    queueSyncOp({
+      userId,
+      kind: 'clear_messages',
+      dedupeKey: `clear-msg:${userId}`,
+      payload: { conversationId: convIdRef.current },
+    });
     toast({ title: 'Shadow conversation cleared', type: 'info' });
-  }, [userId]);
+  }, [userId, queueSyncOp]);
 
   const registerDevice = useCallback(
     (device: ShadowDeviceSubscription) => {
@@ -722,6 +1060,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       prefs,
       presenceState,
       health,
+      syncStatus,
       memories,
       reactions,
       devices,
@@ -735,11 +1074,13 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       exportData,
       speakSample,
       refreshHealth,
+      syncNow,
     }),
     [
       prefs,
       presenceState,
       health,
+      syncStatus,
       memories,
       reactions,
       devices,
@@ -752,6 +1093,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
       exportData,
       speakSample,
       refreshHealth,
+      syncNow,
     ],
   );
 
@@ -786,6 +1128,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
                 presenceState={presenceState}
                 prefs={prefs}
                 health={health}
+                syncStatus={syncStatus}
                 context={contextSnapshot}
                 messages={messages}
                 memories={memories}
@@ -824,6 +1167,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
                 onApproveAction={handleApproveAction}
                 onNavigate={onNavigate}
                 onAddGoalMemory={addGoalMemory}
+                onEditMemory={handleEditMemory}
                 onDeleteMemory={handleDeleteMemory}
                 onClearMemories={handleClearMemories}
                 onClearMessages={handleClearMessages}
@@ -831,6 +1175,7 @@ export function ShadowProvider({ currentView, onNavigate, children }: ShadowProv
                 onExportData={exportData}
                 onOpenOnboarding={() => setOnboardingOpen(true)}
                 onRefreshHealth={refreshHealth}
+                onSyncNow={syncNow}
               />
             </Suspense>
           )}

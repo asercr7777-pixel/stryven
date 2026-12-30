@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>System Overview — STRYVEN Hunter OS</title>
+    <meta name="description" content="Explore the eight modules inside STRYVEN: Dashboard, Quests, THE RULES, Training, Study, Ranks, Profile, and Settings built for measurable daily discipline." />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#05060B" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href="https://stryven.vercel.app/overview" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://stryven.vercel.app/overview" />
+    <meta property="og:title" content="System Overview — STRYVEN Hunter OS" />
+    <meta property="og:description" content="Explore the eight modules inside STRYVEN: Dashboard, Quests, THE RULES, Training, Study, Ranks, Profile, and Settings built for measurable daily discipline." />
+    <meta property="og:image" content="https://stryven.vercel.app/icons/icon-512x512.png?v=2" />
+    <meta property="og:site_name" content="STRYVEN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="System Overview — STRYVEN Hunter OS" />
+    <meta name="twitter:description" content="Explore the eight modules inside STRYVEN: Dashboard, Quests, THE RULES, Training, Study, Ranks, Profile, and Settings built for measurable daily discipline." />
+    <meta name="twitter:image" content="https://stryven.vercel.app/icons/icon-512x512.png?v=2" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebPage","name":"System Overview — STRYVEN Hunter OS","url":"https://stryven.vercel.app/overview","description":"Explore the eight modules inside STRYVEN: Dashboard, Quests, THE RULES, Training, Study, Ranks, Profile, and Settings built for measurable daily discipline.","isPartOf":{"@type":"WebSite","name":"STRYVEN","url":"https://stryven.vercel.app/"}}
+    </script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"STRYVEN","item":"https://stryven.vercel.app/"},{"@type":"ListItem","position":2,"name":"System Overview","item":"https://stryven.vercel.app/overview"}]}
+    </script>
+    <style>
+      *,*::before,*::after{box-sizing:border-box}
+      :root{color-scheme:dark;--bg:#05060b;--surface:#0c1020;--surface-2:#12172c;--line:#232b47;--ink:#eef2ff;--muted:#b8c2e0;--dim:#8e9bc2;--violet:#8c5cff;--blue:#4f8cff}
+      html{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+      body{margin:0;min-height:100vh;background:radial-gradient(ellipse 80% 45% at 50% -10%,rgba(117,69,217,.22),transparent 70%),var(--bg)}
+      a{color:#a78bfa;text-decoration:none}a:hover{text-decoration:underline}
+      a:focus-visible,button:focus-visible{outline:2px solid #8c5cff;outline-offset:3px;border-radius:4px}
+      .skip{position:absolute;left:-9999px;top:0;background:var(--violet);color:#fff;padding:.6rem 1rem;z-index:50}.skip:focus{left:1rem;top:1rem}
+      .wrap{max-width:70rem;margin:0 auto;padding:0 1.25rem}
+      header{border-bottom:1px solid var(--line);background:rgba(5,6,11,.92);position:sticky;top:0;z-index:10;backdrop-filter:blur(10px)}
+      .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:4rem;flex-wrap:wrap;padding:.5rem 0}
+      .brand{display:inline-flex;align-items:center;gap:.6rem;color:var(--ink);font-weight:800;letter-spacing:.18em;font-size:1rem}
+      .mark{display:inline-flex;width:1.9rem;height:1.9rem;align-items:center;justify-content:center;border:1px solid rgba(140,92,255,.5);background:rgba(140,92,255,.16);border-radius:4px;font-size:.85rem;color:#c4b5fd}
+      .nav{display:flex;flex-wrap:wrap;gap:1rem;font-size:.875rem}
+      .nav a{color:var(--muted)}.nav a[aria-current="page"]{color:var(--ink);font-weight:700}
+      .cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.2rem;border-radius:4px;background:linear-gradient(135deg,#7c4dff,#4f8cff);color:#fff;font-weight:700;font-size:.875rem;border:1px solid rgba(255,255,255,.12)}
+      .cta:hover{text-decoration:none;filter:brightness(1.08)}
+      .ghost{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.2rem;border-radius:4px;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.875rem;background:var(--surface)}
+      main{padding:3rem 0 4rem}
+      .eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.75rem;letter-spacing:.18em;text-transform:uppercase;color:#7fb0ff;margin:0 0 .75rem}
+      h1{font-size:clamp(2rem,4vw,3.1rem);line-height:1.08;letter-spacing:-.02em;margin:0 0 1rem;max-width:22ch}
+      .lead{color:var(--muted);font-size:1.05rem;max-width:44rem;margin:0 0 1.75rem}
+      .actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:2.75rem}
+      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:1rem}
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1.25rem}
+      .card h2{font-size:1.05rem;margin:0 0 .45rem;color:var(--ink)}
+      .card p{margin:0;color:var(--muted);font-size:.9rem}
+      .section{margin-top:2.75rem;padding-top:2rem;border-top:1px solid var(--line)}
+      .section h2{font-size:1.45rem;margin:0 0 .75rem}
+      .section p{color:var(--muted);max-width:46rem}
+      ul.specs{margin:1rem 0 0;padding-left:1.2rem;color:var(--muted);max-width:46rem}
+      ul.specs li{margin:.4rem 0}
+      footer{border-top:1px solid var(--line);padding:2rem 0;color:var(--dim);font-size:.85rem}
+      .foot-links{display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:.75rem}
+      .foot-links a{color:var(--muted)}
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main-content">Skip to main content</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/"><span class="mark" aria-hidden="true">S</span><span>STRYVEN</span></a>
+        <nav class="nav" aria-label="Product pages">
+          <a href="/overview" aria-current="page">Overview</a>
+          <a href="/quests">Quests</a>
+          <a href="/the-rules">THE RULES</a>
+          <a href="/training">Training</a>
+          <a href="/study">Study</a>
+          <a href="/ranks">Ranks</a>
+          <a href="/shadow">SHADOW</a>
+        </nav>
+        <a class="cta" href="/?view=auth&amp;mode=signup">Create Account</a>
+      </div>
+    </header>
+    <main id="main-content" class="wrap">
+      <p class="eyebrow">Dark Hunter Operating System</p>
+      <h1>Eight focused modules for daily execution.</h1>
+      <p class="lead">STRYVEN brings your habits, private personal code, six-day strength training, deep study blocks, and rank progression into one offline-capable web application with strict account isolation.</p>
+      <div class="actions">
+        <a class="cta" href="/?view=auth&amp;mode=signup">Awaken Your Hunter</a>
+        <a class="ghost" href="/">Return to Home</a>
+      </div>
+
+      <section aria-labelledby="modules-heading">
+        <h2 id="modules-heading" style="font-size:1.3rem;margin:0 0 1rem;">Core Workspace Modules</h2>
+        <div class="grid">
+          <article class="card"><h2>01 · Dashboard</h2><p>Central daily status showing active quests, rank progress, training day, study focus minutes, and verified streaks.</p></article>
+          <article class="card"><h2>02 · <a href="/quests">Quests</a></h2><p>Daily Main Quests locked once per calendar day with XP ceilings and automatic Streak Shields.</p></article>
+          <article class="card"><h2>03 · <a href="/the-rules">THE RULES</a></h2><p>A completely isolated private codex of seven self-defined elements scored at +1 per honored principle.</p></article>
+          <article class="card"><h2>04 · <a href="/training">Training</a></h2><p>Six-day customizable strength split with live rest timers, logged sessions, and deterministic XP awards.</p></article>
+          <article class="card"><h2>05 · <a href="/study">Study</a></h2><p>Subject organization, refresh-safe focus timers at 3 XP/min (600 XP daily cap), tasks, and 14-day analytics.</p></article>
+          <article class="card"><h2>06 · <a href="/ranks">Leaderboard &amp; Ranks</a></h2><p>Twenty Hunter Ranks from E-Rank to System Overlord with privacy controls to hide your profile anytime.</p></article>
+          <article class="card"><h2>07 · Hunter Profile</h2><p>Equip unlocked Weapons, Shields, Auras, and Titles earned strictly through consistent progression.</p></article>
+          <article class="card"><h2>08 · Settings</h2><p>Privacy controls, notification preferences, offline cache status, secret-free JSON backups, and integrated SHADOW settings.</p></article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="reliability-heading">
+        <h2 id="reliability-heading">Built for reliability and privacy</h2>
+        <p>STRYVEN runs as an offline-capable Progressive Web App backed by owner-only row-level security. Your private entries inside THE RULES, quest notes, email address, and session tokens never appear on public leaderboards.</p>
+        <ul class="specs">
+          <li>Offline shell caching via a fail-closed service worker and per-account IndexedDB snapshots.</li>
+          <li>Deterministic daily guardrails: 10,000 XP/day overall cap and 600 XP/day Study cap.</li>
+          <li>Versioned, secret-free JSON export and restore inside Settings &gt; Data &amp; Account.</li>
+          <li>Optional integrated <a href="/shadow">SHADOW</a> companion for bilingual coaching and briefings.</li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="foot-links">
+          <a href="/">Home</a>
+          <a href="/overview">Overview</a>
+          <a href="/quests">Quests</a>
+          <a href="/the-rules">THE RULES</a>
+          <a href="/training">Training</a>
+          <a href="/study">Study</a>
+          <a href="/ranks">Ranks</a>
+          <a href="/shadow">SHADOW</a>
+          <a href="/?view=auth&amp;mode=login">Sign In</a>
+        </div>
+        <p style="margin:0;">STRYVEN — Personal Hunter Operating System. Free to use across all eight modules.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -9,7 +9,9 @@ import {
   Mic,
   MicOff,
   Pause,
+  Pencil,
   Play,
+  RefreshCw,
   Send,
   Sparkles,
   Square,
@@ -32,6 +34,7 @@ import type {
 } from '../../lib/shadow/types';
 import { ShadowCore } from './ShadowCore';
 import { isSttSupported, isTtsSupported } from '../../lib/shadow/voice';
+import type { ShadowSyncStatus } from '../../lib/shadow/sync';
 
 type PanelTab = 'chat' | 'briefing' | 'timeline' | 'memory';
 
@@ -41,6 +44,7 @@ interface ShadowPanelProps {
   presenceState: ShadowPresenceState;
   prefs: ShadowPreferences;
   health: ShadowProviderHealth;
+  syncStatus: ShadowSyncStatus;
   context: ShadowContextSnapshot;
   messages: ShadowChatMessage[];
   memories: ShadowMemoryItem[];
@@ -65,6 +69,7 @@ interface ShadowPanelProps {
   onApproveAction: (action: ShadowProposedAction) => void;
   onNavigate: (view: ViewId) => void;
   onAddGoalMemory: (content: string) => boolean;
+  onEditMemory: (id: string, newContent: string) => boolean;
   onDeleteMemory: (id: string) => void;
   onClearMemories: () => void;
   onClearMessages: () => void;
@@ -72,6 +77,7 @@ interface ShadowPanelProps {
   onExportData: () => void;
   onOpenOnboarding: () => void;
   onRefreshHealth: () => void;
+  onSyncNow: () => void;
 }
 
 export function ShadowPanel({
@@ -80,6 +86,7 @@ export function ShadowPanel({
   presenceState,
   prefs,
   health,
+  syncStatus,
   context,
   messages,
   memories,
@@ -104,6 +111,7 @@ export function ShadowPanel({
   onApproveAction,
   onNavigate,
   onAddGoalMemory,
+  onEditMemory,
   onDeleteMemory,
   onClearMemories,
   onClearMessages,
@@ -111,10 +119,13 @@ export function ShadowPanel({
   onExportData,
   onOpenOnboarding,
   onRefreshHealth,
+  onSyncNow,
 }: ShadowPanelProps) {
   const [tab, setTab] = useState<PanelTab>(initialTab);
   const [draft, setDraft] = useState('');
   const [goalDraft, setGoalDraft] = useState('');
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editingMemoryDraft, setEditingMemoryDraft] = useState('');
   const [goalFeedback, setGoalFeedback] = useState<string | null>(null);
   const [reviewKind, setReviewKind] = useState<'daily' | 'eod' | 'weekly'>('daily');
   const scrollEndRef = useRef<HTMLDivElement>(null);
@@ -582,6 +593,24 @@ export function ShadowPanel({
                 {goalFeedback && <p className="text-[11px] text-accent-400">{goalFeedback}</p>}
               </form>
 
+              <div dir="ltr" className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-ink-950/60 px-3 py-2 text-[11px]">
+                <span className="min-w-0 truncate text-ink-300">
+                  Sync:{' '}
+                  <strong className="font-mono text-[#C4B5FD]">
+                    {syncStatus.state.replace('_', ' ')}
+                    {syncStatus.pendingCount > 0 ? ` (${syncStatus.pendingCount})` : ''}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={onSyncNow}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-ink-200 hover:border-[#8C5CFF]/50"
+                >
+                  <RefreshCw size={11} className={syncStatus.state === 'syncing' ? 'animate-spin' : ''} />
+                  <span>Sync</span>
+                </button>
+              </div>
+
               <div className="space-y-2">
                 {memories.length === 0 ? (
                   <p className="rounded-xl border border-white/[0.08] bg-ink-950/50 p-4 text-center text-xs text-ink-400">
@@ -591,22 +620,81 @@ export function ShadowPanel({
                   memories.map((m) => (
                     <div
                       key={m.id}
-                      className="flex items-start justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0D1322] p-3"
+                      className="rounded-xl border border-white/[0.08] bg-[#0D1322] p-3 space-y-2"
                     >
-                      <div className="min-w-0 flex-1">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#3975E8]">
-                          {m.layer.replace('_', ' ')} · {m.category}
-                        </span>
-                        <p className="mt-0.5 text-xs text-ink-200">{m.content}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-[#3975E8]">
+                            {m.layer.replace('_', ' ')} · {m.category}
+                          </span>
+                          {editingMemoryId === m.id ? (
+                            <div className="mt-1.5 space-y-2">
+                              <textarea
+                                rows={2}
+                                maxLength={500}
+                                value={editingMemoryDraft}
+                                onChange={(e) => setEditingMemoryDraft(e.target.value)}
+                                aria-label="Edit memory content"
+                                className="w-full rounded-lg border border-[#8C5CFF]/50 bg-ink-950 px-2.5 py-1.5 text-xs text-ink-100 focus:outline-none"
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const ok = onEditMemory(m.id, editingMemoryDraft);
+                                    if (ok) {
+                                      setEditingMemoryId(null);
+                                      setEditingMemoryDraft('');
+                                      setGoalFeedback(isAr ? 'تم تحديث الذاكرة.' : 'Memory updated.');
+                                    } else {
+                                      setGoalFeedback(isAr ? 'تعذر التحديث — تجنب كلمات المرور أو الأسرار.' : 'Update rejected—avoid sensitive credentials or text under 3 chars.');
+                                    }
+                                    setTimeout(() => setGoalFeedback(null), 3000);
+                                  }}
+                                  className="btn-primary !min-h-[30px] px-2.5 text-[11px]"
+                                >
+                                  {isAr ? 'حفظ' : 'Save'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingMemoryId(null);
+                                    setEditingMemoryDraft('');
+                                  }}
+                                  className="btn-ghost !min-h-[30px] px-2.5 text-[11px]"
+                                >
+                                  {isAr ? 'إلغاء' : 'Cancel'}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="mt-0.5 text-xs text-ink-200">{m.content}</p>
+                          )}
+                        </div>
+                        {editingMemoryId !== m.id && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMemoryId(m.id);
+                                setEditingMemoryDraft(m.content);
+                              }}
+                              aria-label="Edit memory"
+                              className="rounded p-1 text-ink-400 hover:bg-white/10 hover:text-ink-100"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteMemory(m.id)}
+                              aria-label="Delete memory"
+                              className="rounded p-1 text-ink-400 hover:bg-white/10 hover:text-danger-400"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteMemory(m.id)}
-                        aria-label="Delete memory"
-                        className="rounded p-1 text-ink-400 hover:bg-white/10 hover:text-danger-400"
-                      >
-                        <Trash2 size={13} />
-                      </button>
                     </div>
                   ))
                 )}

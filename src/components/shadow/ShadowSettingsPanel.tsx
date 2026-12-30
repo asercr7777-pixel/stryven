@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Download, Smartphone, Trash2, Volume2 } from 'lucide-react';
+import { Bell, Download, RefreshCw, Smartphone, Trash2, Volume2 } from 'lucide-react';
 import { ToggleRow } from '../settings/SharedControls';
 import { useShadow } from './ShadowProvider';
 import {
@@ -12,6 +12,7 @@ import {
   removePushSubscriptionFromServer,
   syncPushSubscriptionToServer,
 } from '../../lib/shadow/pushClient';
+import { COMMON_TIMEZONES } from '../../lib/shadow/sync';
 import { listAvailableVoices } from '../../lib/shadow/voice';
 import type { ShadowNotificationCategory } from '../../lib/shadow/types';
 import { toast } from '../ui/Toast';
@@ -34,6 +35,7 @@ export function ShadowSettingsPanel() {
   const {
     prefs,
     health,
+    syncStatus,
     devices,
     memories,
     updatePrefs,
@@ -45,6 +47,7 @@ export function ShadowSettingsPanel() {
     speakSample,
     openOnboarding,
     refreshHealth,
+    syncNow,
   } = useShadow();
 
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -130,6 +133,23 @@ export function ShadowSettingsPanel() {
         <p className="text-xs leading-relaxed text-ink-400 max-w-2xl">
           {health.detail} Shadow never stores passwords, API keys, or fabricated progress records.
         </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-ink-950/60 px-3 py-2 text-xs">
+          <div className="min-w-0">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#C4B5FD]">
+              Cloud Sync: {syncStatus.state.replace('_', ' ')}
+              {syncStatus.pendingCount > 0 ? ` (${syncStatus.pendingCount} pending)` : ''}
+            </span>
+            <p className="text-[11px] text-ink-400">{syncStatus.detail}</p>
+          </div>
+          <button
+            type="button"
+            onClick={syncNow}
+            className="btn-ghost !min-h-[32px] px-2.5 text-[11px] shrink-0"
+          >
+            <RefreshCw size={12} className={syncStatus.state === 'syncing' ? 'animate-spin' : ''} />
+            <span>Sync Now</span>
+          </button>
+        </div>
         <div className="pt-1 flex flex-wrap gap-2">
           <button type="button" onClick={openOnboarding} className="btn-ghost !min-h-[36px] px-3 text-xs">
             Run Optional Shadow Setup
@@ -417,7 +437,7 @@ export function ShadowSettingsPanel() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/[0.08]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/[0.08]">
           <div className="space-y-1">
             <label htmlFor="shadow-quiet-start" className="block text-xs text-ink-300">Quiet Hours Start</label>
             <input
@@ -452,11 +472,33 @@ export function ShadowSettingsPanel() {
               className="w-full rounded-lg border border-white/12 bg-ink-950 px-3 py-1.5 text-xs text-ink-100"
             />
           </div>
+          <div className="space-y-1">
+            <label htmlFor="shadow-quiet-tz" className="block text-xs text-ink-300">Timezone (IANA)</label>
+            <select
+              id="shadow-quiet-tz"
+              value={prefs.notifications.quietHours.timezone}
+              onChange={(e) =>
+                updatePrefs({
+                  notifications: {
+                    ...prefs.notifications,
+                    quietHours: { ...prefs.notifications.quietHours, timezone: e.target.value },
+                  },
+                })
+              }
+              className="w-full rounded-lg border border-white/12 bg-ink-950 px-2.5 py-1.5 text-xs text-ink-100"
+            >
+              {Array.from(new Set([prefs.notifications.quietHours.timezone, ...COMMON_TIMEZONES])).map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <ToggleRow
           label="Enforce Quiet Hours"
-          description={`Timezone: ${prefs.notifications.quietHours.timezone}. Suppress proactive alerts during rest windows.`}
+          description={`Timezone: ${prefs.notifications.quietHours.timezone}. Suppress proactive alerts during rest windows on both client and server.`}
           enabled={prefs.notifications.quietHours.enabled}
           onToggle={() =>
             updatePrefs({

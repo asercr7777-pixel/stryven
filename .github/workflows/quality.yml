@@ -66,6 +66,9 @@ jobs:
             /sk_live_[0-9a-zA-Z]+/,
             /ghp_[0-9a-zA-Z]{20,}/,
             /service_role_key['"]?\s*[:=]\s*['"][^'"]+['"]/i,
+            /VAPID_PRIVATE_KEY['"]?\s*[:=]\s*['"][^'"]+['"]/i,
+            /GEMINI_API_KEY['"]?\s*[:=]\s*['"][^'"]+['"]/i,
+            /x-goog-api-key/i,
             /AIza[0-9A-Za-z_-]{35}/,
           ];
 
@@ -85,12 +88,40 @@ jobs:
             throw new Error('Service worker registration missing from production JS bundles');
           }
 
+          const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+          const globalHeaders = (vercel.headers || []).find((h) => h.source === '/(.*)')?.headers || [];
+          const permPolicy = globalHeaders.find((h) => h.key.toLowerCase() === 'permissions-policy')?.value || '';
+          if (!permPolicy.includes('microphone=(self)')) {
+            throw new Error('vercel.json Permissions-Policy must allow microphone=(self)');
+          }
+          if (!(vercel.headers || []).some((b) => (b.headers || []).some((h) => h.key.toLowerCase() === 'x-robots-tag'))) {
+            throw new Error('vercel.json must configure X-Robots-Tag noindex headers for private/auth routes');
+          }
+
+          const robots = fs.readFileSync(path.join('dist', 'robots.txt'), 'utf8');
+          if (!robots.includes('Disallow: /reset-password')) {
+            throw new Error('dist/robots.txt missing /reset-password disallow rule');
+          }
+          const sitemap = fs.readFileSync(path.join('dist', 'sitemap.xml'), 'utf8');
+          const publicSlugs = ['overview', 'quests', 'the-rules', 'training', 'study', 'ranks', 'shadow'];
+          for (const slug of publicSlugs) {
+            const pageFile = path.join('dist', slug, 'index.html');
+            if (!fs.existsSync(pageFile)) {
+              throw new Error('Missing static SEO page: ' + pageFile);
+            }
+            if (!sitemap.includes('https://stryven.vercel.app/' + slug)) {
+              throw new Error('sitemap.xml missing URL for /' + slug);
+            }
+          }
+
           console.log(
             'Verified precache manifest (' +
               manifest.urls.length +
-              ' entries) and ' +
+              ' entries), ' +
               jsFiles.length +
-              ' JS bundles.',
+              ' JS bundles, security headers, and ' +
+              publicSlugs.length +
+              ' static SEO pages.',
           );
           NODE
       - name: Install Playwright Chromium for offline smoke test
@@ -238,11 +269,34 @@ jobs:
                 }
               }
 
+              // Verify public landing page accessibility & overflow at 360px and 1280px
+              await context.setOffline(false);
+              for (const vp of [
+                { width: 360, height: 800 },
+                { width: 1280, height: 720 },
+              ]) {
+                await page.setViewportSize(vp);
+                await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+                await page.waitForTimeout(400);
+                const audit = await page.evaluate(() => ({
+                  title: document.title.trim().length > 0,
+                  hasMain: Boolean(document.querySelector('main')),
+                  hasHeading: Boolean(document.querySelector('h1')),
+                  overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+                }));
+                if (!audit.title || !audit.hasMain || !audit.hasHeading) {
+                  throw new Error('Accessibility check failed at ' + vp.width + 'px: ' + JSON.stringify(audit));
+                }
+                if (audit.overflow) {
+                  throw new Error('Horizontal overflow detected at ' + vp.width + 'px on landing page');
+                }
+              }
+
               if (errors.length > 0) {
                 throw new Error('Uncaught page errors: ' + errors.join('; '));
               }
 
-              console.log('CI offline smoke passed across all 8 application views.');
+              console.log('CI offline smoke, accessibility, and overflow checks passed across all 8 views.');
               await context.close();
             } catch (error) {
               console.error(error);

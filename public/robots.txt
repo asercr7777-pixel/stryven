@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /reset-password
+Disallow: /*?*view=auth
+Disallow: /*?*view=login
+Disallow: /*?*view=signup
+Disallow: /*?*view=reset-password
 
 Sitemap: https://stryven.vercel.app/sitemap.xml
