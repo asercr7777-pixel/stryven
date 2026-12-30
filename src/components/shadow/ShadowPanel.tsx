@@ -12,6 +12,7 @@ import {
   Pencil,
   Play,
   RefreshCw,
+  RotateCcw,
   Send,
   Sparkles,
   Square,
@@ -33,10 +34,21 @@ import type {
   ShadowRoadmapMilestone,
 } from '../../lib/shadow/types';
 import { ShadowCore } from './ShadowCore';
-import { isSttSupported, isTtsSupported } from '../../lib/shadow/voice';
-import type { ShadowSyncStatus } from '../../lib/shadow/sync';
+import { isSttSupported } from '../../lib/shadow/voice';
+import { formatShadowSyncLabel, type ShadowSyncStatus } from '../../lib/shadow/sync';
 
 type PanelTab = 'chat' | 'briefing' | 'timeline' | 'memory';
+type TimelineFilter = 'all' | 'quests' | 'workout' | 'study' | 'rules' | 'progression';
+
+const MEMORY_CATEGORIES: ReadonlyArray<{ value: ShadowMemoryItem['category']; en: string; ar: string }> = [
+  { value: 'goal', en: 'Goal', ar: 'هدف' },
+  { value: 'preference', en: 'Preference', ar: 'تفضيل' },
+  { value: 'routine', en: 'Routine', ar: 'روتين' },
+  { value: 'milestone', en: 'Milestone', ar: 'إنجاز' },
+  { value: 'obstacle', en: 'Obstacle', ar: 'تحدٍ' },
+  { value: 'coaching', en: 'Coaching', ar: 'تدريب' },
+  { value: 'summary', en: 'Summary', ar: 'ملخص' },
+];
 
 interface ShadowPanelProps {
   open: boolean;
@@ -55,20 +67,25 @@ interface ShadowPanelProps {
   roadmap: ShadowRoadmapMilestone[];
   speaking: boolean;
   speechPaused: boolean;
+  voiceLoading: boolean;
+  hasReplayAudio: boolean;
   listening: boolean;
+  sending: boolean;
   voiceError: string | null;
   reducedMotion?: boolean;
   onClose: () => void;
   onSendMessage: (text: string) => void;
+  onRetryLastMessage: () => void;
   onToggleListen: (currentDraft: string, onDraft: (next: string) => void) => void;
   onStopListening: () => void;
   onSpeakText: (text: string) => void;
+  onReplaySpeech: () => void;
   onPauseSpeech: () => void;
   onResumeSpeech: () => void;
   onStopSpeech: () => void;
   onApproveAction: (action: ShadowProposedAction) => void;
   onNavigate: (view: ViewId) => void;
-  onAddGoalMemory: (content: string) => boolean;
+  onAddGoalMemory: (content: string, category?: ShadowMemoryItem['category']) => { ok: boolean; error?: string };
   onEditMemory: (id: string, newContent: string) => boolean;
   onDeleteMemory: (id: string) => void;
   onClearMemories: () => void;
@@ -77,6 +94,7 @@ interface ShadowPanelProps {
   onExportData: () => void;
   onOpenOnboarding: () => void;
   onRefreshHealth: () => void;
+  onRefreshBriefing: () => void;
   onSyncNow: () => void;
 }
 
@@ -97,14 +115,19 @@ export function ShadowPanel({
   roadmap,
   speaking,
   speechPaused,
+  voiceLoading,
+  hasReplayAudio,
   listening,
+  sending,
   voiceError,
   reducedMotion = false,
   onClose,
   onSendMessage,
+  onRetryLastMessage,
   onToggleListen,
   onStopListening,
   onSpeakText,
+  onReplaySpeech,
   onPauseSpeech,
   onResumeSpeech,
   onStopSpeech,
@@ -119,15 +142,20 @@ export function ShadowPanel({
   onExportData,
   onOpenOnboarding,
   onRefreshHealth,
+  onRefreshBriefing,
   onSyncNow,
 }: ShadowPanelProps) {
   const [tab, setTab] = useState<PanelTab>(initialTab);
   const [draft, setDraft] = useState('');
   const [goalDraft, setGoalDraft] = useState('');
+  const [memoryCategory, setMemoryCategory] = useState<ShadowMemoryItem['category']>('goal');
   const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
   const [editingMemoryDraft, setEditingMemoryDraft] = useState('');
-  const [goalFeedback, setGoalFeedback] = useState<string | null>(null);
+  const [goalFeedback, setGoalFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'clear_chat' | 'clear_memories' | null>(null);
   const [reviewKind, setReviewKind] = useState<'daily' | 'eod' | 'weekly'>('daily');
+  const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>('all');
+  const [timelineLimit, setTimelineLimit] = useState(20);
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const isAr = prefs.language === 'ar';
 
@@ -139,39 +167,59 @@ export function ShadowPanel({
     if (open && tab === 'chat') {
       scrollEndRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
     }
-  }, [open, tab, messages.length, reducedMotion]);
+  }, [open, tab, messages.length, sending, reducedMotion]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        if (confirmAction) {
+          setConfirmAction(null);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, confirmAction, onClose]);
 
   if (!open) return null;
 
   const activeBriefing = reviewKind === 'daily' ? dailyBriefing : reviewKind === 'eod' ? endOfDayReview : weeklyReview;
   const sttAvailable = isSttSupported();
-  const ttsAvailable = isTtsSupported() && prefs.voice.ttsEnabled && prefs.voice.mode !== 'text-only';
+  const ttsAvailable = prefs.voice.ttsEnabled && prefs.voice.mode !== 'text-only';
 
   const healthLabel =
     health.status === 'configured'
-      ? isAr ? 'ذكاء متصل' : 'AI Online'
-      : health.status === 'offline'
-        ? isAr ? 'غير متصل' : 'Offline'
-        : isAr ? 'وضع محلي' : 'Local Coach';
+      ? isAr ? 'ذكاء متصل' : 'Live AI'
+      : health.status === 'connecting'
+        ? isAr ? 'جارٍ الاتصال…' : 'Connecting'
+        : health.status === 'offline'
+          ? isAr ? 'غير متصل' : 'Offline'
+          : health.status === 'error'
+            ? isAr ? 'خطأ ذكاء' : 'AI Error'
+            : health.status === 'unconfigured'
+              ? isAr ? 'مدرب محلي' : 'Local Coach'
+              : isAr ? 'غير مهيأ' : 'Not Configured';
 
   const healthTone =
     health.status === 'configured'
-      ? 'border-[#3975E8]/50 bg-[#3975E8]/15 text-[#93C5FD]'
-      : health.status === 'offline'
-        ? 'border-white/15 bg-white/5 text-ink-300'
-        : 'border-[#8C5CFF]/40 bg-[#8C5CFF]/12 text-[#C4B5FD]';
+      ? 'border-[#3975E8]/55 bg-[#3975E8]/15 text-[#93C5FD]'
+      : health.status === 'error'
+        ? 'border-danger-500/45 bg-danger-500/15 text-danger-300'
+        : health.status === 'offline'
+          ? 'border-white/15 bg-white/5 text-ink-300'
+          : 'border-[#8C5CFF]/40 bg-[#8C5CFF]/12 text-[#C4B5FD]';
+
+  const syncLabel = formatShadowSyncLabel(syncStatus.state, isAr);
+  const syncTone =
+    syncStatus.state === 'synced'
+      ? 'text-[#93C5FD]'
+      : syncStatus.state === 'error' || syncStatus.state === 'schema_missing'
+        ? 'text-danger-300'
+        : 'text-[#C4B5FD]';
 
   const quickPrompts = isAr
     ? ['إيه أهم أولوية النهارده؟', 'راجع تدريبي', 'لخّص مذاكرتي', 'وضع قواعدي في THE RULES']
@@ -180,7 +228,7 @@ export function ShadowPanel({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = draft.trim();
-    if (!clean) return;
+    if (!clean || sending) return;
     onStopListening();
     onSendMessage(clean);
     setDraft('');
@@ -189,16 +237,64 @@ export function ShadowPanel({
   const handleSaveGoal = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = goalDraft.trim();
-    if (!clean) return;
-    const ok = onAddGoalMemory(clean);
-    if (ok) {
-      setGoalDraft('');
-      setGoalFeedback(isAr ? 'تم حفظ الهدف في الذاكرة.' : 'Goal saved to Shadow Memory.');
-    } else {
-      setGoalFeedback(isAr ? 'تعذر الحفظ — تجنب إدخال كلمات مرور أو أسرار.' : 'Could not save—avoid sensitive credentials or text under 3 chars.');
+    if (!clean) {
+      setGoalFeedback({
+        kind: 'error',
+        text: isAr ? 'اكتب نص الذاكرة قبل الحفظ.' : 'Enter a memory before saving.',
+      });
+      setTimeout(() => setGoalFeedback(null), 3500);
+      return;
     }
-    setTimeout(() => setGoalFeedback(null), 3000);
+    const res = onAddGoalMemory(clean, memoryCategory);
+    if (res.ok) {
+      setGoalDraft('');
+      setGoalFeedback({
+        kind: 'success',
+        text:
+          syncStatus.state === 'synced'
+            ? isAr ? 'تم الحفظ والمزامنة مع السحابة.' : 'Saved locally and queued for cloud sync.'
+            : isAr ? 'تم الحفظ محليًا على هذا الجهاز.' : 'Saved on this device (cloud sync status shown below).',
+      });
+    } else {
+      setGoalFeedback({
+        kind: 'error',
+        text: res.error ?? (isAr ? 'تعذر حفظ الذاكرة.' : 'Could not save memory.'),
+      });
+    }
+    setTimeout(() => setGoalFeedback(null), 4000);
   };
+
+  const filteredReactions = reactions
+    .filter((rxn) => {
+      if (timelineFilter === 'all') return true;
+      if (timelineFilter === 'quests') return rxn.sourceModule === 'quests' || rxn.sourceModule === 'dashboard';
+      if (timelineFilter === 'progression') return rxn.sourceModule === 'progression' || rxn.sourceModule === 'profile';
+      return rxn.sourceModule === timelineFilter;
+    })
+    .slice()
+    .sort((a, b) => b.createdAt - a.createdAt);
+
+  const visibleReactions = filteredReactions.slice(0, timelineLimit);
+  const groupedReactions = visibleReactions.reduce<Array<{ label: string; items: ShadowReaction[] }>>((groups, rxn) => {
+    const d = new Date(rxn.createdAt);
+    const now = new Date();
+    const sameDay = (a: Date, b: Date) =>
+      a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const label = sameDay(d, now)
+      ? isAr ? 'اليوم' : 'Today'
+      : sameDay(d, yesterday)
+        ? isAr ? 'أمس' : 'Yesterday'
+        : d.toLocaleDateString(isAr ? 'ar-EG' : undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    const existing = groups.find((g) => g.label === label);
+    if (existing) {
+      existing.items.push(rxn);
+    } else {
+      groups.push({ label, items: [rxn] });
+    }
+    return groups;
+  }, []);
 
   return (
     <div
@@ -246,24 +342,39 @@ export function ShadowPanel({
           </div>
 
           <div className="flex items-center gap-1">
-            {speaking && (
+            {(speaking || voiceLoading || hasReplayAudio) && (
               <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-1.5 py-1">
-                <button
-                  type="button"
-                  onClick={speechPaused ? onResumeSpeech : onPauseSpeech}
-                  aria-label={speechPaused ? 'Resume speech' : 'Pause speech'}
-                  className="rounded p-1 text-ink-200 hover:bg-white/10"
-                >
-                  {speechPaused ? <Play size={13} /> : <Pause size={13} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={onStopSpeech}
-                  aria-label="Stop speech"
-                  className="rounded p-1 text-danger-400 hover:bg-white/10"
-                >
-                  <Square size={12} />
-                </button>
+                {voiceLoading ? (
+                  <span className="px-1 font-mono text-[10px] text-[#C4B5FD]">Omar…</span>
+                ) : speaking ? (
+                  <button
+                    type="button"
+                    onClick={speechPaused ? onResumeSpeech : onPauseSpeech}
+                    aria-label={speechPaused ? 'Resume Omar voice' : 'Pause Omar voice'}
+                    className="rounded p-1 text-ink-200 hover:bg-white/10"
+                  >
+                    {speechPaused ? <Play size={13} /> : <Pause size={13} />}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onReplaySpeech}
+                    aria-label="Replay last Omar audio"
+                    className="rounded p-1 text-ink-300 hover:bg-white/10 hover:text-ink-100"
+                  >
+                    <RotateCcw size={12} />
+                  </button>
+                )}
+                {(speaking || voiceLoading) && (
+                  <button
+                    type="button"
+                    onClick={onStopSpeech}
+                    aria-label="Stop Omar voice"
+                    className="rounded p-1 text-danger-400 hover:bg-white/10"
+                  >
+                    <Square size={12} />
+                  </button>
+                )}
               </div>
             )}
             <button
@@ -278,7 +389,11 @@ export function ShadowPanel({
         </header>
 
         {/* Sub-navigation */}
-        <nav aria-label="Shadow workspace tabs" className="grid grid-cols-4 border-b border-white/[0.08] bg-ink-950/50 px-2 pt-1.5">
+        <nav
+          role="tablist"
+          aria-label="Shadow workspace tabs"
+          className="grid grid-cols-4 border-b border-white/[0.08] bg-ink-950/50 px-2 pt-1.5"
+        >
           {([
             { id: 'chat', label: isAr ? 'محادثة' : 'Chat', icon: Sparkles },
             { id: 'briefing', label: isAr ? 'الملخص' : 'Briefing', icon: Activity },
@@ -290,7 +405,10 @@ export function ShadowPanel({
             return (
               <button
                 key={item.id}
+                role="tab"
                 type="button"
+                aria-selected={active}
+                aria-controls={`shadow-tabpanel-${item.id}`}
                 onClick={() => setTab(item.id)}
                 className={`flex items-center justify-center gap-1.5 border-b-2 px-1 py-2 text-[11px] font-semibold transition ${
                   active
@@ -308,10 +426,18 @@ export function ShadowPanel({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
           {tab === 'chat' && (
-            <>
+            <div id="shadow-tabpanel-chat" role="tabpanel" className="space-y-3">
               {health.status !== 'configured' && (
-                <div dir="ltr" className="rounded-xl border border-[#8C5CFF]/30 bg-[#8C5CFF]/10 px-3 py-2 text-left text-[11px] leading-relaxed text-ink-200">
-                  {health.detail}
+                <div dir="ltr" className="flex items-start justify-between gap-2 rounded-xl border border-[#8C5CFF]/30 bg-[#8C5CFF]/10 px-3 py-2 text-left text-[11px] leading-relaxed text-ink-200">
+                  <span>{health.detail}</span>
+                  <button
+                    type="button"
+                    onClick={onRefreshHealth}
+                    aria-label="Recheck AI provider status"
+                    className="shrink-0 rounded-md border border-white/10 p-1 text-ink-300 hover:border-[#8C5CFF]/50 hover:text-ink-100"
+                  >
+                    <RefreshCw size={11} className={health.status === 'connecting' ? 'animate-spin' : ''} />
+                  </button>
                 </div>
               )}
 
@@ -329,13 +455,18 @@ export function ShadowPanel({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {messages.map((msg) => {
+                  {messages.map((msg, idx) => {
                     const isUser = msg.role === 'user';
+                    const isLatest = idx === messages.length - 1;
+                    const msgTime = new Date(msg.createdAt).toLocaleTimeString(isAr ? 'ar-EG' : undefined, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
                     return (
                       <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
                         <div
                           dir={msg.language === 'ar' ? 'rtl' : 'ltr'}
-                          className={`max-w-[88%] rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${
+                          className={`max-w-[88%] rounded-xl border px-3 py-2.5 text-xs leading-relaxed break-words ${
                             isUser
                               ? 'border-[#3975E8]/40 bg-[#3975E8]/15 text-ink-100'
                               : 'border-white/[0.08] bg-[#101627] text-ink-200'
@@ -359,31 +490,58 @@ export function ShadowPanel({
                             </div>
                           )}
 
-                          {!isUser && (
-                            <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-mono text-ink-500">
-                              <span>
-                                {msg.source === 'ai'
-                                  ? 'AI'
-                                  : msg.source === 'achievement'
-                                    ? isAr ? 'إنجاز' : 'EVENT'
-                                    : isAr ? 'تحليل محلي' : 'LOCAL COACH'}
-                              </span>
-                              {ttsAvailable && (
-                                <button
-                                  type="button"
-                                  onClick={() => onSpeakText(msg.text)}
-                                  className="inline-flex items-center gap-1 text-ink-400 hover:text-ink-100 transition"
-                                >
-                                  <Volume2 size={11} />
-                                  <span>{isAr ? 'استمع' : 'Speak'}</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
+                          <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-mono text-ink-500">
+                            <span>
+                              {isUser
+                                ? msgTime
+                                : `${
+                                    msg.source === 'ai'
+                                      ? isAr ? 'ذكاء حي' : 'LIVE AI'
+                                      : msg.source === 'achievement'
+                                        ? isAr ? 'إنجاز' : 'EVENT'
+                                        : msg.source === 'fallback'
+                                          ? isAr ? 'احتياطي' : 'FALLBACK'
+                                          : isAr ? 'تحليل محلي' : 'LOCAL COACH'
+                                  } · ${msgTime}`}
+                            </span>
+                            {!isUser && (
+                              <div className="flex items-center gap-2">
+                                {isLatest && msg.errorCode && health.status !== 'offline' && (
+                                  <button
+                                    type="button"
+                                    disabled={sending}
+                                    onClick={onRetryLastMessage}
+                                    className="inline-flex items-center gap-1 text-[#C4B5FD] hover:text-white disabled:opacity-40"
+                                  >
+                                    <RotateCcw size={10} />
+                                    <span>{isAr ? 'إعادة' : 'Retry'}</span>
+                                  </button>
+                                )}
+                                {ttsAvailable && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSpeakText(msg.text)}
+                                    className="inline-flex items-center gap-1 text-ink-400 hover:text-ink-100 transition"
+                                  >
+                                    <Volume2 size={11} />
+                                    <span>{isAr ? 'استمع' : 'Speak'}</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
                   })}
+                  {sending && (
+                    <div className="flex items-start">
+                      <div className="inline-flex items-center gap-2 rounded-xl border border-[#8C5CFF]/30 bg-[#101627] px-3 py-2 text-[11px] text-[#C4B5FD]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#8C5CFF] animate-pulse" />
+                        <span>{isAr ? 'Shadow يفكر…' : 'Shadow is thinking…'}</span>
+                      </div>
+                    </div>
+                  )}
                   <div ref={scrollEndRef} />
                 </div>
               )}
@@ -393,18 +551,19 @@ export function ShadowPanel({
                   <button
                     key={prompt}
                     type="button"
+                    disabled={sending}
                     onClick={() => onSendMessage(prompt)}
-                    className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-ink-300 hover:border-[#8C5CFF]/50 hover:text-ink-100 transition"
+                    className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-ink-300 hover:border-[#8C5CFF]/50 hover:text-ink-100 disabled:opacity-40 transition"
                   >
                     {prompt}
                   </button>
                 ))}
               </div>
-            </>
+            </div>
           )}
 
           {tab === 'briefing' && (
-            <div className="space-y-4">
+            <div id="shadow-tabpanel-briefing" role="tabpanel" className="space-y-4">
               <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-white/[0.08] bg-ink-950/70 p-1">
                 {([
                   { id: 'daily', label: isAr ? 'اليومي' : 'Daily' },
@@ -424,19 +583,73 @@ export function ShadowPanel({
                 ))}
               </div>
 
+              {/* Verified Daily Overview strip */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  {
+                    label: isAr ? 'المهام' : 'Quests',
+                    value: `${context.quests.completedToday}/${context.quests.activeCount}`,
+                  },
+                  {
+                    label: isAr ? 'المذاكرة' : 'Study',
+                    value: `${context.study.todayMinutes}m`,
+                  },
+                  {
+                    label: isAr ? 'التدريب' : 'Training',
+                    value: context.training.workoutsCompletedToday > 0 ? (isAr ? 'مكتمل' : 'Done') : (isAr ? 'جاهز' : 'Open'),
+                  },
+                  {
+                    label: isAr ? 'القواعد' : 'Rules',
+                    value: `${context.rules.todayCompletions}`,
+                  },
+                  {
+                    label: isAr ? 'السلسلة' : 'Streak',
+                    value: `${context.streak}d`,
+                  },
+                  {
+                    label: isAr ? 'الخبرة' : 'XP',
+                    value: `${context.xp.toLocaleString()}`,
+                  },
+                ].map((stat) => (
+                  <div key={stat.label} className="rounded-lg border border-white/[0.08] bg-ink-950/60 px-2.5 py-2">
+                    <p className="font-mono text-[9px] uppercase tracking-wider text-ink-500">{stat.label}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-ink-100 tabular-nums">{stat.value}</p>
+                  </div>
+                ))}
+              </div>
+
               <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0D1322] p-3.5">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-display text-sm font-bold text-ink-100">{activeBriefing.headline}</h3>
-                  {ttsAvailable && (
+                  <div className="min-w-0">
+                    <h3 className="font-display text-sm font-bold text-ink-100">{activeBriefing.headline}</h3>
+                    <p className="mt-0.5 font-mono text-[10px] text-ink-500">
+                      {isAr ? 'بيانات موثّقة · تحليل محلي' : 'Verified data · Local analysis'} ·{' '}
+                      {new Date(activeBriefing.generatedAt).toLocaleTimeString(isAr ? 'ar-EG' : undefined, {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      onClick={() => onSpeakText(`${activeBriefing.summary} ${activeBriefing.nextStep}`)}
-                      className="rounded-lg border border-white/10 p-1.5 text-ink-300 hover:text-ink-100"
-                      aria-label="Read briefing aloud"
+                      onClick={onRefreshBriefing}
+                      aria-label="Refresh briefing"
+                      className="rounded-lg border border-white/10 p-1.5 text-ink-300 hover:border-[#8C5CFF]/50 hover:text-ink-100"
                     >
-                      <Volume2 size={13} />
+                      <RefreshCw size={12} />
                     </button>
-                  )}
+                    {ttsAvailable && (
+                      <button
+                        type="button"
+                        onClick={() => onSpeakText(`${activeBriefing.summary} ${activeBriefing.nextStep}`)}
+                        className="rounded-lg border border-white/10 p-1.5 text-ink-300 hover:text-ink-100"
+                        aria-label="Read briefing aloud"
+                      >
+                        <Volume2 size={13} />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs leading-relaxed text-ink-200">{activeBriefing.summary}</p>
                 <div className="space-y-1.5">
@@ -510,57 +723,115 @@ export function ShadowPanel({
           )}
 
           {tab === 'timeline' && (
-            <div className="space-y-2.5">
-              {reactions.length === 0 ? (
+            <div id="shadow-tabpanel-timeline" role="tabpanel" className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {([
+                  { id: 'all', label: isAr ? 'الكل' : 'All' },
+                  { id: 'quests', label: isAr ? 'المهام' : 'Quests' },
+                  { id: 'workout', label: isAr ? 'التدريب' : 'Training' },
+                  { id: 'study', label: isAr ? 'المذاكرة' : 'Study' },
+                  { id: 'rules', label: isAr ? 'القواعد' : 'Rules' },
+                  { id: 'progression', label: isAr ? 'الرتب' : 'Ranks' },
+                ] as const).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      setTimelineFilter(f.id);
+                      setTimelineLimit(20);
+                    }}
+                    className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+                      timelineFilter === f.id
+                        ? 'border-[#8C5CFF]/60 bg-[#8C5CFF]/20 text-ink-100'
+                        : 'border-white/10 bg-white/[0.02] text-ink-400 hover:text-ink-200'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {filteredReactions.length === 0 ? (
                 <div className="rounded-xl border border-white/[0.08] bg-ink-950/60 p-5 text-center space-y-2">
                   <p className="text-xs font-semibold text-ink-200">
-                    {isAr ? 'لا توجد إنجازات مسجّلة بعد.' : 'No reactions recorded yet.'}
+                    {isAr ? 'لا توجد إنجازات مطابقة بعد.' : 'No verified events recorded yet.'}
                   </p>
                   <p className="text-[11px] text-ink-400">
                     {isAr
                       ? 'بمجرد إكمال مهمة أو تمرين أو جلسة مذاكرة أو قاعدة شخصية، سيظهر رد Shadow هنا فورًا.'
-                      : 'Complete a quest, workout, study session, or Personal Rule—Shadow logs verified reactions here immediately.'}
+                      : 'Complete a quest, workout, study session, or Personal Rule—Shadow logs verified events here immediately.'}
                   </p>
                 </div>
               ) : (
-                reactions.map((rxn) => (
-                  <article
-                    key={rxn.id}
-                    dir={rxn.language === 'ar' ? 'rtl' : 'ltr'}
-                    className="rounded-xl border border-white/[0.08] bg-[#0D1322] p-3 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-ink-400">
-                      <span className="uppercase text-[#8C5CFF]">
-                        {rxn.sourceModule} · {rxn.importance.replace('_', ' ')}
-                      </span>
-                      <span>{new Date(rxn.createdAt).toLocaleString()}</span>
+                <div className="space-y-3">
+                  {groupedReactions.map((group) => (
+                    <div key={group.label} className="space-y-2">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-500 px-0.5">
+                        {group.label}
+                      </p>
+                      {group.items.map((rxn) => (
+                        <article
+                          key={rxn.id}
+                          dir={rxn.language === 'ar' ? 'rtl' : 'ltr'}
+                          className="rounded-xl border border-white/[0.08] bg-[#0D1322] p-3 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-ink-400">
+                            <span className="uppercase text-[#8C5CFF]">
+                              {rxn.sourceModule} · {rxn.importance.replace('_', ' ')}
+                            </span>
+                            <span>
+                              {new Date(rxn.createdAt).toLocaleTimeString(isAr ? 'ar-EG' : undefined, {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-ink-200">{rxn.text}</p>
+                          {ttsAvailable && (
+                            <button
+                              type="button"
+                              onClick={() => onSpeakText(rxn.text)}
+                              className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-400 hover:text-ink-100"
+                            >
+                              <Volume2 size={11} />
+                              <span>{isAr ? 'استمع' : 'Speak'}</span>
+                            </button>
+                          )}
+                        </article>
+                      ))}
                     </div>
-                    <p className="text-xs leading-relaxed text-ink-200">{rxn.text}</p>
-                    {ttsAvailable && (
-                      <button
-                        type="button"
-                        onClick={() => onSpeakText(rxn.text)}
-                        className="inline-flex items-center gap-1 text-[10px] font-medium text-ink-400 hover:text-ink-100"
-                      >
-                        <Volume2 size={11} />
-                        <span>{isAr ? 'استمع' : 'Speak'}</span>
-                      </button>
-                    )}
-                  </article>
-                ))
+                  ))}
+                  {filteredReactions.length > timelineLimit && (
+                    <button
+                      type="button"
+                      onClick={() => setTimelineLimit((n) => n + 20)}
+                      className="btn-ghost w-full !min-h-[34px] text-[11px]"
+                    >
+                      {isAr
+                        ? `عرض المزيد (${filteredReactions.length - timelineLimit})`
+                        : `Load older (${filteredReactions.length - timelineLimit} more)`}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
 
           {tab === 'memory' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-ink-950/60 p-3">
-                <div>
+            <div id="shadow-tabpanel-memory" role="tabpanel" className="space-y-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-ink-950/60 p-3">
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink-100">
                     {isAr ? 'الذاكرة طويلة المدى' : 'Long-Term Memory'}
                   </p>
                   <p className="text-[11px] text-ink-400">
-                    {isAr ? 'تحفظ أهدافك وتفضيلاتك بدون تخزين أسرار.' : 'Stores goals & coaching context (never passwords or keys).'}
+                    {prefs.memoryEnabled
+                      ? isAr
+                        ? 'تحفظ أهدافك وتفضيلاتك بدون تخزين أسرار.'
+                        : 'Stores goals & coaching context (never passwords or keys).'
+                      : isAr
+                        ? 'متوقفة: لا تُحفظ ذكريات جديدة ولا تُرسل للمحادثة. البيانات الحالية محفوظة بأمان.'
+                        : 'Paused: no new memories saved or sent as context. Existing items remain safely stored.'}
                   </p>
                 </div>
                 <button
@@ -568,7 +839,7 @@ export function ShadowPanel({
                   role="switch"
                   aria-checked={prefs.memoryEnabled}
                   onClick={() => onToggleMemoryEnabled(!prefs.memoryEnabled)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                     prefs.memoryEnabled ? 'bg-[#8C5CFF] text-white' : 'bg-white/10 text-ink-400'
                   }`}
                 >
@@ -577,12 +848,24 @@ export function ShadowPanel({
               </div>
 
               <form onSubmit={handleSaveGoal} className="space-y-1.5">
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
+                  <select
+                    value={memoryCategory}
+                    onChange={(e) => setMemoryCategory(e.target.value as ShadowMemoryItem['category'])}
+                    aria-label="Memory category"
+                    className="rounded-lg border border-white/12 bg-ink-950/90 px-2 py-2 text-[11px] text-ink-200 focus:border-[#8C5CFF] focus:outline-none"
+                  >
+                    {MEMORY_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {isAr ? c.ar : c.en}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     value={goalDraft}
                     onChange={(e) => setGoalDraft(e.target.value)}
-                    maxLength={240}
+                    maxLength={500}
                     placeholder={isAr ? 'أضف هدفًا شخصيًا للذاكرة…' : 'Add a personal goal for Shadow…'}
                     className="min-w-0 flex-1 rounded-lg border border-white/12 bg-ink-950/80 px-3 py-2 text-xs text-ink-100 placeholder:text-ink-500 focus:border-[#8C5CFF] focus:outline-none"
                   />
@@ -590,25 +873,40 @@ export function ShadowPanel({
                     {isAr ? 'حفظ' : 'Save'}
                   </button>
                 </div>
-                {goalFeedback && <p className="text-[11px] text-accent-400">{goalFeedback}</p>}
+                {goalFeedback && (
+                  <p
+                    role={goalFeedback.kind === 'error' ? 'alert' : 'status'}
+                    className={`text-[11px] ${goalFeedback.kind === 'error' ? 'text-danger-300' : 'text-[#93C5FD]'}`}
+                  >
+                    {goalFeedback.text}
+                  </p>
+                )}
               </form>
 
-              <div dir="ltr" className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-ink-950/60 px-3 py-2 text-[11px]">
-                <span className="min-w-0 truncate text-ink-300">
-                  Sync:{' '}
-                  <strong className="font-mono text-[#C4B5FD]">
-                    {syncStatus.state.replace('_', ' ')}
-                    {syncStatus.pendingCount > 0 ? ` (${syncStatus.pendingCount})` : ''}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={onSyncNow}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-ink-200 hover:border-[#8C5CFF]/50"
-                >
-                  <RefreshCw size={11} className={syncStatus.state === 'syncing' ? 'animate-spin' : ''} />
-                  <span>Sync</span>
-                </button>
+              <div dir="ltr" className="space-y-1.5 rounded-xl border border-white/[0.08] bg-ink-950/60 px-3 py-2 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-ink-300">
+                    Sync:{' '}
+                    <strong className={`font-mono ${syncTone}`}>
+                      {syncLabel}
+                      {syncStatus.pendingCount > 0 ? ` (${syncStatus.pendingCount})` : ''}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onSyncNow}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-ink-200 hover:border-[#8C5CFF]/50"
+                  >
+                    <RefreshCw size={11} className={syncStatus.state === 'syncing' ? 'animate-spin' : ''} />
+                    <span>{syncStatus.state === 'error' ? 'Retry' : 'Sync'}</span>
+                  </button>
+                </div>
+                <p className="text-[10px] leading-relaxed text-ink-400">
+                  {syncStatus.detail}
+                  {syncStatus.lastSyncedAt
+                    ? ` · Last synced ${new Date(syncStatus.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : ''}
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -624,9 +922,17 @@ export function ShadowPanel({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-[#3975E8]">
-                            {m.layer.replace('_', ' ')} · {m.category}
-                          </span>
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="font-mono text-[10px] uppercase tracking-wider text-[#3975E8]">
+                              {m.layer.replace('_', ' ')} · {m.category}
+                            </span>
+                            <span className="font-mono text-[9px] text-ink-500">
+                              {new Date(m.updatedAt).toLocaleDateString(isAr ? 'ar-EG' : undefined, {
+                                month: 'short',
+                                day: 'numeric',
+                              })}
+                            </span>
+                          </div>
                           {editingMemoryId === m.id ? (
                             <div className="mt-1.5 space-y-2">
                               <textarea
@@ -645,11 +951,16 @@ export function ShadowPanel({
                                     if (ok) {
                                       setEditingMemoryId(null);
                                       setEditingMemoryDraft('');
-                                      setGoalFeedback(isAr ? 'تم تحديث الذاكرة.' : 'Memory updated.');
+                                      setGoalFeedback({ kind: 'success', text: isAr ? 'تم تحديث الذاكرة.' : 'Memory updated.' });
                                     } else {
-                                      setGoalFeedback(isAr ? 'تعذر التحديث — تجنب كلمات المرور أو الأسرار.' : 'Update rejected—avoid sensitive credentials or text under 3 chars.');
+                                      setGoalFeedback({
+                                        kind: 'error',
+                                        text: isAr
+                                          ? 'تعذر التحديث — تجنب كلمات المرور أو الأسرار.'
+                                          : 'Update rejected—avoid sensitive credentials or text under 3 chars.',
+                                      });
                                     }
-                                    setTimeout(() => setGoalFeedback(null), 3000);
+                                    setTimeout(() => setGoalFeedback(null), 3500);
                                   }}
                                   className="btn-primary !min-h-[30px] px-2.5 text-[11px]"
                                 >
@@ -668,7 +979,7 @@ export function ShadowPanel({
                               </div>
                             </div>
                           ) : (
-                            <p className="mt-0.5 text-xs text-ink-200">{m.content}</p>
+                            <p className="mt-0.5 text-xs text-ink-200 break-words">{m.content}</p>
                           )}
                         </div>
                         {editingMemoryId !== m.id && (
@@ -700,6 +1011,51 @@ export function ShadowPanel({
                 )}
               </div>
 
+              {confirmAction && (
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 space-y-2.5"
+                >
+                  <p className="text-xs font-semibold text-ink-100">
+                    {confirmAction === 'clear_chat'
+                      ? isAr ? 'تأكيد مسح المحادثة؟' : 'Clear conversation history?'
+                      : isAr ? 'تأكيد مسح كل الذكريات؟' : 'Clear all Shadow memories?'}
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-ink-300">
+                    {confirmAction === 'clear_chat'
+                      ? isAr
+                        ? 'سيتم مسح رسائل المحادثة فقط. لن يتم حذف الذكريات أو التفضيلات أو الإنجازات.'
+                        : 'Removes chat messages only. Your saved memories, preferences, timeline events, and STRYVEN progress are untouched.'
+                      : isAr
+                        ? 'سيتم مسح كل ذكريات Shadow المحفوظة فقط. لن يتم مسح المحادثة أو بيانات حسابك.'
+                        : 'Removes your saved Shadow memories locally and in cloud sync queue. Chat history, preferences, and STRYVEN progress stay intact.'}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirmAction === 'clear_chat') onClearMessages();
+                        else onClearMemories();
+                        setConfirmAction(null);
+                      }}
+                      className="rounded-lg border border-danger-500/60 bg-danger-500/25 px-3 py-1.5 text-[11px] font-semibold text-danger-200 hover:bg-danger-500/35"
+                    >
+                      {confirmAction === 'clear_chat'
+                        ? isAr ? 'نعم، امسح المحادثة' : 'Yes, Clear Chat'
+                        : isAr ? 'نعم، امسح الذكريات' : 'Yes, Clear Memories'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction(null)}
+                      className="btn-ghost !min-h-[30px] px-3 text-[11px]"
+                    >
+                      {isAr ? 'إلغاء' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2 pt-2 border-t border-white/[0.08]">
                 <button
                   type="button"
@@ -711,14 +1067,14 @@ export function ShadowPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={onClearMessages}
+                  onClick={() => setConfirmAction('clear_chat')}
                   className="btn-ghost !min-h-[34px] px-3 text-[11px]"
                 >
                   {isAr ? 'مسح المحادثة' : 'Clear Chat'}
                 </button>
                 <button
                   type="button"
-                  onClick={onClearMemories}
+                  onClick={() => setConfirmAction('clear_memories')}
                   className="btn-ghost !min-h-[34px] px-3 text-[11px] text-danger-400 hover:border-danger-500/40"
                 >
                   {isAr ? 'مسح الذاكرة' : 'Clear Memories'}
@@ -772,7 +1128,7 @@ export function ShadowPanel({
               />
               <button
                 type="submit"
-                disabled={!draft.trim()}
+                disabled={!draft.trim() || sending}
                 aria-label="Send message to Shadow"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8C5CFF] text-white transition hover:bg-[#7A49F0] disabled:opacity-40"
               >

@@ -68,6 +68,8 @@ jobs:
             /service_role_key['"]?\s*[:=]\s*['"][^'"]+['"]/i,
             /VAPID_PRIVATE_KEY['"]?\s*[:=]\s*['"][^'"]+['"]/i,
             /GEMINI_API_KEY['"]?\s*[:=]\s*['"][^'"]+['"]/i,
+            /ELEVENLABS_API_KEY['"]?\s*[:=]\s*['"][^'"]+['"]/i,
+            /xi-api-key/i,
             /x-goog-api-key/i,
             /AIza[0-9A-Za-z_-]{35}/,
           ];

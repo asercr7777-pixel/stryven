@@ -23,6 +23,8 @@ import {
 import {
   computeShadowBackoffMs,
   enqueueShadowSyncOp,
+  formatShadowSyncLabel,
+  getPendingDestructiveGuards,
   isShadowSyncOpReady,
   isValidUuid,
   mapPrefsToRow,
@@ -35,6 +37,7 @@ import {
   removeShadowSyncOp,
   sanitizeQuietHoursTimezone,
 } from './shadow/sync.ts';
+import { exportShadowDataPayload } from './shadow/storage.ts';
 import {
   buildAchievementIdempotencyKey,
   buildReactionFromEvent,
@@ -52,7 +55,13 @@ import {
   isWithinQuietHours,
   validateProposedAction,
 } from './shadow/coaching.ts';
-import { chunkSpeechText, getSpeechLocale, selectShadowVoice } from './shadow/voice.ts';
+import {
+  SHADOW_OFFICIAL_VOICE,
+  chunkSpeechText,
+  getSpeechLocale,
+  selectShadowVoice,
+  speakShadowText,
+} from './shadow/voice.ts';
 import { base64UrlToUint8Array, buildSafeNotificationUrl, isValidVapidPublicKey } from './shadow/push.ts';
 import type { ShadowContextSnapshot } from './shadow/types.ts';
 
@@ -487,6 +496,9 @@ test('Shadow client source contains zero @google/genai imports, zero API keys, a
       assert.equal(content.includes('@google/genai'), false, `${file} must not bundle @google/genai in client`);
       assert.equal(/AIza[0-9A-Za-z_-]{20,}/.test(content), false, `${file} must not contain hardcoded API keys`);
       assert.equal(/VAPID_PRIVATE_KEY/.test(content), false, `${file} must never reference VAPID_PRIVATE_KEY in client code`);
+      assert.equal(/xi-api-key/i.test(content), false, `${file} must never send xi-api-key from client code`);
+      assert.equal(/ELEVENLABS_API_KEY['"]?\s*[:=]\s*['"][^'"]+['"]/i.test(content), false, `${file} must never hardcode ELEVENLABS_API_KEY`);
+      assert.equal(/\bsk_[0-9a-zA-Z]{20,}\b/.test(content), false, `${file} must never contain an ElevenLabs secret key`);
       assert.equal(/<img\b/i.test(content), false, `${file} must remain abstract SVG/CSS without human image portraits`);
     }
   }
@@ -636,4 +648,148 @@ test('Edge Functions enforce SSRF/rate limits, timezone quiet hours, enum allowl
   assert.ok(aiFn.includes('AbortController'), 'shadow-ai must enforce upstream timeout');
   assert.ok(aiFn.includes('gemini-2.5-flash'), 'shadow-ai should default to gemini-2.5-flash');
   assert.equal(aiFn.includes('aistudio-build'), false, 'shadow-ai must not send aistudio-build User-Agent');
+});
+
+test('Official Omar voice spec, consent default, sync round-trip, no silent browser fallback, and shadow-tts security', () => {
+  assert.equal(SHADOW_OFFICIAL_VOICE.name, 'Omar');
+  assert.equal(SHADOW_OFFICIAL_VOICE.provider, 'elevenlabs');
+  assert.equal(SHADOW_OFFICIAL_VOICE.voiceId, 'erFJevGCT0rMZPhBbaep');
+  assert.equal(SHADOW_OFFICIAL_VOICE.modelId, 'eleven_multilingual_v2');
+  assert.equal(
+    SHADOW_OFFICIAL_VOICE.testPhrase,
+    'أهلًا، أنا Shadow. أنا هنا علشان أساعدك تراجع تقدمك، ترتب أولوياتك، وتاخد خطوتك الجاية بثبات.',
+  );
+
+  // Default external TTS consent must be explicitly false
+  const defaults = createDefaultShadowPreferences();
+  assert.equal(defaults.voice.provider, 'elevenlabs');
+  assert.equal(defaults.voice.preferredVoiceName, 'Omar');
+  assert.equal(defaults.voice.externalTtsConsent, false);
+  assert.equal(defaults.voice.speechRate, 0.98);
+
+  // Round-trip consent and clamped speed through sync mapper
+  const prefs = createDefaultShadowPreferences();
+  prefs.voice.externalTtsConsent = true;
+  prefs.voice.speechRate = 1.5; // should clamp to 1.2
+  const row = mapPrefsToRow('u1', prefs);
+  assert.equal(row.voice_rate, 1.2);
+  const restored = mapRowToPrefs({ ...row, updated_at: new Date(7000).toISOString() }, createDefaultShadowPreferences());
+  assert.equal(restored.voice.externalTtsConsent, true);
+  assert.equal(restored.voice.provider, 'elevenlabs');
+  assert.equal(restored.voice.speechRate, 1.2);
+
+  // Legacy row missing externalTtsConsent must restore safely to false
+  const legacyRow = { ...row, reactions: {} };
+  const legacyRestored = mapRowToPrefs(legacyRow, createDefaultShadowPreferences());
+  assert.equal(legacyRestored.voice.externalTtsConsent, false);
+
+  // speakShadowText must NEVER silently fall back to browser SpeechSynthesis
+  let reportedError: string | null = null;
+  const ok = speakShadowText({
+    text: 'أهلًا، أنا Shadow.',
+    language: 'ar',
+    voicePrefs: prefs.voice,
+    onError: (msg) => {
+      reportedError = msg;
+    },
+  });
+  assert.equal(ok, false);
+  assert.ok(reportedError && /Omar|ElevenLabs/i.test(reportedError), 'Must report honest error instead of browser fallback');
+
+  // Verify shadow-tts Edge Function security posture
+  const ttsFn = fs.readFileSync(path.join(ROOT, 'supabase', 'functions', 'shadow-tts', 'index.ts'), 'utf8');
+  assert.ok(ttsFn.includes('authenticateUser'), 'shadow-tts must authenticate requests via JWT');
+  assert.ok(ttsFn.includes('CONSENT_REQUIRED'), 'shadow-tts must enforce explicit user consent');
+  assert.ok(ttsFn.includes('MAX_TEXT_CHARS = 800'), 'shadow-tts must bound request text length');
+  assert.ok(ttsFn.includes('checkRateLimit'), 'shadow-tts must enforce per-user rate limiting');
+  assert.ok(ttsFn.includes('AbortController'), 'shadow-tts must enforce upstream timeout');
+  assert.ok(ttsFn.includes('TTS_UNCONFIGURED'), 'shadow-tts must report unconfigured status honestly');
+  assert.ok(ttsFn.includes('VOICE_ACCESS_DENIED'), 'shadow-tts must map 401/403 Voice Library permission failures');
+  assert.ok(ttsFn.includes("'xi-api-key': apiKey"), 'shadow-tts must forward ElevenLabs key strictly server-side');
+  assert.ok(ttsFn.includes('eleven_multilingual_v2'), 'shadow-tts must use eleven_multilingual_v2');
+  assert.equal(/console\.(log|info|warn|error)\(/.test(ttsFn), false, 'shadow-tts must never log user conversation text or secrets');
+
+  const envExample = fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8');
+  assert.equal(/^ELEVENLABS_API_KEY=\S+/m.test(envExample), false, '.env.example must never hold a real ElevenLabs API key');
+});
+
+test('Sync labels, anti-resurrection queue guards, non-schema error honesty, export isolation, and 4-tab palette integrity', () => {
+  assert.equal(formatShadowSyncLabel('synced'), 'Synced');
+  assert.equal(formatShadowSyncLabel('syncing'), 'Syncing');
+  assert.equal(formatShadowSyncLabel('offline'), 'Offline — Changes Saved Locally');
+  assert.equal(formatShadowSyncLabel('error'), 'Sync Failed');
+  assert.equal(formatShadowSyncLabel('auth_required'), 'Authentication Required');
+  assert.equal(formatShadowSyncLabel('schema_missing'), 'Schema Missing');
+  assert.equal(formatShadowSyncLabel('not_configured'), 'Not Configured');
+
+  // Offline clear_memories must purge pending upsert_memory & delete_memory ops for same user
+  const memA = createMemoryItem({
+    userId: 'u1',
+    layer: 'long_term',
+    category: 'goal',
+    key: 'goal-a',
+    content: 'Train 4x weekly',
+    now: 1000,
+  })!;
+  const memB = createMemoryItem({
+    userId: 'u1',
+    layer: 'long_term',
+    category: 'routine',
+    key: 'routine-b',
+    content: 'Read before sleep',
+    now: 1100,
+  })!;
+
+  let q = enqueueShadowSyncOp([], { userId: 'u1', kind: 'upsert_memory', dedupeKey: 'm1', payload: { memory: memA } }, 1000);
+  q = enqueueShadowSyncOp(q, { userId: 'u1', kind: 'upsert_memory', dedupeKey: 'm2', payload: { memory: memB } }, 1100);
+  // Deleting memA removes its queued upsert and sets delete guard
+  q = enqueueShadowSyncOp(q, { userId: 'u1', kind: 'delete_memory', dedupeKey: `del-mem:${memA.id}`, payload: { memoryId: memA.id } }, 1200);
+  assert.equal(q.some((op) => op.kind === 'upsert_memory' && (op.payload.memory as { id: string }).id === memA.id), false);
+  const delGuards = getPendingDestructiveGuards(q, 'u1');
+  assert.equal(delGuards.deletedMemoryIds.has(memA.id), true);
+  assert.equal(delGuards.hasClearMemories, false);
+
+  // Clearing all memories removes queued upserts & deletes and sets clear guard
+  q = enqueueShadowSyncOp(q, { userId: 'u1', kind: 'clear_memories', dedupeKey: 'clear-mem:u1', payload: {} }, 1300);
+  assert.equal(q.length, 1);
+  assert.equal(q[0].kind, 'clear_memories');
+  assert.equal(getPendingDestructiveGuards(q, 'u1').hasClearMemories, true);
+
+  // Clearing messages purges queued upsert_message ops
+  let mq = enqueueShadowSyncOp([], { userId: 'u1', kind: 'upsert_message', dedupeKey: 'msg:1', payload: {} }, 1000);
+  mq = enqueueShadowSyncOp(mq, { userId: 'u1', kind: 'clear_messages', dedupeKey: 'clear-msg:u1', payload: {} }, 1100);
+  assert.equal(mq.length, 1);
+  assert.equal(getPendingDestructiveGuards(mq, 'u1').hasClearMessages, true);
+
+  // Export payload must include schemaVersion/exportTimestamp and isolate strictly to active userId
+  const exported = exportShadowDataPayload({
+    userId: 'u1',
+    prefs: createDefaultShadowPreferences(),
+    memories: [memA, { ...memB, userId: 'u2' }],
+    reactions: [],
+    messages: [],
+  });
+  assert.equal(exported.schemaVersion, '1.1');
+  assert.ok(exported.exportTimestamp);
+  assert.equal(exported.memories.length, 1);
+  assert.equal(exported.memories[0].userId, 'u1');
+
+  // cloudClient must fail honestly on non-schema errors and expose authRequired
+  const cloudSrc = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'shadow', 'cloudClient.ts'), 'utf8');
+  assert.ok(cloudSrc.includes('authRequired: true'));
+  assert.ok(cloudSrc.includes('if (anyError) {'));
+
+  // shadow-ai must map upstream auth/model/rate errors cleanly
+  const aiSrc = fs.readFileSync(path.join(ROOT, 'supabase', 'functions', 'shadow-ai', 'index.ts'), 'utf8');
+  assert.ok(aiSrc.includes('PROVIDER_AUTH_FAILED'));
+  assert.ok(aiSrc.includes('MODEL_NOT_FOUND'));
+  assert.ok(aiSrc.includes('PROVIDER_RATE_LIMITED'));
+
+  // ShadowPanel must keep all 4 tabs, alertdialog confirmations, and zero warm amber/yellow/emerald accents
+  const panelSrc = fs.readFileSync(path.join(ROOT, 'src', 'components', 'shadow', 'ShadowPanel.tsx'), 'utf8');
+  assert.ok(panelSrc.includes("id: 'chat'") && panelSrc.includes("id: 'briefing'") && panelSrc.includes("id: 'timeline'") && panelSrc.includes("id: 'memory'"));
+  assert.ok(panelSrc.includes('role="alertdialog"'));
+  assert.ok(panelSrc.includes("setConfirmAction('clear_chat')"));
+  assert.ok(panelSrc.includes("setConfirmAction('clear_memories')"));
+  assert.equal(/\b(amber|yellow|orange|emerald)-\d{2,3}\b/.test(panelSrc), false, 'ShadowPanel must not use warm amber/yellow/orange/emerald accents');
 });

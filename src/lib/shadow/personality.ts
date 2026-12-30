@@ -52,9 +52,11 @@ export function createDefaultShadowPreferences(): ShadowPreferences {
       mode: 'text-and-voice',
       ttsEnabled: true,
       spokenAchievements: false,
-      speechRate: 0.96,
+      speechRate: 0.98,
       volume: 0.9,
-      preferredVoiceName: null,
+      preferredVoiceName: 'Omar',
+      provider: 'elevenlabs',
+      externalTtsConsent: false,
     },
     reactions: {
       inAppEnabled: true,

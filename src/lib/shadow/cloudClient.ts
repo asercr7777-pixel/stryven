@@ -52,6 +52,7 @@ async function hasLiveCloudAuth(): Promise<boolean> {
 export interface ShadowCloudHydrationResult {
   ok: boolean;
   schemaMissing: boolean;
+  authRequired: boolean;
   offline: boolean;
   localOnly: boolean;
   conversationId: string | null;
@@ -116,6 +117,7 @@ export async function hydrateShadowFromCloud(params: {
     return {
       ok: false,
       schemaMissing: false,
+      authRequired: false,
       offline: false,
       localOnly: true,
       conversationId: params.cachedConversationId,
@@ -124,12 +126,14 @@ export async function hydrateShadowFromCloud(params: {
       memories: [],
       reactions: [],
       devices: [],
+      error: 'Cloud sync is not configured for this environment.',
     };
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return {
       ok: false,
       schemaMissing: false,
+      authRequired: false,
       offline: true,
       localOnly: false,
       conversationId: params.cachedConversationId,
@@ -144,14 +148,16 @@ export async function hydrateShadowFromCloud(params: {
     return {
       ok: false,
       schemaMissing: false,
+      authRequired: true,
       offline: false,
-      localOnly: true,
+      localOnly: false,
       conversationId: params.cachedConversationId,
       prefs: null,
       messages: [],
       memories: [],
       reactions: [],
       devices: [],
+      error: 'Sign in with a cloud account to sync Shadow across devices.',
     };
   }
 
@@ -165,6 +171,7 @@ export async function hydrateShadowFromCloud(params: {
       return {
         ok: false,
         schemaMissing: true,
+        authRequired: false,
         offline: false,
         localOnly: false,
         conversationId: params.cachedConversationId,
@@ -173,7 +180,7 @@ export async function hydrateShadowFromCloud(params: {
         memories: [],
         reactions: [],
         devices: [],
-        error: 'Shadow database migration has not been applied on Supabase yet.',
+        error: 'Shadow tables/columns are missing on Supabase. Apply migrations 20261229000000 and 20261230000000.',
       };
     }
 
@@ -212,6 +219,7 @@ export async function hydrateShadowFromCloud(params: {
       return {
         ok: false,
         schemaMissing: true,
+        authRequired: false,
         offline: false,
         localOnly: false,
         conversationId: conv.id,
@@ -220,7 +228,23 @@ export async function hydrateShadowFromCloud(params: {
         memories: [],
         reactions: [],
         devices: [],
-        error: 'Shadow database migration is pending on Supabase.',
+        error: 'Shadow tables/columns are missing on Supabase. Apply migrations 20261229000000 and 20261230000000.',
+      };
+    }
+    if (anyError) {
+      return {
+        ok: false,
+        schemaMissing: false,
+        authRequired: anyError.code === '42501' || anyError.code === 'PGRST301',
+        offline: false,
+        localOnly: false,
+        conversationId: conv.id,
+        prefs: null,
+        messages: [],
+        memories: [],
+        reactions: [],
+        devices: [],
+        error: anyError.message || 'Could not read Shadow records from cloud.',
       };
     }
 
@@ -249,6 +273,7 @@ export async function hydrateShadowFromCloud(params: {
     return {
       ok: true,
       schemaMissing: false,
+      authRequired: false,
       offline: false,
       localOnly: false,
       conversationId: conv.id,
@@ -262,6 +287,7 @@ export async function hydrateShadowFromCloud(params: {
     return {
       ok: false,
       schemaMissing: false,
+      authRequired: false,
       offline: false,
       localOnly: false,
       conversationId: params.cachedConversationId,

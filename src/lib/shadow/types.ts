@@ -83,9 +83,11 @@ export interface ShadowVoicePrefs {
   mode: ShadowVoiceMode;
   ttsEnabled: boolean;
   spokenAchievements: boolean;
-  speechRate: number; // 0.7 - 1.5
+  speechRate: number; // 0.7 - 1.2 for ElevenLabs Omar voice
   volume: number; // 0 - 1
   preferredVoiceName: string | null;
+  provider?: 'elevenlabs';
+  externalTtsConsent: boolean;
 }
 
 export interface ShadowAchievementReactionPrefs {
@@ -197,7 +199,7 @@ export interface ShadowConversation {
 }
 
 export interface ShadowProviderHealth {
-  status: 'configured' | 'unconfigured' | 'offline' | 'error' | 'unknown';
+  status: 'configured' | 'connecting' | 'unconfigured' | 'offline' | 'error' | 'unknown';
   provider: string;
   model: string | null;
   checkedAt: number | null;

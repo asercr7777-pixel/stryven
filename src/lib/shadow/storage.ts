@@ -201,9 +201,12 @@ export function exportShadowDataPayload(params: {
   reactions: ReadonlyArray<ShadowReaction>;
   messages: ReadonlyArray<ShadowChatMessage>;
 }) {
+  const exportedAt = new Date().toISOString();
   return {
     schema: 'stryven-shadow-export-v1',
-    exportedAt: new Date().toISOString(),
+    schemaVersion: '1.1',
+    exportedAt,
+    exportTimestamp: exportedAt,
     preferences: params.prefs,
     memories: params.memories.filter((m) => m.userId === params.userId),
     achievementTimeline: params.reactions.filter((r) => r.userId === params.userId),

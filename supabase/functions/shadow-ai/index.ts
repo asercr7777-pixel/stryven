@@ -288,6 +288,27 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!aiRes.ok) {
+      if (aiRes.status === 401 || aiRes.status === 403) {
+        return jsonResponse(
+          { error: 'AI provider rejected the configured API key.', code: 'PROVIDER_AUTH_FAILED' },
+          502,
+          origin,
+        );
+      }
+      if (aiRes.status === 404) {
+        return jsonResponse(
+          { error: `Configured AI model (${model}) was not found.`, code: 'MODEL_NOT_FOUND' },
+          502,
+          origin,
+        );
+      }
+      if (aiRes.status === 429) {
+        return jsonResponse(
+          { error: 'AI provider rate limit or quota reached.', code: 'PROVIDER_RATE_LIMITED' },
+          429,
+          origin,
+        );
+      }
       return jsonResponse(
         {
           error: `AI provider returned HTTP ${aiRes.status}.`,

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Bell, Download, RefreshCw, Smartphone, Trash2, Volume2 } from 'lucide-react';
+import { useState } from 'react';
+import { Bell, Download, Play, RefreshCw, RotateCcw, Smartphone, Square, Trash2, Volume2 } from 'lucide-react';
 import { ToggleRow } from '../settings/SharedControls';
 import { useShadow } from './ShadowProvider';
 import {
@@ -12,8 +12,8 @@ import {
   removePushSubscriptionFromServer,
   syncPushSubscriptionToServer,
 } from '../../lib/shadow/pushClient';
-import { COMMON_TIMEZONES } from '../../lib/shadow/sync';
-import { listAvailableVoices } from '../../lib/shadow/voice';
+import { COMMON_TIMEZONES, formatShadowSyncLabel } from '../../lib/shadow/sync';
+import { SHADOW_OFFICIAL_VOICE } from '../../lib/shadow/voice';
 import type { ShadowNotificationCategory } from '../../lib/shadow/types';
 import { toast } from '../ui/Toast';
 import { useAuth } from '../../lib/auth';
@@ -35,6 +35,11 @@ export function ShadowSettingsPanel() {
   const {
     prefs,
     health,
+    voiceHealth,
+    voiceLoading,
+    speaking,
+    voiceError,
+    hasReplayAudio,
     syncStatus,
     devices,
     memories,
@@ -45,25 +50,18 @@ export function ShadowSettingsPanel() {
     clearMessages,
     exportData,
     speakSample,
+    stopSpeech,
+    replayLastSpeech,
     openOnboarding,
     refreshHealth,
+    refreshVoiceHealth,
     syncNow,
   } = useShadow();
 
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [deviceLabel, setDeviceLabel] = useState(() => buildDefaultDeviceLabel());
   const [subscribing, setSubscribing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState<'conversations' | 'memories' | null>(null);
   const pushCaps = detectPushCapabilities();
-
-  useEffect(() => {
-    setVoices(listAvailableVoices(prefs.language));
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      const handler = () => setVoices(listAvailableVoices(prefs.language));
-      window.speechSynthesis.addEventListener?.('voiceschanged', handler);
-      return () => window.speechSynthesis.removeEventListener?.('voiceschanged', handler);
-    }
-    return undefined;
-  }, [prefs.language]);
 
   const handleEnableDevicePush = async () => {
     if (!user?.id) {
@@ -136,7 +134,7 @@ export function ShadowSettingsPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-ink-950/60 px-3 py-2 text-xs">
           <div className="min-w-0">
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#C4B5FD]">
-              Cloud Sync: {syncStatus.state.replace('_', ' ')}
+              Cloud Sync: {formatShadowSyncLabel(syncStatus.state, prefs.language === 'ar')}
               {syncStatus.pendingCount > 0 ? ` (${syncStatus.pendingCount} pending)` : ''}
             </span>
             <p className="text-[11px] text-ink-400">{syncStatus.detail}</p>
@@ -249,22 +247,125 @@ export function ShadowSettingsPanel() {
         </div>
       </section>
 
-      {/* Voice */}
+      {/* Voice — Official SHADOW Voice: Omar (ElevenLabs) */}
       <section className="p-4 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="font-display text-base font-bold text-ink-100">Voice &amp; Speech</h3>
-            <p className="text-xs text-ink-400">Browser-native TTS/STT fallback active. Server neural voices require external provider configuration.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-base font-bold text-ink-100">Official Voice: {SHADOW_OFFICIAL_VOICE.name}</h3>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#C4B5FD]">
+                {voiceHealth.status === 'configured'
+                  ? voiceHealth.voiceAccessible === true
+                    ? 'Verified Ready'
+                    : 'Configured'
+                  : voiceHealth.status === 'offline'
+                    ? 'Offline'
+                    : voiceHealth.status === 'error'
+                      ? 'Access Error'
+                      : 'Unavailable'}
+              </span>
+            </div>
+            <p className="text-xs text-ink-400">
+              {voiceHealth.detail} Browser system fallback voices are disabled so Shadow never switches to an unintended voice.
+            </p>
           </div>
           <button
             type="button"
-            onClick={speakSample}
-            className="btn-ghost !min-h-[34px] px-3 text-xs"
+            onClick={() => refreshVoiceHealth(true)}
+            className="btn-ghost !min-h-[34px] px-3 text-xs shrink-0"
           >
-            <Volume2 size={13} />
-            <span>Test Voice</span>
+            <RefreshCw size={12} />
+            <span>Check Access</span>
           </button>
         </div>
+
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 rounded-lg border border-white/[0.08] bg-ink-950/60 p-3 text-xs">
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-400">Current Voice</dt>
+            <dd className="font-semibold text-ink-100">{SHADOW_OFFICIAL_VOICE.name}</dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-400">Provider</dt>
+            <dd className="font-semibold text-ink-100">ElevenLabs</dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-400">Accent</dt>
+            <dd className="font-semibold text-ink-100">{SHADOW_OFFICIAL_VOICE.accent}</dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-400">Character</dt>
+            <dd className="font-semibold text-ink-100">{SHADOW_OFFICIAL_VOICE.character}</dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-400">Delivery</dt>
+            <dd className="font-semibold text-ink-100">{SHADOW_OFFICIAL_VOICE.delivery}</dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-400">Voice ID</dt>
+            <dd className="font-mono text-[11px] text-[#93C5FD] truncate">{voiceHealth.voiceId}</dd>
+          </div>
+        </dl>
+
+        <ToggleRow
+          label="Consent to External TTS (ElevenLabs)"
+          description="Required before any Shadow text is sent to ElevenLabs via our secure server proxy to generate Omar audio. Defaults to off."
+          enabled={Boolean(prefs.voice.externalTtsConsent)}
+          onToggle={() =>
+            updatePrefs({
+              voice: {
+                ...prefs.voice,
+                externalTtsConsent: !prefs.voice.externalTtsConsent,
+                provider: 'elevenlabs',
+                preferredVoiceName: SHADOW_OFFICIAL_VOICE.name,
+              },
+            })
+          }
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={voiceLoading}
+            onClick={speakSample}
+            className="btn-primary !min-h-[36px] px-3.5 text-xs"
+          >
+            <Volume2 size={13} />
+            <span>{voiceLoading ? 'Generating Omar…' : speaking ? 'Playing Omar…' : 'Test Omar Voice'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={!hasReplayAudio || voiceLoading}
+            onClick={replayLastSpeech}
+            className="btn-ghost !min-h-[36px] px-3 text-xs disabled:opacity-40"
+          >
+            <RotateCcw size={13} />
+            <span>Replay</span>
+          </button>
+          <button
+            type="button"
+            disabled={!speaking && !voiceLoading}
+            onClick={stopSpeech}
+            className="btn-ghost !min-h-[36px] px-3 text-xs disabled:opacity-40"
+          >
+            <Square size={12} />
+            <span>Stop</span>
+          </button>
+          {speaking && (
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[#93C5FD]">
+              <Play size={10} /> Playing
+            </span>
+          )}
+        </div>
+
+        <p dir="rtl" className="rounded-lg border border-white/[0.06] bg-ink-950/40 px-3 py-2 text-xs text-ink-300">
+          {SHADOW_OFFICIAL_VOICE.testPhrase}
+        </p>
+
+        {voiceError && (
+          <p role="alert" className="rounded-lg border border-danger-500/40 bg-danger-500/10 px-3 py-2 text-xs text-danger-400">
+            {voiceError}
+          </p>
+        )}
 
         <div className="grid grid-cols-3 gap-2">
           {([
@@ -287,18 +388,18 @@ export function ShadowSettingsPanel() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
             <label htmlFor="shadow-rate" className="block text-xs text-ink-300">
-              Speech Speed: <span className="font-mono">{prefs.voice.speechRate.toFixed(2)}×</span>
+              Speech Speed: <span className="font-mono">{Math.min(1.2, Math.max(0.7, prefs.voice.speechRate)).toFixed(2)}×</span>
             </label>
             <input
               id="shadow-rate"
               type="range"
               min="0.7"
-              max="1.4"
-              step="0.05"
-              value={prefs.voice.speechRate}
+              max="1.2"
+              step="0.02"
+              value={Math.min(1.2, Math.max(0.7, prefs.voice.speechRate))}
               onChange={(e) => updatePrefs({ voice: { ...prefs.voice, speechRate: Number(e.target.value) } })}
               className="w-full accent-[#8C5CFF]"
             />
@@ -318,27 +419,11 @@ export function ShadowSettingsPanel() {
               className="w-full accent-[#3975E8]"
             />
           </div>
-          <div className="space-y-1">
-            <label htmlFor="shadow-voice" className="block text-xs text-ink-300">Voice</label>
-            <select
-              id="shadow-voice"
-              value={prefs.voice.preferredVoiceName ?? ''}
-              onChange={(e) => updatePrefs({ voice: { ...prefs.voice, preferredVoiceName: e.target.value || null } })}
-              className="w-full rounded-lg border border-white/12 bg-ink-950 px-2.5 py-1.5 text-xs text-ink-100"
-            >
-              <option value="">Auto-select best voice</option>
-              {voices.map((v) => (
-                <option key={v.name} value={v.name}>
-                  {v.name} ({v.lang})
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
 
         <ToggleRow
           label="Spoken Achievement Reactions"
-          description="Speak congratulations aloud when STRYVEN is open and an achievement is confirmed."
+          description="Play Omar audio when STRYVEN is open, consent is enabled, and an achievement is confirmed."
           enabled={prefs.voice.spokenAchievements}
           onToggle={() =>
             updatePrefs({
@@ -545,15 +630,51 @@ export function ShadowSettingsPanel() {
           enabled={prefs.memoryEnabled}
           onToggle={() => updatePrefs({ memoryEnabled: !prefs.memoryEnabled })}
         />
+        {confirmClear && (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 space-y-2"
+          >
+            <p className="text-xs font-semibold text-ink-100">
+              {confirmClear === 'conversations' ? 'Clear all conversations?' : 'Clear all Shadow memories?'}
+            </p>
+            <p className="text-[11px] text-ink-300">
+              {confirmClear === 'conversations'
+                ? 'Deletes chat history only. Your memories, preferences, timeline events, and STRYVEN progress remain untouched.'
+                : 'Deletes saved Shadow memories only. Chat history, preferences, and STRYVEN progress remain untouched.'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmClear === 'conversations') clearMessages();
+                  else clearMemories();
+                  setConfirmClear(null);
+                }}
+                className="rounded-lg border border-danger-500/60 bg-danger-500/25 px-3 py-1.5 text-[11px] font-semibold text-danger-200 hover:bg-danger-500/35"
+              >
+                {confirmClear === 'conversations' ? 'Yes, Clear Conversations' : 'Yes, Clear All Memories'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClear(null)}
+                className="btn-ghost !min-h-[30px] px-3 text-[11px]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2 pt-2">
           <button type="button" onClick={exportData} className="btn-ghost !min-h-[36px] px-3 text-xs">
             <Download size={13} />
             <span>Export Shadow Data</span>
           </button>
-          <button type="button" onClick={clearMessages} className="btn-ghost !min-h-[36px] px-3 text-xs">
+          <button type="button" onClick={() => setConfirmClear('conversations')} className="btn-ghost !min-h-[36px] px-3 text-xs">
             Clear Conversations
           </button>
-          <button type="button" onClick={clearMemories} className="btn-ghost !min-h-[36px] px-3 text-xs text-danger-400">
+          <button type="button" onClick={() => setConfirmClear('memories')} className="btn-ghost !min-h-[36px] px-3 text-xs text-danger-400">
             Clear All Memories
           </button>
         </div>

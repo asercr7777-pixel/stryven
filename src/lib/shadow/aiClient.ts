@@ -58,13 +58,29 @@ export async function checkShadowAiHealth(): Promise<ShadowProviderHealth> {
     };
   }
 
+  const headers: Record<string, string> = {};
+  const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+  if (anonKey) headers.apikey = anonKey;
+  const token = await getAccessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(`${endpoint}?health=1`, {
       method: 'GET',
+      headers,
       signal: controller.signal,
     });
+    if (res.status === 401) {
+      return {
+        status: 'unconfigured',
+        provider: 'gemini',
+        model: null,
+        checkedAt: Date.now(),
+        detail: 'shadow-ai requires an authenticated session (HTTP 401). Sign in or check Supabase JWT verification settings.',
+      };
+    }
     if (!res.ok) {
       return {
         status: 'unconfigured',

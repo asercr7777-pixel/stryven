@@ -11,12 +11,37 @@ import type {
 
 export type ShadowSyncState =
   | 'local_only'
+  | 'not_configured'
+  | 'auth_required'
   | 'offline'
   | 'syncing'
   | 'synced'
   | 'queued'
   | 'schema_missing'
   | 'error';
+
+export function formatShadowSyncLabel(state: ShadowSyncState, isAr = false): string {
+  switch (state) {
+    case 'synced':
+      return isAr ? 'متزامن' : 'Synced';
+    case 'syncing':
+      return isAr ? 'جارٍ المزامنة' : 'Syncing';
+    case 'offline':
+      return isAr ? 'غير متصل — التغييرات محفوظة محليًا' : 'Offline — Changes Saved Locally';
+    case 'queued':
+      return isAr ? 'بانتظار المزامنة' : 'Queued for Sync';
+    case 'error':
+      return isAr ? 'فشلت المزامنة' : 'Sync Failed';
+    case 'auth_required':
+      return isAr ? 'مطلوب تسجيل الدخول' : 'Authentication Required';
+    case 'schema_missing':
+      return isAr ? 'المخطط مفقود' : 'Schema Missing';
+    case 'not_configured':
+    case 'local_only':
+    default:
+      return isAr ? 'غير مهيأ' : 'Not Configured';
+  }
+}
 
 export interface ShadowSyncStatus {
   state: ShadowSyncState;
@@ -127,7 +152,24 @@ export function enqueueShadowSyncOp(
   now = Date.now(),
 ): ShadowSyncOp[] {
   const scoped = queue.filter((item) => item.userId === op.userId);
-  const withoutDuplicate = scoped.filter((item) => item.dedupeKey !== op.dedupeKey);
+  let filtered = scoped.filter((item) => item.dedupeKey !== op.dedupeKey);
+
+  // Prevent stale queued upserts from resurrecting cleared or deleted records
+  if (op.kind === 'clear_memories') {
+    filtered = filtered.filter((item) => item.kind !== 'upsert_memory' && item.kind !== 'delete_memory');
+  } else if (op.kind === 'delete_memory') {
+    const targetId = typeof op.payload.memoryId === 'string' ? op.payload.memoryId : '';
+    if (targetId) {
+      filtered = filtered.filter((item) => {
+        if (item.kind !== 'upsert_memory') return true;
+        const mem = item.payload.memory as ShadowMemoryItem | undefined;
+        return mem?.id !== targetId;
+      });
+    }
+  } else if (op.kind === 'clear_messages') {
+    filtered = filtered.filter((item) => item.kind !== 'upsert_message');
+  }
+
   const next: ShadowSyncOp = {
     ...op,
     id: generateShadowUuid(),
@@ -136,7 +178,33 @@ export function enqueueShadowSyncOp(
     nextRetryAt: now,
     lastError: null,
   };
-  return [...withoutDuplicate, next].slice(-SHADOW_SYNC_MAX_QUEUE);
+  return [...filtered, next].slice(-SHADOW_SYNC_MAX_QUEUE);
+}
+
+/**
+ * Computes pending destructive sync guards so cloud hydration never resurrects
+ * locally cleared or deleted memories/messages before the offline queue flushes.
+ */
+export function getPendingDestructiveGuards(
+  queue: ReadonlyArray<ShadowSyncOp>,
+  userId: string,
+): {
+  hasClearMemories: boolean;
+  hasClearMessages: boolean;
+  deletedMemoryIds: Set<string>;
+} {
+  let hasClearMemories = false;
+  let hasClearMessages = false;
+  const deletedMemoryIds = new Set<string>();
+  for (const op of queue) {
+    if (op.userId !== userId) continue;
+    if (op.kind === 'clear_memories') hasClearMemories = true;
+    if (op.kind === 'clear_messages') hasClearMessages = true;
+    if (op.kind === 'delete_memory' && typeof op.payload.memoryId === 'string' && op.payload.memoryId) {
+      deletedMemoryIds.add(op.payload.memoryId);
+    }
+  }
+  return { hasClearMemories, hasClearMessages, deletedMemoryIds };
 }
 
 export function removeShadowSyncOp(queue: ReadonlyArray<ShadowSyncOp>, opId: string): ShadowSyncOp[] {
@@ -256,7 +324,7 @@ export function mapPrefsToRow(userId: string, prefs: ShadowPreferences): Record<
     tone: prefs.tone,
     intensity: prefs.intensity,
     voice_mode: prefs.voice.mode,
-    voice_rate: Number(Math.max(0.6, Math.min(1.6, prefs.voice.speechRate)).toFixed(2)),
+    voice_rate: Number(Math.max(0.7, Math.min(1.2, prefs.voice.speechRate)).toFixed(2)),
     voice_volume: Number(Math.max(0, Math.min(1, prefs.voice.volume)).toFixed(2)),
     voice_uri: prefs.voice.preferredVoiceName ?? null,
     timezone,
@@ -267,6 +335,8 @@ export function mapPrefsToRow(userId: string, prefs: ShadowPreferences): Record<
       majorAchievements: prefs.reactions.majorAchievements,
       celebrationMotion: prefs.reactions.celebrationMotion,
       speakMajorAchievements: prefs.voice.spokenAchievements,
+      externalTtsConsent: Boolean(prefs.voice.externalTtsConsent),
+      ttsProvider: 'elevenlabs',
     },
     proactive: {
       enabled: prefs.notifications.enabled,
@@ -339,12 +409,17 @@ export function mapRowToPrefs(row: Record<string, unknown>, base: ShadowPreferen
             ? reactionsRaw.speakMajorAchievements
             : base.voice.spokenAchievements,
       speechRate: typeof row.voice_rate === 'number' || typeof row.voice_rate === 'string'
-        ? Math.max(0.7, Math.min(1.4, Number(row.voice_rate) || base.voice.speechRate))
+        ? Math.max(0.7, Math.min(1.2, Number(row.voice_rate) || base.voice.speechRate))
         : base.voice.speechRate,
       volume: typeof row.voice_volume === 'number' || typeof row.voice_volume === 'string'
         ? Math.max(0, Math.min(1, Number(row.voice_volume) || base.voice.volume))
         : base.voice.volume,
-      preferredVoiceName: typeof row.voice_uri === 'string' && row.voice_uri ? row.voice_uri : null,
+      preferredVoiceName: typeof row.voice_uri === 'string' && row.voice_uri ? row.voice_uri : 'Omar',
+      provider: 'elevenlabs',
+      externalTtsConsent:
+        typeof reactionsRaw.externalTtsConsent === 'boolean'
+          ? reactionsRaw.externalTtsConsent
+          : base.voice.externalTtsConsent,
     },
     reactions: {
       inAppEnabled: typeof reactionsRaw.inAppEnabled === 'boolean' ? reactionsRaw.inAppEnabled : base.reactions.inAppEnabled,
