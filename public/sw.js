@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v4.5.0-offline-first';
+const CACHE_VERSION = 'v4.6.0-shadow';
 const STATIC_CACHE = `stryven-static-${CACHE_VERSION}`;
 const ASSETS_CACHE = `stryven-assets-${CACHE_VERSION}`;
 const IMAGE_CACHE = `stryven-images-${CACHE_VERSION}`;
@@ -209,6 +209,77 @@ self.addEventListener('sync', (event) => {
       }),
     );
   }
+});
+
+// Device-specific Web Push notifications for STRYVEN — SHADOW (safe same-origin deep links only)
+const ALLOWED_NOTIFICATION_VIEWS = new Set([
+  'dashboard',
+  'quests',
+  'rules',
+  'workout',
+  'study',
+  'leaderboard',
+  'profile',
+  'settings',
+]);
+
+function resolveSafeNotificationUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return '/?view=dashboard';
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    if (parsed.origin !== self.location.origin) return '/?view=dashboard';
+    const requestedView = parsed.searchParams.get('view') || 'dashboard';
+    const safeView = ALLOWED_NOTIFICATION_VIEWS.has(requestedView) ? requestedView : 'dashboard';
+    return `/?view=${encodeURIComponent(safeView)}`;
+  } catch {
+    return '/?view=dashboard';
+  }
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = { body: event.data.text() };
+    }
+  }
+  const title = typeof payload.title === 'string' && payload.title.trim() ? payload.title.trim().slice(0, 80) : 'SHADOW';
+  const body =
+    typeof payload.body === 'string' && payload.body.trim()
+      ? payload.body.trim().slice(0, 240)
+      : 'New update ready in STRYVEN.';
+  const targetUrl = resolveSafeNotificationUrl(payload.url);
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/icons/icon-192x192.png?v=2',
+      badge: '/icons/icon-96x96.png?v=2',
+      tag: typeof payload.tag === 'string' ? payload.tag.slice(0, 64) : 'stryven-shadow',
+      data: { url: targetUrl },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = resolveSafeNotificationUrl(event.notification?.data?.url);
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if ('navigate' in client) client.navigate(targetUrl).catch(() => {});
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    }),
+  );
 });
 
 self.addEventListener('fetch', (event) => {

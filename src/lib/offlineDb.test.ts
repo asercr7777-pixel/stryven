@@ -88,7 +88,7 @@ test('Service worker precaches build manifest fail-closed, validates paths, cach
   const swPath = path.join(ROOT, 'public', 'sw.js');
   const sw = fs.readFileSync(swPath, 'utf8');
 
-  assert.ok(sw.includes("const CACHE_VERSION = 'v4.5.0-offline-first'"), 'SW must use v4.5.0-offline-first cache version');
+  assert.ok(sw.includes("const CACHE_VERSION = 'v4.6.0-shadow'"), 'SW must use v4.6.0-shadow cache version');
   assert.ok(sw.includes('/precache-manifest.json'), 'SW must load build-time precache-manifest.json');
   assert.ok(sw.includes('/__stryven_cache_verified__'), 'SW must record verified precache completion marker');
   assert.ok(sw.includes('isSafePrecachePath'), 'SW must validate precache manifest URL paths');

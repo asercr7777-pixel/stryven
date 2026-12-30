@@ -41,6 +41,7 @@ import {
   type PersonalRule,
   type PersonalRuleCompletion,
 } from '../lib/rules';
+import { emitShadowAchievement, RULE_MILESTONES } from '../lib/shadow/events';
 
 interface CloudElementRow {
   id: string;
@@ -983,6 +984,29 @@ export function useRules(): UseRulesResult {
         commitState({ completions: applied.completions });
 
         if (!cloudConfigured) {
+          emitShadowAchievement({
+            userId,
+            eventType: 'rule_completed',
+            sourceModule: 'rules',
+            recordId: applied.completion.id,
+            title: rule.title,
+            completedAt: applied.completion.completedAt,
+            deliveryStatus: 'local',
+            idempotencyKey: `${userId}:rule_completed:${idempotencyKey}`,
+          });
+          const activeCount = applied.completions.filter((c) => !c.reversedAt).length;
+          if (RULE_MILESTONES.has(activeCount)) {
+            emitShadowAchievement({
+              userId,
+              eventType: 'rule_milestone',
+              sourceModule: 'rules',
+              recordId: String(activeCount),
+              title: `${activeCount} Rules Upheld`,
+              deliveryStatus: 'local',
+              idempotencyKey: `${userId}:rule_milestone:${activeCount}`,
+              metadata: { count: activeCount },
+            });
+          }
           return {
             ok: true,
             synced: false,
@@ -1055,6 +1079,31 @@ export function useRules(): UseRulesResult {
           );
           commitState({ completions: replaced });
           reportDomainSync('rules', { status: 'saved', lastSyncedAt: Date.now(), lastError: null, missingMigration: false });
+          if (!rpcResult.already_recorded) {
+            emitShadowAchievement({
+              userId,
+              eventType: 'rule_completed',
+              sourceModule: 'rules',
+              recordId: serverRow.id,
+              title: rule.title,
+              completedAt: serverRow.completedAt,
+              deliveryStatus: 'confirmed',
+              idempotencyKey: `${userId}:rule_completed:${idempotencyKey}`,
+            });
+            const activeCount = replaced.filter((c) => !c.reversedAt).length;
+            if (RULE_MILESTONES.has(activeCount)) {
+              emitShadowAchievement({
+                userId,
+                eventType: 'rule_milestone',
+                sourceModule: 'rules',
+                recordId: String(activeCount),
+                title: `${activeCount} Rules Upheld`,
+                deliveryStatus: 'confirmed',
+                idempotencyKey: `${userId}:rule_milestone:${activeCount}`,
+                metadata: { count: activeCount },
+              });
+            }
+          }
           return {
             ok: true,
             synced: true,
@@ -1063,6 +1112,16 @@ export function useRules(): UseRulesResult {
         }
 
         reportDomainSync('rules', { status: 'saved', lastSyncedAt: Date.now(), lastError: null, missingMigration: false });
+        emitShadowAchievement({
+          userId,
+          eventType: 'rule_completed',
+          sourceModule: 'rules',
+          recordId: applied.completion.id,
+          title: rule.title,
+          completedAt: applied.completion.completedAt,
+          deliveryStatus: 'confirmed',
+          idempotencyKey: `${userId}:rule_completed:${idempotencyKey}`,
+        });
         return {
           ok: true,
           synced: true,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Accessibility, Bell, Database, Eye, Palette, Sliders, User as UserIcon } from 'lucide-react';
+import { Accessibility, Bell, Database, Eye, Palette, Sliders, Sparkles, User as UserIcon } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAuth } from '../lib/auth';
 import { usePWA } from '../hooks/usePWA';
@@ -40,6 +40,7 @@ import { NotificationsPanel } from '../components/settings/NotificationsPanel';
 import { PrivacyPanel } from '../components/settings/PrivacyPanel';
 import { AccessibilityPanel } from '../components/settings/AccessibilityPanel';
 import { DataAccountPanel } from '../components/settings/DataAccountPanel';
+import { ShadowSettingsPanel } from '../components/shadow/ShadowSettingsPanel';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
@@ -49,6 +50,7 @@ type SettingsSection =
   | 'personalization'
   | 'preferences'
   | 'notifications'
+  | 'shadow'
   | 'privacy'
   | 'accessibility'
   | 'data-account';
@@ -58,6 +60,7 @@ const NAV_CATEGORIES: { id: SettingsSection; label: string; icon: typeof Palette
   { id: 'personalization', label: 'Personalization', icon: UserIcon },
   { id: 'preferences', label: 'Preferences', icon: Sliders },
   { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'shadow', label: 'Shadow', icon: Sparkles },
   { id: 'privacy', label: 'Privacy', icon: Eye },
   { id: 'accessibility', label: 'Accessibility', icon: Accessibility },
   { id: 'data-account', label: 'Data & Account', icon: Database },
@@ -751,6 +754,8 @@ export function Settings() {
               onUpdateNotification={(key, value) => updateNotifications({ [key]: value })}
             />
           )}
+
+          {section === 'shadow' && <ShadowSettingsPanel />}
 
           {section === 'privacy' && (
             <PrivacyPanel

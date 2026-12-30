@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, setAuthPersistence } from './supabase';
 import { clearUserOfflineData } from './offlineDb';
 import { isNetworkSyncError } from './sync';
+import { clearAllShadowLocalData } from './shadow/storage';
 import {
   buildOfflineAccessRecord,
   clearOfflineAccessRecord,
@@ -363,6 +364,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const uid = targetUserId ?? session?.user?.id ?? null;
       if (!uid) return false;
       clearScopedLocalStorageForUser(uid);
+      clearAllShadowLocalData(uid);
       return clearUserOfflineData(uid, { includePendingQueue: true });
     },
     [session?.user?.id],

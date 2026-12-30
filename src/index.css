@@ -1536,4 +1536,56 @@ body {
   transition: none !important;
 }
 
+/* ==========================================================================
+   SHADOW — Abstract Geometric Companion Core Animations (GPU-only)
+   ========================================================================== */
+@keyframes shadowCoreOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 
+@keyframes shadowCorePulse {
+  0%, 100% { transform: scale(1); opacity: 0.94; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes shadowCoreWave {
+  0%, 100% { transform: scaleY(0.76); opacity: 0.78; }
+  50% { transform: scaleY(1.18); opacity: 1; }
+}
+
+.shadow-core-orbit {
+  animation: shadowCoreOrbit 7.5s linear infinite;
+}
+
+.shadow-core-pulse {
+  animation: shadowCorePulse 2.4s ease-in-out infinite;
+}
+
+.shadow-core-wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shadowCoreWave 0.9s ease-in-out infinite;
+}
+
+.shadow-core-wave rect:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.shadow-core-wave rect:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shadow-core-orbit,
+  .shadow-core-pulse,
+  .shadow-core-wave rect {
+    animation: none !important;
+  }
+}
+
+[data-reduced-motion='true'] .shadow-core-orbit,
+[data-reduced-motion='true'] .shadow-core-pulse,
+[data-reduced-motion='true'] .shadow-core-wave rect {
+  animation: none !important;
+}

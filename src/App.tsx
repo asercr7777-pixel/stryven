@@ -17,6 +17,7 @@ import { isSupabaseConfigured } from './lib/supabase';
 import { RankUpCelebration } from './components/RankUpCelebration';
 import { getRouteSeoMeta } from './lib/seo';
 import { lazyWithRetry } from './lib/lazyWithRetry';
+import { ShadowProvider } from './components/shadow/ShadowProvider';
 
 
 const Dashboard = lazyWithRetry('Dashboard', () => import('./views/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -326,6 +327,7 @@ function AppContent() {
       <Confetti />
       <RankUpCelebration xp={state.xp} claimedRankIds={state.rankRewardsClaimed} reducedMotion={Boolean(state.accessibility?.reducedMotion)} />
 
+      <ShadowProvider currentView={view} onNavigate={handleNavigate}>
       <AegisShell current={view} onNavigate={handleNavigate}>
         {isSupabaseConfigured() && cloudError && (
           <div
@@ -379,6 +381,7 @@ function AppContent() {
           </Suspense>
         )}
       </AegisShell>
+      </ShadowProvider>
     </div>
   );
 }

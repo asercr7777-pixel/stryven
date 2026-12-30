@@ -58,6 +58,11 @@ import { applyDailyStreakActivity, reconcileDailyResetStreak } from '../lib/stre
 import { ALL_CHAPTERS, getTotalChapters } from '../data/story';
 import { getChestById } from '../data/chests';
 import { getBattlePassReward } from '../data/battlepass';
+import {
+  emitShadowAchievement,
+  STREAK_MILESTONES,
+  WORKOUT_MILESTONES,
+} from '../lib/shadow/events';
 import { getMilestoneById, type Milestone } from '../data/milestones';
 import {
   consumePrefQueueKeys,
@@ -1209,26 +1214,79 @@ function toggleCoreTask(id: string) {
         type: feedback.type,
         icon: feedback.icon,
       });
+      if (outcome.status === 'confirmed' || outcome.status === 'local') {
+        const deliveryStatus = outcome.status === 'confirmed' ? 'confirmed' : 'local';
+        emitShadowAchievement({
+          userId: globalUserId,
+          eventType: 'quest_completed',
+          sourceModule: 'quests',
+          recordId: id,
+          title: completedLabel,
+          deliveryStatus,
+          metadata: { xp: awardedXp },
+        });
+        if (clearedDailyBoard) {
+          emitShadowAchievement({
+            userId: globalUserId,
+            eventType: 'daily_board_cleared',
+            sourceModule: 'quests',
+            recordId: todayStr(),
+            title: 'Daily Board Cleared',
+            deliveryStatus,
+            metadata: { xp: awardedXp },
+          });
+        }
+        if (STREAK_MILESTONES.has(globalState.streak)) {
+          emitShadowAchievement({
+            userId: globalUserId,
+            eventType: 'streak_milestone',
+            sourceModule: 'dashboard',
+            recordId: String(globalState.streak),
+            title: `${globalState.streak}-Day Streak`,
+            deliveryStatus,
+            idempotencyKey: `${globalUserId}:streak_milestone:${globalState.streak}`,
+            metadata: { streak: globalState.streak },
+          });
+        }
+      }
     });
   }
 }
 
 function toggleCustomTask(id: string) {
   let dispatched = false;
+  let customLabel = 'Custom Quest';
+  let awardedXp = 0;
   setState((s) => {
     const task = s.customTasks.find((t) => t.id === id);
     if (!task || s.customCompleted[id]) return s;
     dispatched = true;
+    customLabel = task.label;
     const next = { ...s, customCompleted: { ...s.customCompleted, [id]: true } };
     const basePoints = capCustomTaskXp(task.points);
     const taskXp = capTaskXp(Math.floor(basePoints * shadowXpMultiplier(s)));
+    awardedXp = taskXp;
     const coinReward = Math.max(5, Math.floor(basePoints * 0.2));
     let withPoints = addPoints(next, taskXp, taskXp);
     withPoints = markDailyTaskActivity(withPoints);
     playSound('task');
     return { ...withPoints, coins: withPoints.coins + coinReward };
   });
-  if (dispatched) dispatchProgressionAction('complete_custom_task', { taskId: id });
+  if (dispatched) {
+    void dispatchProgressionAction('complete_custom_task', { taskId: id }).then((outcome) => {
+      if (outcome.status === 'confirmed' || outcome.status === 'local') {
+        emitShadowAchievement({
+          userId: globalUserId,
+          eventType: 'custom_quest_completed',
+          sourceModule: 'quests',
+          recordId: id,
+          title: customLabel,
+          deliveryStatus: outcome.status === 'confirmed' ? 'confirmed' : 'local',
+          metadata: { xp: awardedXp },
+        });
+      }
+    });
+  }
 }
 
 function addCustomTask(label: string, emoji: string, points: number): boolean {
@@ -2219,11 +2277,52 @@ function saveWorkoutSession(
     return next;
   });
   playSound('reward');
-  return dispatchProgressionAction('save_workout_session', {
+  const dispatchPromise = dispatchProgressionAction('save_workout_session', {
     type,
     durationSeconds: safeDuration,
     metadata: finalMetadata,
   });
+  void dispatchPromise.then((outcome) => {
+    if (outcome.status === 'confirmed' || outcome.status === 'local') {
+      const deliveryStatus = outcome.status === 'confirmed' ? 'confirmed' : 'local';
+      const durationMinutes = Math.max(1, Math.round(safeDuration / 60));
+      emitShadowAchievement({
+        userId: globalUserId,
+        eventType: 'workout_completed',
+        sourceModule: 'workout',
+        recordId: localId,
+        title: `${type.charAt(0).toUpperCase()}${type.slice(1)} session`,
+        deliveryStatus,
+        metadata: { durationMinutes },
+      });
+      const totalWorkouts = globalState.workoutSessions.length;
+      if (WORKOUT_MILESTONES.has(totalWorkouts)) {
+        emitShadowAchievement({
+          userId: globalUserId,
+          eventType: 'workout_milestone',
+          sourceModule: 'workout',
+          recordId: String(totalWorkouts),
+          title: `${totalWorkouts} Workouts Logged`,
+          deliveryStatus,
+          idempotencyKey: `${globalUserId}:workout_milestone:${totalWorkouts}`,
+          metadata: { count: totalWorkouts },
+        });
+      }
+      if (STREAK_MILESTONES.has(globalState.streak)) {
+        emitShadowAchievement({
+          userId: globalUserId,
+          eventType: 'streak_milestone',
+          sourceModule: 'dashboard',
+          recordId: String(globalState.streak),
+          title: `${globalState.streak}-Day Streak`,
+          deliveryStatus,
+          idempotencyKey: `${globalUserId}:streak_milestone:${globalState.streak}`,
+          metadata: { streak: globalState.streak },
+        });
+      }
+    }
+  });
+  return dispatchPromise;
 }
 
 function claimBossChallenge(bossId: string): boolean {
@@ -2339,6 +2438,14 @@ async function claimRankReward(rankId: string): Promise<boolean> {
       });
       return false;
     }
+    emitShadowAchievement({
+      userId: globalUserId,
+      eventType: 'rank_reward_claimed',
+      sourceModule: 'profile',
+      recordId: rankId,
+      title: `${rank.name} Reward Claimed`,
+      deliveryStatus: outcome.status === 'confirmed' ? 'confirmed' : 'local',
+    });
     return true;
   }
 
@@ -2361,6 +2468,14 @@ async function claimRankReward(rankId: string): Promise<boolean> {
   }
 
   playSound('rankup');
+  emitShadowAchievement({
+    userId: globalUserId,
+    eventType: 'rank_reward_claimed',
+    sourceModule: 'profile',
+    recordId: rankId,
+    title: `${rank.name} Reward Claimed`,
+    deliveryStatus: outcome.status === 'confirmed' ? 'confirmed' : 'local',
+  });
   return true;
 }
 
@@ -2512,6 +2627,33 @@ function completeStudySession(input: {
     endedAt: new Date(endedAtMs).toISOString(),
     notes: cleanNotes,
     localId,
+  });
+  void dispatchPromise.then((outcome) => {
+    if (outcome.status === 'confirmed' || outcome.status === 'local') {
+      const deliveryStatus = outcome.status === 'confirmed' ? 'confirmed' : 'local';
+      const durationMinutes = Math.max(1, Math.round(safeDuration / 60));
+      emitShadowAchievement({
+        userId: globalUserId,
+        eventType: 'study_session_completed',
+        sourceModule: 'study',
+        recordId: localId,
+        title: cleanSubjectTitle,
+        deliveryStatus,
+        metadata: { durationMinutes, xp: awardedXp },
+      });
+      if (safeDuration >= 300 && STREAK_MILESTONES.has(globalState.streak)) {
+        emitShadowAchievement({
+          userId: globalUserId,
+          eventType: 'streak_milestone',
+          sourceModule: 'dashboard',
+          recordId: String(globalState.streak),
+          title: `${globalState.streak}-Day Streak`,
+          deliveryStatus,
+          idempotencyKey: `${globalUserId}:streak_milestone:${globalState.streak}`,
+          metadata: { streak: globalState.streak },
+        });
+      }
+    }
   });
   playSound(awardedXp > 0 ? 'reward' : 'task');
 

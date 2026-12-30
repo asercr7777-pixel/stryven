@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { playSound } from '../lib/sound';
 import { todayStr } from '../store/defaults';
 import { useStore } from '../store/useStore';
+import { emitShadowAchievement } from '../lib/shadow/events';
 import {
   addDaysToDateKey,
   calculateStudySessionXp,
@@ -963,9 +964,20 @@ export function useStudy() {
       if (!existing) return;
       const nextStatus: StudyTaskStatus = existing.status === 'completed' ? 'pending' : 'completed';
       playSound('click');
-      await updateTask(taskId, { status: nextStatus });
+      const res = await updateTask(taskId, { status: nextStatus });
+      if (res.ok && nextStatus === 'completed') {
+        const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+        emitShadowAchievement({
+          userId,
+          eventType: 'study_task_completed',
+          sourceModule: 'study',
+          recordId: existing.id,
+          title: existing.title,
+          deliveryStatus: isSupabaseConfigured() ? (isOnline ? 'confirmed' : 'queued') : 'local',
+        });
+      }
     },
-    [tasks, updateTask],
+    [tasks, updateTask, userId],
   );
 
   const rescheduleOverdueTasks = useCallback(async (): Promise<number> => {
@@ -1099,8 +1111,18 @@ export function useStudy() {
         next_review_date: nextDate,
         updated_at: new Date(now).toISOString(),
       });
+      const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+      emitShadowAchievement({
+        userId,
+        eventType: 'study_revision_completed',
+        sourceModule: 'study',
+        recordId: `${existing.id}:r${nextCount}`,
+        title: existing.topic,
+        deliveryStatus: isSupabaseConfigured() ? (isOnline ? 'confirmed' : 'queued') : 'local',
+        metadata: { reviewCount: nextCount },
+      });
     },
-    [mutateRevisionCloud, revisions, scopeKey, today],
+    [mutateRevisionCloud, revisions, scopeKey, today, userId],
   );
 
   const deleteRevision = useCallback(
